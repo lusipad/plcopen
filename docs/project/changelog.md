@@ -9,6 +9,7 @@ the installable state of a specific version.
 
 | Need | Document |
 |---|---|
+| v0.22.0 release candidate changes | [v0.22.0 candidate record](../releases/v0.22.0.md) |
 | v0.21.0 release install, artifacts, evidence, and limits | [v0.21.0 release record](../releases/v0.21.0.md) |
 | Repository change history | [CHANGELOG.md](https://github.com/lusipad/plcopen/blob/main/CHANGELOG.md) |
 | Install, artifacts, evidence, and limits for v0.20.0 | [v0.20.0 release record](../releases/v0.20.0.md) |

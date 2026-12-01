@@ -152,6 +152,8 @@ SPSC ring，加上一个有界状态快照，并提供明确的 Windows/Linux �
 - [治理](project/governance.md) — 决策权限与继任状态
 - [安全](project/security.md) — 漏洞报告与信任边界
 - [变更日志](project/changelog.md) — 仓库与发布历史
+- [v0.22.0 发布候选](releases/v0.22.0.md) — Math-Max Step 1～5（`KB-105`～`KB-109`）、V1 VMS Plant 桥接与 SO-ARM101 工具（候选验证中）
+- [v0.22.0 发布检查单](https://github.com/lusipad/plcopen/blob/main/doc/planning/v0.22.0-release-draft.md) — 发布门禁、验证证据与发布顺序
 - [v0.21.0 发布记录](releases/v0.21.0.md) — 安装面、主要变化、已公开制品、验证与已知限制
 - [v0.21.0 发布检查单](https://github.com/lusipad/plcopen/blob/main/doc/planning/v0.21.0-release-draft.md) — 发布证据、剩余注册表边界与发布顺序
 - [v0.20.0 发布记录](releases/v0.20.0.md) — 安装、亮点、制品、验证与已知限制

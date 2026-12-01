@@ -21,7 +21,9 @@
 > GitHub Release 交付，Python 3.10～3.13 的 Windows、Linux、macOS 共
 > 20 个 wheels 与 1 个 sdist 已发布到
 > [PyPI](https://pypi.org/project/pyplcopen/0.21.0/)。版本内容见
-> [v0.21.0 发布记录](docs/releases/v0.21.0.md)。
+> [v0.21.0 发布记录](docs/releases/v0.21.0.md)。当前 `main` 正在验证
+> [v0.22.0 发布候选](docs.zh/releases/v0.22.0.md)（Math-Max Step 1～5 全量收口 +
+> V1 VMS Plant 桥接 + SO-ARM101 工具），待 CI 全绿后打 tag 并发布。
 
 ---
 
@@ -62,6 +64,7 @@ IEC 61131-3 全语言成熟编译器（看 MatIEC——我们的 ST 层是**运�
 
 | 领域 | 状态 | 当前结论 |
 |------|------|----------|
+| v0.22.0 | 🟡 候选验证中 | Math-Max Step 1～5（`KB-105`～`KB-109`）、V1 VMS Plant 桥接与 SO-ARM101 工具已合入 `main`；待远端 CI 全绿后打 tag 并发布 |
 | v0.21.0 | ✅ 已发布 | annotated tag `v0.21.0` 已推送；GitHub Release 为 Latest，PyPI 已上线 20 个 wheels 与 1 个 sdist |
 | v0.20.0 | ✅ 历史前一版 | 2026-07-20 已发布；`ports/plcopen` 与 `packaging/conan-center` 中央 registry 提交资产当前仍固定在这一版 |
 | 新核重写 R0-R4 | ✅ 完成 | `core/` 已成为默认消费面，旧线进入 P0-only 冻结期 |
@@ -211,6 +214,8 @@ Part 5 已关闭 11/11 标准 FB 与 45 B + 102 E 机读声明。正式 B/E/V �
 | 三条入门旅程与 notebook | [Python](docs/getting-started/python.md) · [C++](docs/getting-started/cpp.md) · [ST](docs/getting-started/st.md) · [5 分钟 notebook](docs/notebooks/five-minute-digital-twin.ipynb) |
 | ErrorCode 排障与 trace 图表 | [诊断指南](docs/guides/diagnostics.md) · [在线调试示波器](docs.zh/guides/online-scope.md) |
 | 版本变化 | [CHANGELOG.md](CHANGELOG.md) |
+| v0.22.0 候选对使用者意味着什么 | [中文发布记录](docs.zh/releases/v0.22.0.md) · [英文 Release body](docs/releases/v0.22.0.md) |
+| v0.22.0 如何发布与验收 | [发布执行记录](doc/planning/v0.22.0-release-draft.md) |
 | v0.21.0 对使用者意味着什么 | [中文发布记录](docs.zh/releases/v0.21.0.md) · [英文 Release body](docs/releases/v0.21.0.md) |
 | v0.21.0 如何发布与验收 | [发布执行记录](doc/planning/v0.21.0-release-draft.md) |
 | v0.20.0 对使用者意味着什么 | [正式发布记录](docs/releases/v0.20.0.md) |

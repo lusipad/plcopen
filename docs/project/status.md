@@ -29,6 +29,11 @@ lockstep. ConanCenter and vcpkg central registry assets remain fixed at the
 published `v0.20.0` line, even though the `v0.21.0` GitHub tag/Release and
 PyPI package are public.
 
+The source tree is currently verifying a separate
+[v0.22.0 candidate](../releases/v0.22.0.md). Its candidate record and passing
+branch checks do not make it a published version until the tag, PyPI package,
+and GitHub Release are completed.
+
 For facts newer than that release, use the canonical
 [project status](https://github.com/lusipad/plcopen/blob/main/STATUS.md).
 Do not infer a release from a branch name, a merged change, or a passing CI

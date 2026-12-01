@@ -4,9 +4,18 @@ All notable changes to this project will be documented in this file.
 
 > 版本线说明：下方的 v1.0.0-alpha（2026-07-06）是历史实验性预览；自
 > 2026-07-19 起，稳定版本线已重新校准为 pre-1.0；当前最新正式版本为
-> v0.21.0。重校准理由见 [0.20.0] 的 Changed 条目。
+> v0.21.0，当前源码正在准备 v0.22.0 发布候选。重校准理由见 [0.20.0] 的 Changed 条目。
 
 ## [Unreleased]
+
+## [0.22.0] - 2026-12-02
+
+> 发布候选准备中（尚未推送 tag 或发布到 PyPI / GitHub Release）。本批次汇集
+> `v0.21.0` 之后合入的 SO-ARM101 只读/离线工具与断流停车加固（`KB-035`）、V1 VMS
+> Plant 锁步桥接（`KB-104`），以及 **Math-Max Step 1～5 数学极致化封顶队列**
+> （`KB-105`～`KB-109`，其中 Step 3～5 均获独立 Codex `gpt-6-astra` 签发 `APPROVE`）。
+> `ports/plcopen` 与 `packaging/conan-center` 继续固定在已公开的 `v0.20.0`，等待独立
+> 中央 registry 提交流程。
 
 ### Added
 

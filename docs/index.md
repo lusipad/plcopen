@@ -158,6 +158,8 @@ unchanged; the process harness is not a security, license, or real-time claim.
 - [Governance](project/governance.md) — decision authority and succession status
 - [Security](project/security.md) — vulnerability reporting and trust boundaries
 - [Changelog](project/changelog.md) — repository and release history
+- [v0.22.0 release candidate](releases/v0.22.0.md) — Math-Max Step 1-5 (`KB-105`..`KB-109`), V1 VMS Plant bridge, and SO-ARM101 tools (candidate verification in progress)
+- [v0.22.0 release checklist](https://github.com/lusipad/plcopen/blob/main/doc/planning/v0.22.0-release-draft.md) — release gates, verification evidence, and publication sequence
 - [v0.21.0 release record](releases/v0.21.0.md) — install surface, highlights, published artifacts, verification, and limits
 - [v0.21.0 release checklist](https://github.com/lusipad/plcopen/blob/main/doc/planning/v0.21.0-release-draft.md) — release evidence, remaining registry boundary, and publication sequence
 - [v0.20.0 release record](releases/v0.20.0.md) — install, highlights, artifacts, verification, and known limits

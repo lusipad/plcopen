@@ -58,7 +58,7 @@
  ├─✅ V1 VMS Plant 锁步桥接（KB-104）─────┤  plcopen.plant/v1 + fake plant（PR #41）
  ├─🟢 D2 WASM Playground ────────────────┤  候选，不插入当前队列
  │                                       │
- │  ═══ 当前状态：v0.21.0 已发布，Math-Max Step 1～5 全部完成 ═══ │
+ │  ═══ 当前状态：Math-Max Step 1～5 全部完成，v0.22.0 发布候选验证中 ═══ │
  │                                       │
  ├─✅ T28 反馈通道毒性防线（KB-105）──────┤  ★Math-Max Step 1（已完成）
  ├─✅ KB-059+Y3′ 严格弧长与曲率感知 TOPP（KB-106）┤  ★Math-Max Step 2（已完成）

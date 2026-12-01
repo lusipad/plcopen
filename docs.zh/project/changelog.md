@@ -8,6 +8,7 @@
 
 | 需要 | 文档 |
 |---|---|
+| v0.22.0 发布候选变更 | [v0.22.0 发布候选记录](../releases/v0.22.0.md) |
 | v0.21.0 发布版的安装、制品、证据与限制 | [v0.21.0 发布记录](../releases/v0.21.0.md) |
 | 仓库变更历史 | [CHANGELOG.md](https://github.com/lusipad/plcopen/blob/main/CHANGELOG.md) |
 | v0.20.0 的安装、制品、证据与限制 | [v0.20.0 发布记录](../releases/v0.20.0.md) |
