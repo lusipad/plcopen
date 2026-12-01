@@ -1,6 +1,8 @@
 #pragma once
 
+#include "axis/cartesian_takeover_planner.h"
 #include "geom/frame.h"
+#include "kin/differential.h"
 #include "kin/kinematics.h"
 #include "kin/pose.h"
 
@@ -20,6 +22,9 @@ class GroupPoseFramesState
     double pose_min_margin_ = 0.0;
     double pose_max_joint_step_ = 0.0;
     const kin::Kinematics *kinematics_ = nullptr;
+    const kin::TranslationPathDifferential *translation_path_differential_ = nullptr;
+    double cartesian_takeover_tcp_tube_limit_ =
+        CartesianTakeoverPlanner::DefaultCartesianTcpTubeLimit;
     double kinematics_min_margin_ = 0.0;
     double cartesian_velocity_limit_ = 0.0;
     geom::Vec3 tool_offset_{};

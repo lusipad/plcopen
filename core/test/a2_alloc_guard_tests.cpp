@@ -11,12 +11,19 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "adapters/feedback_guard.h"
 #include "adapters/feetech.h"
 #include "axis/group.h"
 #include "axis/state.h"
+#include "exec/master_filter.h"
+#include "exec/mechanical_compensation.h"
 #include "fb/group.h"
 #include "fb/homing.h"
+#include "kin/differential.h"
+#include "kin/scara.h"
 #include "kin/serial_chain.h"
+#include "plan/topp_executor.h"
+#include "stream/input_shaper.h"
 #include "test_support/serial_chain_fixture.h"
 
 namespace
@@ -268,16 +275,278 @@ int main(int argc, char **argv)
     rt::ErrorCode serial_status = rt::ErrorCode::invalid_argument;
     kin::SerialChainSolveResult serial_best{};
 
+    adapters::FeedbackGuardConfig guard_config{};
+    guard_config.max_position_step = 0.5;
+    guard_config.max_velocity_abs = 5.0;
+    guard_config.max_acceleration_abs = 20.0;
+    guard_config.max_torque_abs = 10.0;
+    guard_config.max_consecutive_rejects = 2;
+    adapters::FeedbackGuard feedback_guard;
+    if (feedback_guard.configure(guard_config) != rt::ErrorCode::ok)
+    {
+        return fail("feedback guard configure");
+    }
+    adapters::ServoFeedback guard_clean{};
+    guard_clean.info.communication_ready = true;
+    guard_clean.info.ready_for_power_on = true;
+    adapters::ServoFeedback guard_glitch = guard_clean;
+    guard_glitch.position = 10.0;
+    if (feedback_guard.apply(master, guard_clean) != rt::ErrorCode::ok)
+    {
+        return fail("feedback guard prime");
+    }
+
+    const auto topp_cubic = geom::make_cubic_bezier(
+        {0.0, 0.0, 0.0}, {0.0, 5.0, 0.0}, {5.0, 0.0, 0.0}, {5.0, 5.0, 0.0});
+    if (!topp_cubic)
+    {
+        return fail("topp cubic fixture");
+    }
+    static geom::PathSegment topp_path = geom::as_path_segment(topp_cubic.value());
+    const plan::ToppAxisLimits topp_limits[3] = {{3.0, 4.0}, {3.0, 4.0}, {3.0, 4.0}};
+    const auto topp_planned = plan::plan_topp_curvature_aware(topp_path, topp_limits, 128);
+    if (!topp_planned || !topp_planned.value().curvature_verified)
+    {
+        return fail("topp curvature aware setup");
+    }
+    static plan::ToppVelocityProfile topp_vp = topp_planned.value().velocity_profile;
+    plan::ToppJointSample topp_sample{};
+
+    // Step 3 (KB-107): 7DOF SerialChain AxisGroup with opt-in Pose look-ahead
+    // window, read_cartesian_twist, and 3D spatial circular arc sampling.
+    static axis::AxisModel dof7_axes[7];
+    static axis::AxisGroup dof7_group;
+    for (std::size_t i = 0; i < 7; ++i)
+    {
+        dof7_axes[i].set_power(true);
+        dof7_group.add_axis(dof7_axes[i]);
+    }
+    dof7_group.enable();
+    if (dof7_group.set_pose_kinematics(&serial_chain, 0.0, 2.0) != rt::ErrorCode::ok ||
+        dof7_group.set_pose_window_enabled(true) != rt::ErrorCode::ok)
+    {
+        return fail("7dof pose window setup");
+    }
+    {
+        axis::GroupCommand approach{};
+        approach.target.size = 7;
+        for (std::size_t i = 0; i < 7; ++i)
+            approach.target.value[i] = serial_target_joints[i];
+        approach.velocity = 0.5;
+        approach.acceleration = 0.2;
+        approach.deceleration = 0.2;
+        approach.jerk = 0.2;
+        if (!dof7_group.submit_linear(approach))
+            return fail("7dof pose window approach submit");
+        for (int guard = 0;
+             guard < 20000 && dof7_group.status() != axis::GroupStatus::standby;
+             ++guard)
+        {
+            dof7_group.cycle();
+            if (dof7_group.status() == axis::GroupStatus::errorstop)
+                return fail("7dof pose window approach errorstop");
+        }
+        if (dof7_group.status() != axis::GroupStatus::standby)
+            return fail("7dof pose window approach timeout");
+
+        double r0 = 0.0, p0 = 0.0, y0 = 0.0;
+        geom::extract_rpy(serial_target.rotation, r0, p0, y0);
+        axis::GroupCommand w1{};
+        w1.coord_system = axis::CoordSystem::mcs;
+        w1.interpolation_space = axis::InterpolationSpace::cartesian;
+        w1.target.size = 6;
+        w1.target.value[0] = serial_target.position[0] + 0.04;
+        w1.target.value[1] = serial_target.position[1] - 0.03;
+        w1.target.value[2] = serial_target.position[2] + 0.02;
+        w1.target.value[3] = r0 + 0.05;
+        w1.target.value[4] = p0 - 0.03;
+        w1.target.value[5] = y0 + 0.04;
+        w1.velocity = 1e-5;
+        w1.acceleration = 1e-6;
+        w1.deceleration = 1e-6;
+        w1.jerk = 1e-6;
+        if (!dof7_group.submit_linear(w1))
+            return fail("7dof pose window seg1");
+        dof7_group.cycle();
+        axis::GroupCommand w2 = w1;
+        w2.target.value[0] = serial_target.position[0] + 0.02;
+        w2.target.value[1] = serial_target.position[1] + 0.04;
+        w2.target.value[2] = serial_target.position[2] - 0.02;
+        w2.target.value[3] = r0 - 0.03;
+        w2.target.value[4] = p0 + 0.04;
+        w2.target.value[5] = y0 - 0.02;
+        w2.buffer_mode = axis::BufferMode::blending_high;
+        w2.transition_mode = axis::TransitionMode::max_corner_deviation;
+        w2.transition_parameter = 0.008;
+        if (!dof7_group.submit_linear(w2))
+            return fail("7dof pose window seg2");
+    }
+    const auto spatial_arc = geom::make_spatial_arc_center(
+        {1.0, 0.0, 0.0}, {0.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}, true);
+    if (!spatial_arc)
+    {
+        return fail("spatial arc setup");
+    }
+    geom::Vec3 spatial_sample{};
+    axis::CartesianTwist frozen_twist{};
+
+    // Step 4 (KB-108): T6 MasterTrackingFilter + T11a InputShaper1D + T11b
+    // PitchErrorTable & BacklashCompensator1D in the frozen zero-alloc window.
+    exec::MasterTrackingFilter step4_master_filter;
+    {
+        exec::MasterFilterConfig mf_cfg{};
+        mf_cfg.mode = exec::MasterFilterMode::alpha_beta_gamma;
+        mf_cfg.pole_radius = 0.8;
+        mf_cfg.lead_cycles = 1.0;
+        mf_cfg.modulo_period = 360.0;
+        if (step4_master_filter.configure(mf_cfg) != rt::ErrorCode::ok ||
+            step4_master_filter.prime(0.0, 0.5, 0.0) != rt::ErrorCode::ok)
+        {
+            return fail("step4 master filter setup");
+        }
+    }
+    static stream::InputShaper1D step4_shaper;
+    {
+        stream::InputShaperConfig sh_cfg{};
+        sh_cfg.mode_count = 2;
+        sh_cfg.mode[0] = {stream::InputShaperType::zvd, 0.031, 0.08, 0.05};
+        sh_cfg.mode[1] = {stream::InputShaperType::ei, 0.083, 0.05, 0.05};
+        if (step4_shaper.configure(sh_cfg) != rt::ErrorCode::ok ||
+            step4_shaper.prime(0.0) != rt::ErrorCode::ok)
+        {
+            return fail("step4 input shaper setup");
+        }
+    }
+    static exec::PitchErrorTable step4_pitch;
+    {
+        exec::PitchErrorPoint pts[16]{};
+        for (std::size_t k = 0; k < 16; ++k)
+        {
+            pts[k] = {static_cast<double>(k) * 10.0 - 50.0,
+                      0.02 * std::sin(static_cast<double>(k) * 0.4)};
+        }
+        if (step4_pitch.build(pts, 16, exec::PitchInterpolationMode::pchip) != rt::ErrorCode::ok)
+        {
+            return fail("step4 pitch error table setup");
+        }
+    }
+    exec::BacklashCompensator1D step4_backlash;
+    if (step4_backlash.configure({0.02, 0.002, 20, exec::BacklashBias::symmetric}) !=
+            rt::ErrorCode::ok ||
+        step4_backlash.prime(0.0, 1) != rt::ErrorCode::ok)
+    {
+        return fail("step4 backlash setup");
+    }
+    exec::MasterFilterState step4_mf_out{};
+    otg::State1D step4_shaper_out{};
+    otg::State1D step4_backlash_out{};
+    otg::State1D step4_pitch_inv_out{};
+    bool step4_all_ok = true;
+
+    // Step 5 (Y7b2b / KB-109): bound-companion SCARA Cartesian LINE aborting
+    // takeover (both submit planning/replay and cycle execution) in the frozen
+    // zero-allocation window.
+    const kin::Scara step5_scara(0.65, 0.50, true);
+    const kin::ScaraDifferential step5_scara_diff(0.65, 0.50, true);
+    static axis::AxisModel step5_axes[3];
+    static axis::AxisGroup step5_group;
+    for (std::size_t k = 0; k < 3; ++k)
+    {
+        axis::MotionLimits ml{};
+        ml.max_velocity = k < 2 ? 0.075 : 0.032;
+        ml.max_acceleration = k < 2 ? 0.013 : 0.006;
+        ml.max_deceleration = k < 2 ? 0.015 : 0.007;
+        ml.max_jerk = k < 2 ? 0.009 : 0.0045;
+        ml.min_position = k < 2 ? -3.1 : -1.2;
+        ml.max_position = k < 2 ? 3.1 : 1.2;
+        ml.min_position_enabled = true;
+        ml.max_position_enabled = true;
+        if (step5_axes[k].configure_limits(ml) != rt::ErrorCode::ok ||
+            step5_axes[k].set_power(true) != rt::ErrorCode::ok)
+        {
+            return fail("step5 axis limits/power setup");
+        }
+        step5_group.add_axis(step5_axes[k]);
+    }
+    step5_group.enable();
+    if (step5_group.set_kinematics(&step5_scara, 0.10) != rt::ErrorCode::ok ||
+        step5_group.set_translation_path_differential(&step5_scara_diff) != rt::ErrorCode::ok)
+    {
+        return fail("step5 scara companion setup");
+    }
+    geom::Vec3 step5_p0{};
+    {
+        axis::GroupCommand approach{};
+        approach.target.size = 3;
+        approach.target.value[0] = 0.25;
+        approach.target.value[1] = 1.10;
+        approach.target.value[2] = 0.0;
+        approach.velocity = 0.05;
+        approach.acceleration = 0.01;
+        approach.deceleration = 0.01;
+        approach.jerk = 0.008;
+        if (!step5_group.submit_linear(approach))
+        {
+            return fail("step5 approach submit");
+        }
+        for (int g = 0; g < 2000 && step5_group.status() != axis::GroupStatus::standby; ++g)
+        {
+            step5_group.cycle();
+        }
+        if (step5_group.status() != axis::GroupStatus::standby)
+        {
+            return fail("step5 approach standby");
+        }
+        const double q0[3] = {
+            step5_axes[0].snapshot().command_position,
+            step5_axes[1].snapshot().command_position,
+            step5_axes[2].snapshot().command_position};
+        step5_scara.forward(q0, 3, step5_p0);
+        axis::GroupCommand leg0{};
+        leg0.target.size = 3;
+        leg0.target.value[0] = step5_p0.x - 0.28;
+        leg0.target.value[1] = step5_p0.y + 0.24;
+        leg0.target.value[2] = 0.15;
+        leg0.velocity = 0.018;
+        leg0.acceleration = 0.0035;
+        leg0.deceleration = 0.0042;
+        leg0.jerk = 0.0022;
+        leg0.coord_system = axis::CoordSystem::mcs;
+        leg0.interpolation_space = axis::InterpolationSpace::cartesian;
+        if (!step5_group.submit_linear(leg0))
+        {
+            return fail("step5 leg0 submit");
+        }
+        for (int g = 0; g < 14; ++g)
+        {
+            step5_group.cycle();
+        }
+    }
+    bool step5_activated = false;
+    bool step5_all_ok = true;
+
     // ---- Frozen window: any heap allocation is a defect -----------------
     g_frozen_allocations = 0;
     g_frozen = true;
     for (long long i = 0; i < frozen_cycles; ++i)
     {
+        if (feedback_guard.apply(master, (i & 1LL) != 0 ? guard_glitch : guard_clean) !=
+            rt::ErrorCode::ok)
+        {
+            g_frozen = false;
+            return fail("feedback guard frozen apply");
+        }
         master.cycle();
         slave.cycle();
         group.cycle();
         circle_group.cycle();
         jog_group.cycle();
+        dof7_group.cycle();
+        dof7_group.read_cartesian_twist(
+            axis::CoordSystem::mcs, axis::PositionSource::command, frozen_twist);
+        spatial_sample = geom::sample(
+            spatial_arc.value(),
+            spatial_arc.value().length * (static_cast<double>(i & 1023) / 1024.0));
         jog.call();
         homing_axis.cycle();
         step_block.call();
@@ -301,8 +570,86 @@ int main(int argc, char **argv)
             serial_chain.solve(serial_target, serial_seed, 0.25, serial_options, serial_output);
         serial_best =
             serial_chain.solve_best_effort(serial_target, serial_seed, 0.25, serial_options);
+        topp_sample = plan::sample_topp_joint_state(
+            topp_path, topp_vp,
+            rt::CycleTick::from_cycles(i % (topp_vp.quantized_cycles + 1)));
+        if (step4_master_filter.update(std::fmod(0.5 * static_cast<double>(i), 360.0),
+                                       step4_mf_out) != rt::ErrorCode::ok)
+        {
+            step4_all_ok = false;
+        }
+        if (step4_shaper.step({std::sin(0.01 * static_cast<double>(i)), 0.01, 0.0},
+                              step4_shaper_out) != rt::ErrorCode::ok)
+        {
+            step4_all_ok = false;
+        }
+        const auto pitched_s = step4_pitch.compensate_state(step4_shaper_out);
+        if (!pitched_s)
+        {
+            step4_all_ok = false;
+        }
+        else
+        {
+            const auto inv_s = step4_pitch.invert_state(pitched_s.value());
+            if (!inv_s)
+            {
+                step4_all_ok = false;
+            }
+            else
+            {
+                step4_pitch_inv_out = inv_s.value();
+            }
+            if (step4_backlash.step(pitched_s.value(), step4_backlash_out) != rt::ErrorCode::ok)
+            {
+                step4_all_ok = false;
+            }
+        }
+        // Step 5 frozen window: exercise Cartesian takeover submit (planning +
+        // replay) periodically plus continuous cycle execution with 0 heap allocs.
+        if (i == 0 || (i % 60 == 0 && i < 600))
+        {
+            const bool to_alt = ((i / 60) % 2) == 0;
+            axis::GroupCommand step5_abort{};
+            step5_abort.target.size = 3;
+            step5_abort.target.value[0] = to_alt ? (step5_p0.x - 0.24) : step5_p0.x;
+            step5_abort.target.value[1] = to_alt ? (step5_p0.y - 0.08) : (step5_p0.y + 0.18);
+            step5_abort.target.value[2] = to_alt ? 0.08 : -0.04;
+            step5_abort.velocity = 0.018;
+            step5_abort.acceleration = 0.0035;
+            step5_abort.deceleration = 0.0042;
+            step5_abort.jerk = 0.0022;
+            step5_abort.coord_system = axis::CoordSystem::mcs;
+            step5_abort.interpolation_space = axis::InterpolationSpace::cartesian;
+            step5_abort.buffer_mode = axis::BufferMode::aborting;
+            if (!step5_group.submit_linear(step5_abort))
+            {
+                step5_all_ok = false;
+            }
+            if (step5_group.cartesian_connector_active())
+            {
+                step5_activated = true;
+            }
+        }
+        step5_group.cycle();
+        if (step5_group.status() == axis::GroupStatus::errorstop)
+        {
+            step5_all_ok = false;
+        }
     }
     g_frozen = false;
+
+    if (!step4_all_ok || !step5_all_ok || !step5_activated)
+    {
+        return fail("step4/step5 frozen cycle operator failed");
+    }
+    if (!std::isfinite(topp_sample.position.x) || !std::isfinite(spatial_sample.x) ||
+        !std::isfinite(frozen_twist.linear.x) || !std::isfinite(step4_mf_out.position) ||
+        !std::isfinite(step4_shaper_out.position) || !std::isfinite(step4_pitch_inv_out.position) ||
+        !std::isfinite(step4_backlash_out.position) ||
+        dof7_group.status() == axis::GroupStatus::errorstop)
+    {
+        return fail("topp/y5/step4 frozen sample");
+    }
 
     if (g_frozen_allocations != 0)
     {

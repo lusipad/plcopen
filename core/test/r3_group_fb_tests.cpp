@@ -1128,7 +1128,7 @@ int check_group_submit_rejections_are_atomic()
         }
     }
 
-    for (int scenario = 0; scenario < 15; ++scenario)
+    for (int scenario = 0; scenario < 16; ++scenario)
     {
         axis::GroupCommand command = valid_group_command();
         switch (scenario)
@@ -1175,13 +1175,16 @@ int check_group_submit_rejections_are_atomic()
         case 13:
             command.aux.value[1] = nan;
             break;
+        case 14:
+            command.circ_mode = axis::CircMode::center; // R_start=1 != R_end=sqrt(2)
+            break;
         default:
-            command.circ_mode = axis::CircMode::center;
+            command.circ_plane_mode = axis::CircPlaneMode::spatial_3d; // unsupported on joint group
             break;
         }
         const rt::Result<std::uint32_t> rejected = group.submit_circular(command);
         const rt::ErrorCode expected =
-            scenario == 14 ? rt::ErrorCode::unsupported : rt::ErrorCode::invalid_argument;
+            scenario == 15 ? rt::ErrorCode::unsupported : rt::ErrorCode::invalid_argument;
         if (rejected || rejected.error() != expected ||
             !same_group_snapshot(before, snapshot_group(group)))
         {

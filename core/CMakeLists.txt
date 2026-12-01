@@ -174,6 +174,18 @@ if(BUILD_TESTING AND PLCOPEN_BUILD_CORE_TESTS)
     plcopen_core_rt_compile_options(plcopen_core_y7_group_takeover_tests)
     add_test(NAME plcopen_core_y7_group_takeover_tests COMMAND plcopen_core_y7_group_takeover_tests)
 
+    add_executable(plcopen_core_y5_cartesian_symmetry_tests test/y5_cartesian_symmetry_tests.cpp)
+    target_link_libraries(plcopen_core_y5_cartesian_symmetry_tests PRIVATE plcopen::core)
+    plcopen_core_rt_compile_options(plcopen_core_y5_cartesian_symmetry_tests)
+    add_test(NAME plcopen_core_y5_cartesian_symmetry_tests
+             COMMAND plcopen_core_y5_cartesian_symmetry_tests)
+
+    add_executable(plcopen_core_control_physics_tests test/control_physics_tests.cpp)
+    target_link_libraries(plcopen_core_control_physics_tests PRIVATE plcopen::core)
+    plcopen_core_rt_compile_options(plcopen_core_control_physics_tests)
+    add_test(NAME plcopen_core_control_physics_tests
+             COMMAND plcopen_core_control_physics_tests)
+
     add_executable(plcopen_core_st_l0_compiler_tests test/st_l0_compiler_tests.cpp)
     target_link_libraries(plcopen_core_st_l0_compiler_tests PRIVATE plcopen::core)
     plcopen_core_rt_compile_options(plcopen_core_st_l0_compiler_tests)
@@ -372,6 +384,11 @@ if(BUILD_TESTING AND PLCOPEN_BUILD_CORE_TESTS)
     plcopen_core_rt_compile_options(plcopen_core_adapters_tests)
     add_test(NAME plcopen_core_adapters_tests COMMAND plcopen_core_adapters_tests)
 
+    add_executable(plcopen_core_feedback_guard_tests test/feedback_guard_tests.cpp)
+    target_link_libraries(plcopen_core_feedback_guard_tests PRIVATE plcopen::core)
+    plcopen_core_rt_compile_options(plcopen_core_feedback_guard_tests)
+    add_test(NAME plcopen_core_feedback_guard_tests COMMAND plcopen_core_feedback_guard_tests)
+
     add_executable(plcopen_core_feetech_tests test/feetech_tests.cpp)
     target_link_libraries(plcopen_core_feetech_tests PRIVATE plcopen::core)
     plcopen_core_rt_compile_options(plcopen_core_feetech_tests)
@@ -497,6 +514,18 @@ if(BUILD_TESTING AND PLCOPEN_BUILD_CORE_TESTS)
     target_link_libraries(plcopen_core_part5_c5_tests PRIVATE plcopen::core)
     plcopen_core_rt_compile_options(plcopen_core_part5_c5_tests)
     add_test(NAME plcopen_core_part5_c5_tests COMMAND plcopen_core_part5_c5_tests)
+
+    add_executable(plcopen_core_y7b2b_stage5a_tests test/y7b2b_differential_stage5a_tests.cpp)
+    target_link_libraries(plcopen_core_y7b2b_stage5a_tests PRIVATE plcopen::core)
+    plcopen_core_rt_compile_options(plcopen_core_y7b2b_stage5a_tests)
+    add_test(NAME plcopen_core_y7b2b_stage5a_tests
+             COMMAND plcopen_core_y7b2b_stage5a_tests)
+
+    add_executable(plcopen_core_y7b2b_cartesian_takeover_tests test/y7b2b_cartesian_takeover_tests.cpp)
+    target_link_libraries(plcopen_core_y7b2b_cartesian_takeover_tests PRIVATE plcopen::core)
+    plcopen_core_rt_compile_options(plcopen_core_y7b2b_cartesian_takeover_tests)
+    add_test(NAME plcopen_core_y7b2b_cartesian_takeover_tests
+             COMMAND plcopen_core_y7b2b_cartesian_takeover_tests)
 
     add_executable(plcopen_core_replay_regression test/replay_regression.cpp)
     target_link_libraries(plcopen_core_replay_regression PRIVATE plcopen::core)

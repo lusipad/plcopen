@@ -21,9 +21,13 @@ where to splice it into a committed path. The planner does not mutate source buf
   加速度约束下的时间最优 rest-to-rest 求解（离散化 + 反向可达性 + 正向积分）；
 - `topp_jerk.h`：Layer 2（jerk-aware）——在 Layer 1 之上叠加 jerk 约束，
   正向/反向 S 曲线包络取逐点最小后做梯形时间积分；
-- `topp_executor.h`：TOPP → `Profile1D` → RT 采样的桥：把规划域求得的最优
-  时长构造成整周期 profile，并在网格点后验校核逐轴限值（不通过则回退标量
-  OTG）。
+- `topp_executor.h`：TOPP → 离散周期采样的桥（`KB-065` + `KB-106`）：
+  保留标量 `Profile1D` 兼容入口（`plan_topp_profiled*`，`effective_scalar_limits`
+  采用 17 点最坏切矢包络），并新增曲率感知离散周期执行器
+  `plan_topp_curvature_aware` / `plan_topp_curvature_aware_jerk`、保包络时间
+  拉伸采样器 `sample_topp_cycle`、关节全阶采样器 `sample_topp_joint_state`
+  （含向心加速度项 `q_ss * sdot^2`）与全周期向心校验 `verify_topp_joint_limits`。
 
-三者均为 planning-domain only，无 RT 约束（可分配、可迭代求解）；周期路径
-只消费其产出的 profile。
+规划求解器为 planning-domain only（无堆分配定长数组）；`sample_topp_cycle`
+与 `sample_topp_joint_state` 满足周期路径零分配、有界 $O(\log N + N_{\text{grid}})$
+采样约束。

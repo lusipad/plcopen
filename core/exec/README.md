@@ -23,3 +23,16 @@ Cam v2 (KB-046): `cam_law_value` / `generate_cam_law` produce classical
 rest-to-rise tables (cycloidal, modified sine with run-time-derived
 constants, 3-4-5 polynomial) in the offline/submit domain — the cycle path
 only ever consumes the resulting table.
+
+Math-Max Step 4 (`KB-108`, `doc/compliance/control-physics-operators-semantics.md`):
+- `master_filter.h` (`MasterTrackingFilter`): opt-in discrete `raw` /
+  `alpha_beta` / `alpha_beta_gamma` steady-state PLL tracking observer with
+  strict-interior Jury stability validation, decoupled raw-stream modulo
+  encoder unwrapping, deterministic phase-lead extrapolation, `reanchor()`,
+  and atomic non-finite rejection;
+- `mechanical_compensation.h` (`PitchErrorTable`, `BacklashCompensator1D`):
+  opt-in 128-knot scale-invariant C1 PCHIP / normalized-Thomas C2 natural
+  cubic screw-pitch error map (0-ULP knot identity, strict `|e'(x)| <= 0.5`
+  and finite-`e''` guards, full-order chain-rule feedforward + dimensionless
+  safeguarded Newton inverse, KB-095 boundary contract) and extremum-travel
+  hysteresis + closed-form C2 quintic Hermite backlash smoothing.

@@ -1694,8 +1694,11 @@ int check_group_input_validation_matrix()
         command.transition_mode = axis::TransitionMode::corner_distance;
         if(!rejected_circular(command)) return fail("circular transition mode validation");
         command = circular_command(axis::BufferMode::aborting);
-        command.circ_mode = axis::CircMode::center;
+        command.circ_mode = static_cast<axis::CircMode>(99);
         if(!rejected_circular(command)) return fail("circular geometry mode validation");
+        command = circular_command(axis::BufferMode::aborting);
+        command.circ_plane_mode = static_cast<axis::CircPlaneMode>(99);
+        if(!rejected_circular(command)) return fail("circular plane mode validation");
         command = circular_command(axis::BufferMode::blending_low);
         command.transition_mode = axis::TransitionMode::max_corner_deviation;
         command.transition_parameter = 0.0;

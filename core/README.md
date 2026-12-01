@@ -70,6 +70,7 @@
 | FB（L6）→ `AxisModel*`/`AxisGroup*` | 轴/组必须比引用它的 FB 长寿；FB 无回调、只按命令 id 轮询快照 | 无（FB 是纯轮询者，悬垂读即 UB） |
 | gear/cam 命令 → master `AxisModel*` | 主轴必须比同步关系长寿；脱开同步后指针不再被读 | 轴析构不通知从轴 |
 | `set_kinematics`/`set_pose_kinematics` → 插件指针 | 插件必须比组内注册长寿；仅 standby 空队列可换 | 无 |
+| `set_translation_path_differential` → `kin::TranslationPathDifferential*` | 伴生微分对象必须比组内注册长寿；仅 standby 空队列可换；任何 `set_kinematics`/`submit_kinematics`/`set_pose_kinematics`/`add_axis`/`remove_axis`/`ungroup_all_axes` 均自动清零防 stale 配对 | 自动清空防错配，不做存活校验 |
 | 凸轮表/路径表/轮廓段 caller-owned 存储 | 存储必须覆盖 engage/消费的整个窗口；在线换表经校验式切换 | 拒绝校验（NaN/越界），不做存活校验 |
 | ST registry → 轴/组 handle | 1-based handle 经 typed registry 解引用；对象须比 ST 程序生命周期长 | registry 边界校验 handle，非存活校验 |
 

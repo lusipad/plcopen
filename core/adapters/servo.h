@@ -16,6 +16,7 @@
 #include <cstddef>
 
 #include "axis/state.h"
+#include "rt/error.h"
 
 namespace plcopen::core::adapters
 {
@@ -57,9 +58,11 @@ class Servo
     virtual void read_feedback(ServoFeedback &feedback) = 0;
 };
 
-// Bridge helpers (ADR-0004 decision #2): the executor composes these at the
-// cycle boundary; they must not alter semantics — the golden replays run
-// bit-identical through the bridge (verified in the adapters suite).
+// Bridge helpers (ADR-0004 decision #2, KB-105 T28): the executor composes
+// these at the cycle boundary; they must not alter semantics — the golden
+// replays run bit-identical through the bridge (verified in the adapters
+// suite). Numeric non-finite fields reject the whole frame atomically so
+// digital inputs and AxisInfoInputs are not partially overwritten.
 inline ServoSetpoints make_setpoints(const axis::AxisSnapshot &snapshot)
 {
     ServoSetpoints setpoints{};
@@ -77,15 +80,18 @@ inline ServoSetpoints make_setpoints(const axis::AxisSnapshot &snapshot)
     return setpoints;
 }
 
-inline void bridge_feedback(axis::AxisModel &axis, const ServoFeedback &feedback)
+inline rt::ErrorCode bridge_feedback(axis::AxisModel &axis, const ServoFeedback &feedback)
 {
-    axis.set_actual_feedback(feedback.position, feedback.velocity, feedback.acceleration,
-                             feedback.torque);
-    for (std::size_t i = 0; i < ServoFeedback::DigitalInputCount; ++i)
-    {
-        axis.set_digital_input(i, feedback.digital_inputs[i]);
+    const rt::ErrorCode status = axis.set_actual_feedback(
+        feedback.position, feedback.velocity, feedback.acceleration, feedback.torque);
+    if(status != rt::ErrorCode::ok) {
+        return status;
+    }
+    for(std::size_t i = 0; i < ServoFeedback::DigitalInputCount; ++i) {
+        (void)axis.set_digital_input(i, feedback.digital_inputs[i]);
     }
     axis.set_axis_info_inputs(feedback.info);
+    return rt::ErrorCode::ok;
 }
 
 // Simulation reference implementation (the interface's acceptance vehicle):

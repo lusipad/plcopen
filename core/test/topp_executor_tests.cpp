@@ -403,6 +403,205 @@ int check_public_boundaries()
 
 } // namespace
 
+int check_curvature_aware_arc_and_cubic()
+{
+    const auto arc = geom::make_arc({0.5, 0.0, 0.0}, {0.0, 0.5, 0.0}, {-0.5, 0.0, 0.0});
+    const auto cubic = geom::make_cubic_bezier(
+        {0.0, 0.0, 0.0}, {0.0, 5.0, 0.0}, {5.0, 0.0, 0.0}, {5.0, 5.0, 0.0});
+    if(!arc || !cubic) {
+        return fail("curvature_aware: fixture construction");
+    }
+
+    const plan::ToppAxisLimits l1[3] = {{3.0, 4.0}, {3.0, 4.0}, {3.0, 4.0}};
+    const plan::ToppJerkAxisLimits l2[3] = {
+        {3.0, 4.0, 30.0}, {3.0, 4.0, 30.0}, {3.0, 4.0, 30.0}};
+
+    const geom::PathSegment paths[2] = {
+        geom::as_path_segment(arc.value()),
+        geom::as_path_segment(cubic.value())};
+
+    for(int idx = 0; idx < 2; ++idx) {
+        const auto res1 = plan::plan_topp_curvature_aware(paths[idx], l1, 200);
+        const auto res2 = plan::plan_topp_curvature_aware_jerk(paths[idx], l2, 200);
+        if(!res1 || !res2) {
+            return fail("curvature_aware: solver failed");
+        }
+        const plan::ToppProfileResult *cases[2] = {&res1.value(), &res2.value()};
+        for(const plan::ToppProfileResult *r : cases) {
+            if(!r->curvature_verified || r->quantized_cycles <= 0) {
+                return fail("curvature_aware: envelope not verified");
+            }
+            const otg::State1D s0 = plan::sample_topp_cycle(
+                r->velocity_profile, rt::CycleTick::from_cycles(0));
+            const otg::State1D s_end = plan::sample_topp_cycle(
+                r->velocity_profile, rt::CycleTick::from_cycles(r->quantized_cycles));
+            if(!near(s0.position, 0.0, 1e-9) || !near(s0.velocity, 0.0, 1e-9) ||
+               !near(s_end.position, paths[idx].length(), 1e-9) ||
+               !near(s_end.velocity, 0.0, 1e-9)) {
+                return fail("curvature_aware: rest boundary mismatch");
+            }
+            for(std::int64_t m = 0; m <= r->quantized_cycles; ++m) {
+                const plan::ToppJointSample js = plan::sample_topp_joint_state(
+                    paths[idx], r->velocity_profile, rt::CycleTick::from_cycles(m));
+                const double vel[3] = {js.velocity.x, js.velocity.y, js.velocity.z};
+                const double acc[3] = {js.acceleration.x, js.acceleration.y, js.acceleration.z};
+                for(int i = 0; i < 3; ++i) {
+                    if(std::fabs(vel[i]) > l1[i].max_velocity * 1.02 + 1e-9 ||
+                       std::fabs(acc[i]) > l1[i].max_acceleration * 1.02 + 1e-9) {
+                        return fail("curvature_aware: per-cycle joint bound violated");
+                    }
+                }
+            }
+        }
+    }
+
+    // Verify S-curve slows down at the high-curvature bend compared to peak speed.
+    const auto s_res = plan::plan_topp_curvature_aware(paths[1], l1, 200);
+    if(!s_res) {
+        return fail("curvature_aware: S-curve recheck");
+    }
+    const auto &vp = s_res.value().velocity_profile;
+    double max_sdot = 0.0;
+    double min_interior_sdot = 1e30;
+    for(int k = 10; k < vp.grid_points - 10; ++k) {
+        const double sd = vp.sdot_at(k);
+        if(sd > max_sdot) max_sdot = sd;
+        if(sd < min_interior_sdot) min_interior_sdot = sd;
+    }
+    if(min_interior_sdot >= max_sdot * 0.95) {
+        return fail("curvature_aware: S-curve did not modulate speed across bends");
+    }
+
+    std::printf("  PASS curvature_aware_arc_and_cubic\n");
+    return 0;
+}
+
+int check_curvature_aware_efficiency_vs_conservative_uniform()
+{
+    const auto cubic = geom::make_cubic_bezier(
+        {0.0, 0.0, 0.0}, {0.0, 8.0, 0.0}, {8.0, 0.0, 0.0}, {8.0, 8.0, 0.0});
+    if(!cubic) {
+        return fail("efficiency: cubic construction");
+    }
+    const geom::PathSegment path = geom::as_path_segment(cubic.value());
+    const plan::ToppAxisLimits l1[3] = {{4.0, 5.0}, {4.0, 5.0}, {4.0, 5.0}};
+
+    const auto aware = plan::plan_topp_curvature_aware(path, l1, 200);
+    if(!aware || !aware.value().curvature_verified) {
+        return fail("efficiency: curvature-aware solve");
+    }
+
+    // Conservative uniform scalar baseline: speed capped by worst curvature across path.
+    double worst_kappa = 0.0;
+    for(int k = 0; k <= 200; ++k) {
+        const double s = path.length() * static_cast<double>(k) / 200.0;
+        const double kappa = geom::norm(path.path_second_derivative(s));
+        if(kappa > worst_kappa) worst_kappa = kappa;
+    }
+    const double v_uniform_safe = std::min(
+        4.0, std::sqrt(5.0 / std::max(worst_kappa, 1e-12)));
+    const otg::Limits1D conservative{v_uniform_safe, 5.0, 5.0, 50.0};
+    const auto uniform = otg::plan_time_optimal(
+        {0.0, 0.0, 0.0}, {path.length(), 0.0, 0.0}, conservative);
+    if(!uniform) {
+        return fail("efficiency: uniform baseline");
+    }
+
+    if(static_cast<double>(aware.value().quantized_cycles) >
+       0.85 * static_cast<double>(uniform.value().duration_cycles())) {
+        std::printf("  aware=%lld uniform=%lld\n",
+                    static_cast<long long>(aware.value().quantized_cycles),
+                    static_cast<long long>(uniform.value().duration_cycles()));
+        return fail("efficiency: curvature-aware not >=15% faster than worst-case uniform");
+    }
+
+    std::printf("  PASS curvature_aware_efficiency (aware=%lld vs uniform=%lld)\n",
+                static_cast<long long>(aware.value().quantized_cycles),
+                static_cast<long long>(uniform.value().duration_cycles()));
+    return 0;
+}
+
+int check_topp_cycle_sampler_boundaries()
+{
+    const geom::PathSegment empty{};
+    const plan::ToppAxisLimits l1[3] = {{2.0, 4.0}, {2.0, 4.0}, {2.0, 4.0}};
+    const plan::ToppJerkAxisLimits l2[3] = {
+        {2.0, 4.0, 20.0}, {2.0, 4.0, 20.0}, {2.0, 4.0, 20.0}};
+
+    const auto empty_aware = plan::plan_topp_curvature_aware(empty, l1, 16);
+    const auto empty_jerk = plan::plan_topp_curvature_aware_jerk(empty, l2, 16);
+    if(!empty_aware || !empty_jerk || empty_aware.value().quantized_cycles != 0 ||
+       !empty_aware.value().curvature_verified) {
+        return fail("sampler_boundaries: empty path");
+    }
+
+    const auto line = geom::make_line({0.0, 0.0, 0.0}, {2.0, 0.0, 0.0});
+    if(!line) {
+        return fail("sampler_boundaries: line");
+    }
+    const geom::PathSegment line_path = geom::as_path_segment(line.value());
+    const plan::ToppJerkAxisLimits zero_jerk[3] = {};
+    if(plan::topp_executor_detail::solve_topp_profile_l2_jerk(line_path, l2, 1).error() !=
+           rt::ErrorCode::invalid_argument ||
+       plan::topp_executor_detail::solve_topp_profile_l2_jerk(
+           line_path, l2, plan::ToppVelocityProfile::MaxGrid).error() !=
+           rt::ErrorCode::invalid_argument ||
+       plan::topp_executor_detail::solve_topp_profile_l2_jerk(line_path, zero_jerk, 8).error() !=
+           rt::ErrorCode::infeasible) {
+        return fail("sampler_boundaries: solve_topp_profile_l2_jerk errors");
+    }
+
+    const auto res = plan::plan_topp_curvature_aware(line_path, l1, 64);
+    if(!res) {
+        return fail("sampler_boundaries: line solve");
+    }
+    const auto &vp = res.value().velocity_profile;
+    const otg::State1D neg = plan::sample_topp_cycle(vp, rt::CycleTick::from_cycles(-5));
+    const otg::State1D over = plan::sample_topp_cycle(
+        vp, rt::CycleTick::from_cycles(vp.quantized_cycles + 10));
+    if(!near(neg.position, 0.0, 1e-12) || !near(neg.velocity, 0.0, 1e-12) ||
+       !near(over.position, line_path.length(), 1e-12) || !near(over.velocity, 0.0, 1e-12)) {
+        return fail("sampler_boundaries: tick clamping");
+    }
+
+    // Invalid non-monotone cumulative_time and grid_points < 2 must fail safe
+    // AND be rejected by is_valid_topp_profile / verify_topp_joint_limits.
+    plan::ToppVelocityProfile bad = vp;
+    bad.cumulative_time[2] = bad.cumulative_time[1];
+    if(plan::is_valid_topp_profile(bad) ||
+       plan::verify_topp_joint_limits(line_path, bad, l1)) {
+        return fail("sampler_boundaries: non-monotone profile rejected by verify");
+    }
+    const otg::State1D bad_sample = plan::sample_topp_cycle(bad, rt::CycleTick::from_cycles(1));
+    if(bad_sample.position != 0.0 || bad_sample.velocity != 0.0 ||
+       bad_sample.acceleration != 0.0) {
+        return fail("sampler_boundaries: non-monotone cumulative_time");
+    }
+    bad.grid_points = 1;
+    const otg::State1D tiny_sample = plan::sample_topp_cycle(bad, rt::CycleTick::from_cycles(1));
+    if(tiny_sample.position != 0.0 || tiny_sample.velocity != 0.0 ||
+       plan::verify_topp_joint_limits(line_path, bad, l1)) {
+        return fail("sampler_boundaries: grid_points < 2");
+    }
+    const auto other_line = geom::make_line({0.0, 0.0, 0.0}, {4.0, 0.0, 0.0});
+    if(!other_line ||
+       plan::verify_topp_joint_limits(geom::as_path_segment(other_line.value()), vp, l1)) {
+        return fail("sampler_boundaries: mismatched path length rejected");
+    }
+    const plan::ToppAxisLimits neg_l1[3] = {{-1.0, 2.0}, {2.0, 2.0}, {2.0, 2.0}};
+    const plan::ToppJerkAxisLimits neg_l2[3] = {
+        {2.0, -1.0, 10.0}, {2.0, 2.0, 10.0}, {2.0, 2.0, 10.0}};
+    if(plan::plan_topp_curvature_aware(line_path, neg_l1, 16).error() !=
+           rt::ErrorCode::invalid_argument ||
+       plan::plan_topp_curvature_aware_jerk(line_path, neg_l2, 16).error() !=
+           rt::ErrorCode::invalid_argument) {
+        return fail("sampler_boundaries: negative limits rejected");
+    }
+
+    std::printf("  PASS topp_cycle_sampler_boundaries\n");
+    return 0;
+}
+
 int main()
 {
     int failures = 0;
@@ -415,6 +614,9 @@ int main()
     failures += check_velocity_profile_storage();
     failures += check_arc_curvature_verification();
     failures += check_public_boundaries();
+    failures += check_curvature_aware_arc_and_cubic();
+    failures += check_curvature_aware_efficiency_vs_conservative_uniform();
+    failures += check_topp_cycle_sampler_boundaries();
 
     std::printf("\n=== %d failures ===\n", failures);
     return failures > 0 ? 1 : 0;

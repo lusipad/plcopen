@@ -105,3 +105,15 @@ RT constraints (cycle path = `cycle()`):
 - no heap allocation, no locks, no exceptions, no OS or wall-clock access;
 - re-planning cost is bounded (~10µs per solve, measured); solves happen on
   target changes and dropout synthesis only.
+
+Math-Max Step 4 (`KB-108`, `doc/compliance/control-physics-operators-semantics.md`):
+
+- `input_shaper.h` (`InputShaper1D`): opt-in discrete-time positive-weight
+  input shaper (`bypass` / `ZV` / `ZVD` / `ZVDD` / `EI`, 1- or 2-mode cascade,
+  `MaxDelayCycles = 512`, `MaxTaps = 128`) using exact two-tap phasor impulse
+  splitting, discrete self-convolution (`ZVD`/`ZVDD`), and exact discrete
+  two-zero cascade (`EI`). Exposes both `settling_cycles()` (terminal drain
+  duration) and `mean_delay_cycles()` (impulse centroid / steady-state ramp
+  lag). Convex non-negative tap weights preserve full-order `(position,
+  velocity, acceleration, jerk)` kinematic envelopes identically with zero
+  heap allocation and atomic non-finite rejection.

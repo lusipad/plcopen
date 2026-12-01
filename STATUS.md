@@ -3,7 +3,7 @@
 > 本页是"现在在哪"的唯一入口，每个批次收口时更新。术语见
 > [CONTEXT.md](CONTEXT.md)；边界细节见
 > [已知边界注册表](doc/compliance/known-boundaries.md)。
-> 最后更新：**2026-07-30**。
+> 最后更新：**2026-12-01**。
 
 ## 一句话
 
@@ -130,6 +130,11 @@ RT scan 32 文件、install/find_package 与 FetchContent 均通过。
 [Documentation](https://github.com/lusipad/plcopen/actions/runs/30197177048)
 主线门均全绿。H3 不消费 H1 `tau_ff`，T18、浮动基座、接触/全身动力学、
 Python/MuJoCo 控制器和真机安全仍未授权。
+**v0.21.0 后主干加固与仿真/硬件桥接批已合并（2026-08 ~ 11）**：
+1. **评审加固与准入矩阵（KB-095/097/101/103）**：`CamSpline` 非周期表边界节点改为单侧真实导数、三点圆弧圆心重心化（1e6 偏置拟合残差改良约 $1.9\times 10^7$ 倍）、`core/README.md` 集中登记非拥有指针生命周期契约、轴 `submit` 首次固化 310 行准入断言矩阵并抽取纯前缀 `submit_admissibility()`（零行为变更）；
+2. **SO-ARM101 主机工具与断流停车加固（KB-035，PR #40 / #42）**：新增默认关闭的 Linux/WSL2 只读发现工具 `plcopen_so101_discover`（Feetech `PING` ID 1～6）与离线 A/B 对比器 `plcopen_so101_compare`，修复静止帧重复触发与六轴断流受控停车回退证明；
+3. **V1 VMS Plant 锁步桥接（KB-104，PR #41，2026-11-02）**：新增 `tools/vms/vms_plant_bridge.py`、`fake_plant.py` 与 `plcopen.plant/v1` 协议，`pyplcopen` 补齐 `set_power_feedback`、`set_axis_info_inputs`、`submit_move_absolute`、逐关节限位与只读 `JointStreamSim.stopped()`。
+**规划优化与 Math-Max Step 1～5（`KB-105`/`KB-106`/`KB-107`/`KB-108`/`KB-109`）5/5 封顶全部落地（2026-12-01）**：[商用证据总账](doc/compliance/commercial-gate-evidence.md)已落地 `S1a/S1b` 台架分级与 `Stage-1` 物理闭环中间基线；[ROADMAP.md](ROADMAP.md) 确立的 **5 步“数学极致化（Math-Max）”封顶队列**已全部收口：Step 1 [T28 反馈通道毒性防线](doc/compliance/feedback-toxicity-semantics.md)（`KB-105`）、Step 2 [严格弧长重参数化与曲率感知 TOPP 执行器](doc/compliance/topp-curvature-arclength-semantics.md)（`KB-106`）、Step 3 [Y5 三维笛卡尔对称化与 KB-054 欧氏归一化](doc/compliance/y5-cartesian-symmetry-semantics.md)（`KB-107`，获 Codex `gpt-6-astra` 签发 `APPROVE`）、Step 4 [T6 + T11 控制物理纯数学算子化](doc/compliance/control-physics-operators-semantics.md)（`KB-108`，获 Codex `gpt-6-astra` 签发 `APPROVE`）与 Step 5 [Y7b2b 笛卡尔微分流形 $C^2$ 连续 `Aborting` 接管](doc/compliance/cartesian-target-takeover-semantics.md)（`KB-109`，含 `kin::TranslationPathDifferential`、`CartesianTakeoverPlanner` 与 `AxisGroup` 集成，获 Codex `gpt-6-astra` 签发 `APPROVE`）均已通过全量 `109/109` CTest、RT 扫描 38 文件、20,000 冻结周期零分配、11/11 内核回放逐拍匹配与 18/18 黄金夹具零改动验收。
 
 ## 历史刻度（处于哪一步）
 
@@ -183,7 +188,7 @@ sink 门面，生产层无反向引用）。分层健康度见
 | 旧 `src/` v0.11 线 EOL 窗口 | v1.0.0-alpha 实验预览已发布（2026-07-06）；旧 `src/` 线 90 天 P0-only 窗口至 2026-10-04，不影响新核采用 v0.20.0 版本号 |
 | 硬件阶段（B5 真栈/B6 台架/B7 RT 报告，定义见[长期规划](doc/planning/long-term-plan.md) §3.2） | 等台架或灯塔环境；参考 executor 双域已落地（ADR-0007，TSAN 零报告），真机测量链待硬件 |
 | 72h 分配断言 soak | **周期等效口径关闭（2026-07-11）**：07-06 墙钟版证据链断裂（无结束日志，如实登记）；改交付 2,592,000,000 冻结周期（72h@1kHz ×10）Release 零分配 PASS；真实 72h 墙钟连续运行归 B7 真机 RT 报告。口径调整开放维护者复核 |
-| **KB-051/086/087/088 组接管** | **Y7/Y7b1/Y7b2a/Y4b 已修复（2026-07-22）**：plain ACS joint-domain linear/circular 的 aborting 接管均按实时成员状态进入有界公差管；plain Cartesian LINE 来源也可用统一 odometer 的真实成员输出历史连续接到 plain joint-domain LINE/circular 目标，不扩 kinematics ABI。vector connector 的全部非零 residual 现以共同 `T_sync=max(T_min[i])` fixed-time 重解，同拍汇入共享标量路径；GroupStop 仍独立制动。Y7b2b 固定 fraction A 与 B v0 `K=6` 均已 NO-GO；`K=40` 因成本、覆盖与 holdout 缺口只保留 planning/WCET spike。Cartesian 目标默认继续 rest-start，未获生产实现授权；Cartesian ARC/chain/window 来源和动态 PCS/tracking 仍不消费该 bridge |
+| **KB-051/086/087/088/109 组接管** | **Y7/Y7b1/Y7b2a/Y4b/Y7b2b 全量交付（2026-12-01）**：plain ACS joint-domain linear/circular 与 plain translational Cartesian LINE 目标的 aborting 接管均闭合（Cartesian 目标须显式绑定可选 `kin::TranslationPathDifferential` 伴生解析微分，未绑定旧插件继续 rest-start 逐位不变；默认绝对 TCP tube 上限 `0.05` 并由 `cartesian_connector_tcp_tube()` 独立回读，运行期维持 1 IK/拍、零堆分配与 `q_base` seed 隔离，配套专用 `GroupStop` 与中途再接管）；Pose/6R、Cartesian ARC/chain/window、blending 与动态 PCS/tracking 显式划出 |
 | Part 4 管理/路径表/变换 FB | **已交付**（GroupHome/MoveDirect/GroupSetOverride/GroupInterrupt·Continue + PathSelect/MovePath/SetKinTransform/ReadCartesianTransform，验收测试已接入 CTest） |
 | Part 5 回零 FB | **C5 软件合同已关闭（KB-080）**：11/11 标准 FB、45 B + 102 E 机读声明与软件语义均有测试；真机堵转、编码器、多圈、时间戳、正式批准仍是独立边界 |
 | A1 浮点数值语义合同 | **已完成（`805a363`）**：严格编译选项传递、运行环境禁止项、跨平台基本运算与超越函数容差均已合同化并远端复验 |
@@ -201,6 +206,15 @@ sink 门面，生产层无反向引用）。分层健康度见
 | **H1 同步关节流** | **已完成并合入（2026-07-25，KB-035）**：48 关节原子帧、direct/upsample 分层延迟、每拍最多 10 个慢解、组级 watchdog/断流、混合字段斜坡与命令快照均已落地。Windows Debug 99/99（含 11 fuzz）、Release 四项 H1 指标均低于 300µs、RT scan 31 文件、18/2409 replay、安装态/FetchContent、双语 strict 与 PR #29/main 五门全绿；不声明 actual feedback、T18、Python/T2b/H3、跨线程或真机完成 |
 | **T2b 七关节 MuJoCo/Rerun 孪生** | **已完成并合入（2026-07-25，KB-093）**：1～48 关节装载校验、最小 H1 q/dq Python 门面、仓库自有 7DOF fixture、2,000 tick/200 帧 headless 闭环、确定性/原子拒绝/组级断流与 `.rrd` footer 均通过；PR #32 与合并后五门全绿，双语公网四页复验通过。T2a 行为保持，不消费 torque/gain，不声明真机、安全或 sim2real |
 | **H3 固定基座动力学前馈** | **已完成并合入（2026-07-26，KB-094）**：1～8 关节 RNEA、严格模型/输入校验、输出原子性、单摆/2R/独立 ABA/势能 oracle、Release 48 关节 5.050µs、RT scan 32 文件与两类消费者均通过；PR #35 与合入后五条主线工作流全绿。只返回纯 `tau_ff`，不声明 T18、浮动基座、接触、全身跨链、真机或安全完成 |
+| **评审加固批（KB-095/097/101/103）** | **已完成并合入**：`CamSpline` 边界节点单侧导数契约、三点圆弧圆心重心化（1e6 偏置残差 `≤ 7.9e-12`）、非拥有指针契约集中登记、轴 `submit` 310 行准入矩阵首次断言化与 `submit_admissibility()` 抽取（18 份回放零差异） |
+| **SO-ARM101 工具与断流加固（KB-035）** | **已完成并合入（PR #40 / #42）**：Linux/WSL2 只读 `plcopen_so101_discover`（`PING` ID 1～6）与离线 `plcopen_so101_compare` 已交付；修复静止帧重复触发与六轴断流受控停车边界；真机尚未连接验证 |
+| **V1 VMS Plant 锁步桥接（KB-104）** | **已完成并合入（2026-11-02，PR #41）**：`tools/vms/vms_plant_bridge.py` + `fake_plant.py` + `plcopen.plant/v1` 协议及 `pyplcopen` 输入/电源反馈、`stopped()` 绑定落地；默认门 + 显式假 plant 进程集成门均绿；真实 VMS `plant-host.mjs` 待 VMS 侧就绪后联调 |
+| **T28 反馈通道毒性防线（KB-105）** | **已完成并合入（2026-11-28，Math-Max Step 1）**：[feedback-toxicity-semantics.md](doc/compliance/feedback-toxicity-semantics.md) 已批准；`bridge_feedback` 整帧原子拒收 + 零分配 `adapters::FeedbackGuard`（首帧基准/`reanchor`/单拍毛刺保持/连续越界锁存 `ErrorStop`）落地，通过 `plcopen_core_feedback_guard_tests`（11 条规则 + 10k 毒样本 fuzz）、`plcopen_core_a2_alloc_guard`、RT 扫描与 18 份回放零差异 |
+| **Math-Max Step 2（KB-106）** | **已完成并合入（2026-11-28）**：[topp-curvature-arclength-semantics.md](doc/compliance/topp-curvature-arclength-semantics.md) 已批准；`CubicBezierSegment`/`QuadraticBlendSegment` 完成 5 点 Gauss-Legendre 65 点弧长重参数化与 Frenet 导数闭环，`topp_executor.h` 交付保包络 $\eta$ 拉伸周期采样与全周期向心校验，冻结窗口零分配与 18 回放零差异 |
+| **Math-Max Step 3（KB-107）** | **已完成并验收（2026-11-29）**：[y5-cartesian-symmetry-semantics.md](doc/compliance/y5-cartesian-symmetry-semantics.md) v2 已批准并落地：`ArcSegment` 3D 正交基与 `CENTER`/`RADIUS`/`spatial_3d` 圆弧、Opt-in 6–8 轴位姿前瞻窗口与暂存原子提交、双源 `read_cartesian_twist`、7DOF `SerialChain` L5 闭环与不可变零空间偏好、`KB-054` 尺度稳定欧氏归一化均通过 `plcopen_core_y5_cartesian_symmetry_tests`、`plcopen_core_a2_alloc_guard`、RT 扫描 33 文件与 18/18 黄金回放零差异 |
+| **Math-Max Step 4（KB-108）** | **已完成并获 Codex `gpt-6-astra` 签发 `APPROVE`（2026-12-01）**：[control-physics-operators-semantics.md](doc/compliance/control-physics-operators-semantics.md) 已批准并落地：`exec::MasterTrackingFilter`（$\alpha\text{-}\beta\text{-}\gamma$ PLL + Jury 内域校验 + 精确整圈/`std::remainder` 模解卷绕 + 相位超前外推）、`stream::InputShaper1D`（ZV/ZVD/ZVDD/分枝定界校验 EI 与双模态级联，双时延回读与凸包保包络）及 `exec::PitchErrorTable` / `exec::BacklashCompensator1D`（指数分离 `ScaledTerm` PCHIP/无量纲曲率 $C^2$ 样条 + 防溢出滞回死区 $C^2$ 五次 Hermite 反向间隙）；全量 `107/107` CTest、20,000 冻结周期零分配门、RT 扫描 36 文件 0 违规与 18/18 黄金回放零差异通过 |
+| **Math-Max Step 5（KB-109，Y7b2b）** | **已交付并获 Codex `gpt-6-astra` 签发 `APPROVE`（2026-12-01，Math-Max 5/5 封顶收口）**：[cartesian-target-takeover-semantics.md](doc/compliance/cartesian-target-takeover-semantics.md) 已批准并按 Stage-5A→5B 两阶段落地：`kin::TranslationPathDifferential`（2D/3D Gantry & 2R/2R+Z SCARA 闭式 $q_s, q_{ss}$ 与 `line_derivative_bounds()` 闭式全局区间界，生产全程零有限差分；独立隐函数定理纯 FK 6 阶 FD 合规 oracle 支持微尺度/大偏置与 `memcmp` 逐位确定性）、`CartesianTakeoverPlanner`（`K=6` 离线 Pareto 模板 + 精确 Rolle 根隔离多项式检验 + 闭式界长尾 Peano 核证明 + fail-closed `plan_bounded_1d_profile()`，64 场景独立 holdout Gantry `32/32` / SCARA `32/32` 100%、3 类压力 holdout 0 违规、Windows Release 提交 P99 实测 `~117–124 us` 严格 `<= 250 us`）及 `AxisGroup` 集成（`abort_motion()` 前 `stage_cartesian_takeover()` 原子暂存、全生命周期 `active_safe_limits_` 约束 `Override`/`Stop`/`Interrupt`/`Continue`、1 IK/拍、`q_base` seed 隔离、防 stale 自动解绑、无死区复合 `read_cartesian_twist`、独立 `cartesian_connector_tcp_tube()`、中途再接管、专用 `GroupStop` 与 20,000 冻结周期零分配），18/18 黄金回放零差异 |
+| **台架分级（S1a → S1b）** | **规划已优化（2026-11-28）**：S1 拆分为 `S1a` 桌面最小台（¥3-5k，1～2 轴标准 EtherCAT 伺服）与 `S1b` 全量 HIL 台（¥13-32 万或共建），并增设 `Stage-1` 物理闭环中间基线（见 [商用证据](doc/compliance/commercial-gate-evidence.md)） |
 | AxisGroup 架构债 | **第 1-5 批全部完成（2026-07-21）**：connector、joint look-ahead、Cartesian path/window、frame/pose/kinematics 与 MoveDirect lifecycle/path 各自形成明确 owner；第 2-5 批累计 75 个 `AxisGroup` 方法原样迁出，`group.h` 7744→4487 行；93/93、RT scan、18/2409 replay 与 find_package/FetchContent consumer 全绿。共享 queue/status/error 与 management 调度按设计保留在 `AxisGroup` |
 | Y2 epsilon 政策 | **已声明化**（KB-057：段时长钳零 + 复验，整数量化天然覆盖） |
 | Y2 Ruckig 对照 | **人工门控**（ADR-0003：需先审查上游许可证，不进 R1） |

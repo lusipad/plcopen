@@ -224,13 +224,40 @@ struct GroupCommandInfo
     std::uint16_t warning_id = 0;
 };
 
-// MC_CIRC_MODE: v1 supports only the three-point BORDER construction; CENTER
-// and RADIUS report rt::ErrorCode::unsupported (approved circular matrix).
+// MC_CIRC_MODE: BORDER (three-point), CENTER (center + endpoint / full circle),
+// and RADIUS (signed radius minor/major arc).
 enum class CircMode
 {
     border,
     center,
     radius,
+};
+
+// Y5 circular plane convention: xy_helical (default, KB-030/KB-047 XY circle +
+// linear Z/higher axes) or spatial_3d (true 3D arbitrary-plane Cartesian arc).
+enum class CircPlaneMode
+{
+    xy_helical,
+    spatial_3d,
+};
+
+// KB-054 linear path-length metric policy: group_default resolves at submit to
+// the group setting (default max_axis, preserving all 18 golden replays);
+// euclidean normalizes ACS/joint linear moves by the scale-stable L2 norm.
+enum class LinearPathMetric
+{
+    group_default,
+    max_axis,
+    euclidean,
+};
+
+// Y5 TCP origin linear velocity (units/cycle) and rigid-body spatial angular
+// velocity (rad/cycle) expressed in the requested coordinate system axes.
+// In ACS, holds raw member rates ([0..2], [3..5]).
+struct CartesianTwist
+{
+    geom::Vec3 linear{};
+    geom::Vec3 angular{};
 };
 
 // MC_CIRC_PATHCHOICE. In BORDER mode the three points already determine the
@@ -376,8 +403,15 @@ struct GroupCommand // NOLINT(clang-analyzer-optin.performance.Padding)
     // Circular-only inputs (ignored by submit_linear).
     GroupPathKind path_kind = GroupPathKind::linear;
     CircMode circ_mode = CircMode::border;
+    CircPlaneMode circ_plane_mode = CircPlaneMode::xy_helical;
     CircPathChoice path_choice = CircPathChoice::counter_clockwise;
     GroupPosition aux{};
+    // Y5 free-vector oriented plane normal for spatial_3d arcs (rotated by PCS,
+    // never translated) and invariant signed radius for CircMode::radius.
+    geom::Vec3 circ_plane_normal{0.0, 0.0, 1.0};
+    double circ_radius = 0.0;
+    // KB-054 path-length normalization for linear segments.
+    LinearPathMetric linear_metric = LinearPathMetric::group_default;
     // Independent circular geometry acceptance. Zero disables the additional
     // higher-dimensional via-point residual check.
     double tolerance = 0.0;
@@ -463,6 +497,7 @@ public:
         }
         axes_.clear();
         member_idents_.clear();
+        pose_frames_.translation_path_differential_ = nullptr;
         status_ = GroupStatus::disabled;
         group_error_id_ = rt::ErrorCode::ok;
         return rt::ErrorCode::ok;
@@ -510,6 +545,20 @@ public:
     double connector_tube_radius() const
     {
         return connector_.tube_radius();
+    }
+
+    // Math-Max Step 5 (Y7b2b, D04): independent Cartesian takeover connector
+    // state and verified absolute TCP deviation readback (plugin Cartesian
+    // length units; 0.0 when inactive). Never shares units with joint-space
+    // connector_tube_radius().
+    bool cartesian_connector_active() const
+    {
+        return cartesian_.takeover_active_;
+    }
+
+    double cartesian_connector_tcp_tube() const
+    {
+        return cartesian_.takeover_active_ ? cartesian_.takeover_tcp_tube_ : 0.0;
     }
 
     double path_odometer() const
@@ -1178,6 +1227,7 @@ public:
         if(pushed != rt::ErrorCode::ok) {
             return pushed;
         }
+        pose_frames_.translation_path_differential_ = nullptr;
         const rt::ErrorCode ident_pushed = member_idents_.push_back(ident);
         if(ident_pushed != rt::ErrorCode::ok) {
             axes_.pop_back();
@@ -1212,6 +1262,7 @@ public:
         }
         axes_.pop_back();
         member_idents_.pop_back();
+        pose_frames_.translation_path_differential_ = nullptr;
         axis->set_group_owner(nullptr);
         return rt::ErrorCode::ok;
     }
@@ -1231,6 +1282,7 @@ public:
         }
         axes_.pop_back();
         member_idents_.pop_back();
+        pose_frames_.translation_path_differential_ = nullptr;
         axis.set_group_owner(nullptr);
         return rt::ErrorCode::ok;
     }
@@ -1380,6 +1432,18 @@ public:
 
         const otg::State1D state =
             otg::sample(active_profile_, rt::CycleTick::from_cycles(active_tick_));
+        if(cartesian_.takeover_active_) {
+            const rt::ErrorCode planned =
+                plan_cartesian_connector_stop(deceleration, jerk);
+            if(planned == rt::ErrorCode::ok) {
+                return rt::ErrorCode::ok;
+            }
+            // D11: freeze at the last commanded point and report the planning
+            // error rather than snapping active residuals back to zero.
+            abort_motion();
+            status_ = GroupStatus::standby;
+            return planned;
+        }
         if(connector_.vector_mode()) {
             const otg::Limits1D stop_limits{
                 active_command_.velocity, active_command_.acceleration,
@@ -1400,11 +1464,14 @@ public:
                           stop_limits, active_path_length_, axes_.size(),
                           active_start_, active_finish_, active_profile_,
                           active_tick_, output_velocity, output_acceleration,
-                          halt_profile, halt_duration);
+                          halt_profile, halt_duration,
+                          active_command_.linear_metric ==
+                              LinearPathMetric::euclidean);
             if(planned == rt::ErrorCode::ok) {
                 active_profile_ = halt_profile;
                 active_tick_ = 0;
                 active_duration_ = halt_duration;
+                override_paused_ = false;
                 status_ = GroupStatus::stopping;
                 return rt::ErrorCode::ok;
             }
@@ -1416,6 +1483,11 @@ public:
             status_ = GroupStatus::standby;
             return planned;
         }
+        if(cartesian_.active_replay_only_takeover_) {
+            abort_motion();
+            status_ = GroupStatus::standby;
+            return rt::ErrorCode::infeasible;
+        }
         if(state.velocity <= 0.0) {
             abort_motion();
             status_ = GroupStatus::standby;
@@ -1426,6 +1498,49 @@ public:
         // the jerk-limited ramp to rest (same primitives as the planner). The
         // acceleration bound stays the original command's so the current
         // profile state is always inside the halt envelope.
+        if(cartesian_.active_safe_envelope_) {
+            const otg::Limits1D &safe = cartesian_.active_safe_limits_;
+            const double eff_decel = std::min(deceleration, safe.max_deceleration);
+            const double eff_jerk = std::min(jerk, safe.max_jerk);
+            const otg::Limits1D halt_limits{safe.max_velocity, safe.max_acceleration,
+                                            eff_decel, eff_jerk};
+            double brake_velocity = state.velocity;
+            double brake_shift = 0.0;
+            if(state.acceleration != 0.0) {
+                const double zero_cycles = std::ceil(std::fabs(state.acceleration) / eff_jerk);
+                brake_velocity += 0.5 * state.acceleration * zero_cycles;
+                brake_shift += state.velocity * zero_cycles +
+                               state.acceleration * zero_cycles * zero_cycles / 3.0;
+            }
+            if(brake_velocity < 0.0) {
+                brake_velocity = 0.0;
+            }
+            double stop_position = state.position + brake_shift +
+                                   otg::detail::ramp_between(brake_velocity, 0.0, halt_limits)
+                                       .distance;
+            if(stop_position > active_path_length_) {
+                stop_position = active_path_length_;
+            }
+            rt::Result<otg::Profile1D> halt =
+                CartesianTakeoverPlanner::plan_bounded_1d_profile(
+                    state, stop_position, active_path_length_, halt_limits, &safe);
+            if(!halt) {
+                halt = CartesianTakeoverPlanner::plan_bounded_1d_profile(
+                    state, active_path_length_, active_path_length_, safe, &safe);
+            }
+            if(!halt) {
+                abort_motion();
+                status_ = GroupStatus::standby;
+                return rt::ErrorCode::infeasible;
+            }
+            active_profile_ = halt.value();
+            active_tick_ = 0;
+            active_duration_ = active_profile_.duration_cycles();
+            override_paused_ = false;
+            connector_.deactivate();
+            status_ = GroupStatus::stopping;
+            return rt::ErrorCode::ok;
+        }
         const otg::Limits1D halt_limits{active_command_.velocity,
                                         active_command_.acceleration, deceleration, jerk};
         double brake_velocity = state.velocity;
@@ -1454,6 +1569,7 @@ public:
         active_profile_ = halt.value();
         active_tick_ = 0;
         active_duration_ = active_profile_.duration_cycles();
+        override_paused_ = false;
         connector_.deactivate();
         status_ = GroupStatus::stopping;
         return rt::ErrorCode::ok;
@@ -1609,7 +1725,8 @@ public:
         if(cartesian_.window_active_ || cartesian_.window_stopping_) {
             return rt::ErrorCode::unsupported;
         }
-        if(connector_.active()) {
+        if(connector_.active() || cartesian_.takeover_active_ ||
+           cartesian_.active_replay_only_takeover_) {
             return rt::ErrorCode::unsupported;
         }
         if(joint_window_.active_) {
@@ -1661,6 +1778,7 @@ public:
             return rt::ErrorCode::ok;
         }
         if(!active_ || active_path_length_ <= 0.0) {
+            override_paused_ = false;
             interrupted_plain_ = false;
             interrupted_window_ = false;
             status_ = GroupStatus::interrupted;
@@ -1669,12 +1787,57 @@ public:
         const otg::State1D state =
             otg::sample(active_profile_, rt::CycleTick::from_cycles(active_tick_));
         if(state.velocity <= 0.0) {
+            override_paused_ = false;
             interrupted_plain_ = true;
             interrupted_window_ = false;
             interrupt_ratio_ = state.position / active_path_length_;
             if(interrupt_ratio_ > 1.0) { interrupt_ratio_ = 1.0; }
             active_ = false;
             status_ = GroupStatus::interrupted;
+            return rt::ErrorCode::ok;
+        }
+        if(cartesian_.active_safe_envelope_) {
+            const otg::Limits1D &safe = cartesian_.active_safe_limits_;
+            const double eff_decel = std::min(deceleration, safe.max_deceleration);
+            const double eff_jerk = std::min(jerk, safe.max_jerk);
+            const otg::Limits1D halt_limits{safe.max_velocity, safe.max_acceleration,
+                                            eff_decel, eff_jerk};
+            double brake_velocity = state.velocity;
+            double brake_shift = 0.0;
+            if(state.acceleration != 0.0) {
+                const double zero_cycles = std::ceil(std::fabs(state.acceleration) / eff_jerk);
+                brake_velocity += 0.5 * state.acceleration * zero_cycles;
+                brake_shift += state.velocity * zero_cycles +
+                               state.acceleration * zero_cycles * zero_cycles / 3.0;
+            }
+            if(brake_velocity < 0.0) {
+                brake_velocity = 0.0;
+            }
+            double stop_position = state.position + brake_shift +
+                                   otg::detail::ramp_between(brake_velocity, 0.0, halt_limits)
+                                       .distance;
+            if(stop_position > active_path_length_) {
+                stop_position = active_path_length_;
+            }
+            rt::Result<otg::Profile1D> halt =
+                CartesianTakeoverPlanner::plan_bounded_1d_profile(
+                    state, stop_position, active_path_length_, halt_limits, &safe);
+            if(!halt) {
+                halt = CartesianTakeoverPlanner::plan_bounded_1d_profile(
+                    state, active_path_length_, active_path_length_, safe, &safe);
+            }
+            if(!halt) {
+                return rt::ErrorCode::infeasible;
+            }
+            active_profile_ = halt.value();
+            active_tick_ = 0;
+            active_duration_ = active_profile_.duration_cycles();
+            override_paused_ = false;
+            connector_.deactivate();
+            interrupting_ = true;
+            interrupted_plain_ = true;
+            interrupted_window_ = false;
+            status_ = GroupStatus::stopping;
             return rt::ErrorCode::ok;
         }
         const otg::Limits1D halt_limits{active_command_.velocity,
@@ -1696,6 +1859,7 @@ public:
         const rt::Result<otg::Profile1D> halt = otg::plan_time_optimal(
             state, {stop_position, 0.0, 0.0}, halt_limits);
         if(!halt) {
+            override_paused_ = false;
             interrupted_plain_ = true;
             interrupted_window_ = false;
             interrupt_ratio_ = state.position / active_path_length_;
@@ -1707,6 +1871,7 @@ public:
         active_profile_ = halt.value();
         active_tick_ = 0;
         active_duration_ = active_profile_.duration_cycles();
+        override_paused_ = false;
         connector_.deactivate();
         interrupting_ = true;
         interrupted_plain_ = true;
@@ -1728,11 +1893,43 @@ public:
             }
             const double remaining = active_path_length_ * (1.0 - interrupt_ratio_);
             if(remaining <= 0.0) {
+                override_paused_ = false;
                 interrupted_plain_ = false;
                 interrupted_window_ = false;
                 status_ = GroupStatus::standby;
                 clear_axes_synchronized();
                 start_next_queued();
+                return rt::ErrorCode::ok;
+            }
+            if(active_kind_ == GroupPathKind::cartesian_linear &&
+               cartesian_.active_safe_envelope_) {
+                const otg::Limits1D &safe = cartesian_.active_safe_limits_;
+                const otg::Limits1D limits{
+                    std::min(active_command_.velocity * group_override_, safe.max_velocity),
+                    std::min(active_command_.acceleration * group_acc_override_, safe.max_acceleration),
+                    std::min(active_command_.deceleration * group_acc_override_, safe.max_deceleration),
+                    std::min(active_command_.jerk * group_jerk_override_, safe.max_jerk)};
+                const rt::Result<otg::Profile1D> profile =
+                    CartesianTakeoverPlanner::plan_rest_base_profile(remaining, limits);
+                if(!profile) {
+                    return profile.error();
+                }
+                const geom::Vec3 new_start =
+                    cartesian_point_at(cartesian_.active_segment_, interrupt_ratio_);
+                cartesian_.active_segment_.start = new_start;
+                cartesian_.active_segment_.delta =
+                    cartesian_.active_segment_.delta * (1.0 - interrupt_ratio_);
+                cartesian_.active_segment_.length = remaining;
+                active_path_length_ = remaining;
+                active_profile_ = profile.value();
+                active_tick_ = 0;
+                active_duration_ = active_profile_.duration_cycles();
+                active_ = true;
+                override_paused_ = false;
+                interrupted_plain_ = false;
+                interrupted_window_ = false;
+                interrupting_ = false;
+                status_ = GroupStatus::moving;
                 return rt::ErrorCode::ok;
             }
             active_path_length_ = remaining;
@@ -1750,6 +1947,7 @@ public:
             active_tick_ = 0;
             active_duration_ = active_profile_.duration_cycles();
             active_ = true;
+            override_paused_ = false;
             interrupted_plain_ = false;
             interrupted_window_ = false;
             interrupting_ = false;
@@ -1818,7 +2016,8 @@ public:
         if(direct_path_.direct_active_) {
             return rt::ErrorCode::unsupported;
         }
-        if(connector_.active()) {
+        if(connector_.active() || cartesian_.takeover_active_ ||
+           cartesian_.active_replay_only_takeover_) {
             return rt::ErrorCode::unsupported;
         }
         const double previous = group_override_;
@@ -1914,11 +2113,24 @@ public:
             return rt::ErrorCode::ok;
         }
         if(factor == 0.0) {
-            const double deceleration = active_command_.deceleration;
-            const double jerk = active_command_.jerk;
-            const otg::Limits1D halt_limits{active_command_.velocity,
-                                            active_command_.acceleration,
-                                            deceleration, jerk};
+            const double deceleration =
+                cartesian_.active_safe_envelope_
+                    ? std::min(active_command_.deceleration,
+                               cartesian_.active_safe_limits_.max_deceleration)
+                    : active_command_.deceleration;
+            const double jerk =
+                cartesian_.active_safe_envelope_
+                    ? std::min(active_command_.jerk,
+                               cartesian_.active_safe_limits_.max_jerk)
+                    : active_command_.jerk;
+            const otg::Limits1D halt_limits{
+                cartesian_.active_safe_envelope_
+                    ? cartesian_.active_safe_limits_.max_velocity
+                    : active_command_.velocity,
+                cartesian_.active_safe_envelope_
+                    ? cartesian_.active_safe_limits_.max_acceleration
+                    : active_command_.acceleration,
+                deceleration, jerk};
             double brake_velocity = state.velocity;
             double brake_shift = 0.0;
             if(state.acceleration != 0.0) {
@@ -1929,10 +2141,26 @@ public:
                                state.acceleration * zero_cycles * zero_cycles / 3.0;
             }
             if(brake_velocity < 0.0) { brake_velocity = 0.0; }
-            const double stop_position = state.position + brake_shift +
+            double stop_position = state.position + brake_shift +
                 otg::detail::ramp_between(brake_velocity, 0.0, halt_limits).distance;
-            const rt::Result<otg::Profile1D> profile = otg::plan_time_optimal(
-                state, {stop_position, 0.0, 0.0}, halt_limits);
+            rt::Result<otg::Profile1D> profile =
+                rt::Result<otg::Profile1D>::failure(rt::ErrorCode::infeasible);
+            if(cartesian_.active_safe_envelope_) {
+                if(stop_position > active_path_length_) {
+                    stop_position = active_path_length_;
+                }
+                profile = CartesianTakeoverPlanner::plan_bounded_1d_profile(
+                    state, stop_position, active_path_length_, halt_limits,
+                    &cartesian_.active_safe_limits_);
+                if(!profile) {
+                    profile = CartesianTakeoverPlanner::plan_bounded_1d_profile(
+                        state, active_path_length_, active_path_length_,
+                        cartesian_.active_safe_limits_, &cartesian_.active_safe_limits_);
+                }
+            } else {
+                profile = otg::plan_time_optimal(
+                    state, {stop_position, 0.0, 0.0}, halt_limits);
+            }
             if(!profile) {
                 group_override_ = previous;
                 group_acc_override_ = previous_acc;
@@ -1945,16 +2173,25 @@ public:
             override_paused_ = true;
             return rt::ErrorCode::ok;
         }
-        if(override_paused_) {
-            override_paused_ = false;
-        }
-        const otg::Limits1D limits{
+        otg::Limits1D limits{
             active_command_.velocity * factor,
             active_command_.acceleration * acc_factor,
             active_command_.deceleration * acc_factor,
             active_command_.jerk * jerk_factor};
-        const rt::Result<otg::Profile1D> profile = otg::plan_time_optimal(
-            state, {active_path_length_, 0.0, 0.0}, limits);
+        rt::Result<otg::Profile1D> profile =
+            rt::Result<otg::Profile1D>::failure(rt::ErrorCode::infeasible);
+        if(cartesian_.active_safe_envelope_) {
+            const otg::Limits1D &safe = cartesian_.active_safe_limits_;
+            limits.max_velocity = std::min(limits.max_velocity, safe.max_velocity);
+            limits.max_acceleration = std::min(limits.max_acceleration, safe.max_acceleration);
+            limits.max_deceleration = std::min(limits.max_deceleration, safe.max_deceleration);
+            limits.max_jerk = std::min(limits.max_jerk, safe.max_jerk);
+            profile = CartesianTakeoverPlanner::plan_bounded_1d_profile(
+                state, active_path_length_, active_path_length_, limits, &safe);
+        } else {
+            profile = otg::plan_time_optimal(
+                state, {active_path_length_, 0.0, 0.0}, limits);
+        }
         if(!profile) {
             group_override_ = previous;
             group_acc_override_ = previous_acc;
@@ -1964,6 +2201,7 @@ public:
         active_profile_ = profile.value();
         active_tick_ = 0;
         active_duration_ = active_profile_.duration_cycles();
+        override_paused_ = false;
         return rt::ErrorCode::ok;
     }
 
@@ -2150,6 +2388,52 @@ public:
                                  GroupPosition &out,
                                  bool *gimbal_lock = nullptr) const;
 
+    // Y5 TCP origin velocity & spatial angular velocity readback (const, RT-safe).
+    // Preserves AxisSnapshot::command_velocity replay baselines while delivering
+    // analytical command twist and genuine actual feedback twist.
+    rt::ErrorCode read_cartesian_twist(CoordSystem cs,
+                                       PositionSource source,
+                                       CartesianTwist &out) const;
+
+    // Maps an explicit (joints, joint_velocities) pair to TCP twist in cs.
+    rt::ErrorCode read_cartesian_twist_from_joints(
+        CoordSystem cs,
+        const GroupPosition &joints,
+        const GroupPosition &joint_velocities,
+        CartesianTwist &out) const;
+
+    // Y5 opt-in Pose Cartesian look-ahead window (default false keeps KB-049
+    // single-chain geodesic behavior intact).
+    rt::ErrorCode set_pose_window_enabled(bool enabled)
+    {
+        if(status_ != GroupStatus::standby || !queue_.empty()) {
+            return rt::ErrorCode::invalid_argument;
+        }
+        pose_window_enabled_ = enabled;
+        return rt::ErrorCode::ok;
+    }
+
+    bool pose_window_enabled() const { return pose_window_enabled_; }
+
+    // Exact polynomial Rolle-bracketed monotonicity & position-bound verifier
+    // over every segment of Profile1D on normalized u = x / T in [0, 1].
+    static bool verify_profile_monotonic(const otg::Profile1D &p, double length);
+
+    // KB-054 group default path-length metric for linear segments (default
+    // max_axis preserves all 18 golden replays; group_default is rejected here).
+    rt::ErrorCode set_linear_path_metric(LinearPathMetric metric)
+    {
+        if(status_ != GroupStatus::standby || !queue_.empty() ||
+           (metric != LinearPathMetric::max_axis &&
+            metric != LinearPathMetric::euclidean)) {
+            return rt::ErrorCode::invalid_argument;
+        }
+        linear_path_metric_ = metric;
+        return rt::ErrorCode::ok;
+    }
+
+    LinearPathMetric linear_path_metric() const { return linear_path_metric_; }
+
     rt::ErrorCode set_tool_offset(double x, double y, double z);
 
     // BS3.6 (approved kinematics matrix follow-up): conservative dual-space
@@ -2198,6 +2482,16 @@ public:
     const kin::Kinematics *kinematics_plugin() const;
     const kin::PoseKinematics *pose_kinematics_plugin() const;
     KinTransformRef kin_transform() const;
+
+    // Math-Max Step 5 (Y7b2b, D02/D04): optional analytical companion binding
+    // for plain translational Cartesian LINE aborting takeover (caller owns
+    // lifetime; auto-cleared whenever kinematics change) and absolute TCP tube
+    // ceiling configuration.
+    rt::ErrorCode set_translation_path_differential(
+        const kin::TranslationPathDifferential *differential);
+    const kin::TranslationPathDifferential *translation_path_differential() const;
+    rt::ErrorCode set_cartesian_takeover_tcp_tube_limit(double max_tcp_tube);
+    double cartesian_takeover_tcp_tube_limit() const;
 
     rt::ErrorCode set_coordinate_transform(CoordSystem coordinate_system,
                                            const ToolData &transform,
@@ -2295,9 +2589,6 @@ public:
             if(command.buffer_mode != BufferMode::aborting) {
                 return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
             }
-            interrupted_plain_ = false;
-            interrupted_window_ = false;
-            interrupting_ = false;
         }
         // MoveDirect is driven by member base profiles. Until a coordinated
         // takeover can cancel every member atomically, accepting a path here
@@ -2305,10 +2596,23 @@ public:
         if(direct_path_.direct_active_ && !halt_takeover) {
             return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
         }
+        if(command.linear_metric == LinearPathMetric::group_default) {
+            command.linear_metric = linear_path_metric_;
+        } else if(command.linear_metric != LinearPathMetric::max_axis &&
+                  command.linear_metric != LinearPathMetric::euclidean) {
+            return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
+        }
+        const bool pose_cartesian_target =
+            pose_frames_.pose_kinematics_ != nullptr &&
+            (command.coord_system == CoordSystem::mcs ||
+             command.coord_system == CoordSystem::pcs);
+        const bool valid_target_size =
+            command.target.size == axes_.size() ||
+            (pose_cartesian_target && command.target.size == 6);
         if((status_ != GroupStatus::standby && status_ != GroupStatus::moving &&
               status_ != GroupStatus::interrupted && !halt_takeover) ||
            axes_.size() < 2 ||
-           command.target.size != axes_.size() || command.velocity <= 0.0 ||
+           !valid_target_size || command.velocity <= 0.0 ||
            !std::isfinite(command.velocity) || command.acceleration <= 0.0 ||
            !std::isfinite(command.acceleration) || command.deceleration <= 0.0 ||
            !std::isfinite(command.deceleration) || command.jerk <= 0.0 ||
@@ -2351,9 +2655,11 @@ public:
                command.transition_mode == TransitionMode::max_corner_deviation &&
                std::isfinite(command.transition_parameter) &&
                command.transition_parameter > 0.0) {
-                // v3 window (approved addendum): translational plugin groups;
-                // pose groups keep the KB-049 single-successor chain.
-                if(pose_frames_.kinematics_ != nullptr) {
+                // v3/Y5 window: translational plugin groups always use the
+                // look-ahead window; Pose groups use it when opt-in
+                // pose_window_enabled_ is active (default false preserves KB-049).
+                if(pose_frames_.kinematics_ != nullptr ||
+                   (pose_frames_.pose_kinematics_ != nullptr && pose_window_enabled_)) {
                     return submit_cartesian_window(command);
                 }
                 return submit_cartesian_blend(command);
@@ -2414,14 +2720,35 @@ public:
         }
 
         if(command.buffer_mode == BufferMode::aborting) {
-            // Y7/Y7b1/Y7b2a: capture the live member state before
+            // Y7/Y7b1/Y7b2a/Y7b2b: capture the live member state before
             // abort_motion() destroys an eligible joint path or a plain
-            // Cartesian LINE source. The target kind below is also part of
-            // the Cartesian-source scope gate.
+            // Cartesian LINE source (including an active Cartesian takeover
+            // connector for D12 re-entry).
+            const bool cartesian_takeover_target =
+                command.path_kind == GroupPathKind::cartesian_linear &&
+                !command.dynamic_pcs &&
+                !command.cart.pose &&
+                !command.cart.arc_path &&
+                !command.cart.chain &&
+                pose_frames_.kinematics_ != nullptr &&
+                pose_frames_.pose_kinematics_ == nullptr &&
+                pose_frames_.translation_path_differential_ != nullptr &&
+                axes_.size() >= 2 && axes_.size() <= 3 &&
+                command.cart.length > CartesianTakeoverPlanner::StateZeroTolerance;
             if(active_ && !joint_window_.active_ && !cartesian_.window_active_) {
                 capture_takeover_velocity(
-                    command.path_kind == GroupPathKind::linear &&
-                    !command.dynamic_pcs);
+                    (command.path_kind == GroupPathKind::linear &&
+                     !command.dynamic_pcs) ||
+                    cartesian_takeover_target);
+            }
+            if(cartesian_takeover_target && connector_.has_captured_velocity()) {
+                const rt::ErrorCode staged = stage_cartesian_takeover(normalized);
+                if(staged != rt::ErrorCode::ok) {
+                    connector_.discard_capture();
+                    cartesian_.clear_staged_takeover();
+                    cartesian_.pending_takeover_grid_valid_ = false;
+                    return rt::Result<std::uint32_t>::failure(staged);
+                }
             }
             if(halt_takeover && direct_path_.direct_active_) abort_direct_members();
             abort_halt();
@@ -2479,22 +2806,51 @@ public:
             if(command.buffer_mode != BufferMode::aborting) {
                 return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
             }
-            interrupted_plain_ = false;
-            interrupted_window_ = false;
-            interrupting_ = false;
         }
         if(direct_path_.direct_active_ && !halt_takeover) {
             return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
         }
+        if(command.circ_mode != CircMode::border &&
+           command.circ_mode != CircMode::center &&
+           command.circ_mode != CircMode::radius) {
+            return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
+        }
+        if(command.circ_plane_mode != CircPlaneMode::xy_helical &&
+           command.circ_plane_mode != CircPlaneMode::spatial_3d) {
+            return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
+        }
+        const bool pose_cartesian_target =
+            pose_frames_.pose_kinematics_ != nullptr &&
+            (command.coord_system == CoordSystem::mcs ||
+             command.coord_system == CoordSystem::pcs);
+        const bool valid_target_size =
+            command.target.size == axes_.size() ||
+            (pose_cartesian_target && command.target.size == 6);
+        bool valid_aux_size = false;
+        if(command.circ_mode == CircMode::radius) {
+            valid_aux_size =
+                command.aux.size == 0 || command.aux.size == axes_.size() ||
+                (pose_cartesian_target &&
+                 (command.aux.size == 3 || command.aux.size == 6));
+        } else {
+            valid_aux_size =
+                command.aux.size == axes_.size() ||
+                (pose_cartesian_target &&
+                 (command.aux.size == 3 || command.aux.size == 6));
+        }
         if((status_ != GroupStatus::standby && status_ != GroupStatus::moving &&
               status_ != GroupStatus::interrupted && !halt_takeover) ||
-           axes_.size() < 2 || command.target.size != axes_.size() ||
-           command.aux.size != axes_.size() || command.velocity <= 0.0 ||
-           !std::isfinite(command.velocity) || command.acceleration <= 0.0 ||
-           !std::isfinite(command.acceleration) || command.deceleration <= 0.0 ||
-           !std::isfinite(command.deceleration) || command.jerk <= 0.0 ||
-           !std::isfinite(command.jerk) || !finite(command.target) || !finite(command.aux) ||
-           !std::isfinite(command.tolerance) || command.tolerance < 0.0) {
+           axes_.size() < 2 || !valid_target_size || !valid_aux_size ||
+           command.velocity <= 0.0 || !std::isfinite(command.velocity) ||
+           command.acceleration <= 0.0 || !std::isfinite(command.acceleration) ||
+           command.deceleration <= 0.0 || !std::isfinite(command.deceleration) ||
+           command.jerk <= 0.0 || !std::isfinite(command.jerk) ||
+           !finite(command.target) || !finite(command.aux) ||
+           !std::isfinite(command.tolerance) || command.tolerance < 0.0 ||
+           !std::isfinite(command.circ_radius) ||
+           !std::isfinite(command.circ_plane_normal.x) ||
+           !std::isfinite(command.circ_plane_normal.y) ||
+           !std::isfinite(command.circ_plane_normal.z)) {
             return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
         }
         const rt::ErrorCode orientation = select_orientation_interpolation(command);
@@ -2538,13 +2894,12 @@ public:
             pending_dynamic_pcs_ = true;
             pose_frames_.pending_dynamic_reference_frame_ = pose_frames_.workpiece_frame_;
         }
-        if(command.circ_mode != CircMode::border) {
-            // CENTER/RADIUS are declared unsupported in v1, not approximated.
+        if(command.circ_plane_mode == CircPlaneMode::spatial_3d &&
+           command.interpolation_space != InterpolationSpace::cartesian) {
             return rt::Result<std::uint32_t>::failure(rt::ErrorCode::unsupported);
         }
-        // Cartesian v2-B (approved addendum): opt-in Cartesian-domain arcs
-        // resolve here and commit directly — the joint-domain construction
-        // below never sees them.
+        // Cartesian v2-B / Y5: opt-in Cartesian-domain arcs (xy_helical or
+        // spatial_3d, BORDER/CENTER/RADIUS) resolve here and commit directly.
         if(command.interpolation_space == InterpolationSpace::cartesian) {
             if(arc_blending) {
                 // Cartesian circular transition-window geometry is not
@@ -2580,8 +2935,15 @@ public:
         }
         // Orientation batch (approved matrix, decision #6): the pose pipeline
         // carries no joint-domain circular semantics; ACS arcs stay available
-        // (decision #8 passthrough).
+        // (decision #8 passthrough). Likewise, Cartesian-unit RADIUS arcs on a
+        // kinematics plugin cannot be mixed with joint-space interpolation
+        // (use InterpolationSpace::cartesian instead).
         if(pose_frames_.pose_kinematics_ != nullptr && command.coord_system != CoordSystem::acs) {
+            return rt::Result<std::uint32_t>::failure(rt::ErrorCode::unsupported);
+        }
+        if(pose_frames_.kinematics_ != nullptr &&
+           command.coord_system != CoordSystem::acs &&
+           command.circ_mode == CircMode::radius) {
             return rt::Result<std::uint32_t>::failure(rt::ErrorCode::unsupported);
         }
         const rt::ErrorCode framed = apply_coordinate_frame(command);
@@ -2601,7 +2963,9 @@ public:
         if(command.relative) {
             for(std::size_t i = 0; i < axes_.size(); ++i) {
                 command.target.value[i] += start_point[i];
-                command.aux.value[i] += start_point[i];
+                if(command.circ_mode != CircMode::radius) {
+                    command.aux.value[i] += start_point[i];
+                }
             }
             command.relative = false;
         }
@@ -2612,49 +2976,61 @@ public:
         }
 
         const geom::Vec3 plane_start{start_point[0], start_point[1], 0.0};
-        const geom::Vec3 plane_aux{command.aux.value[0], command.aux.value[1], 0.0};
         const geom::Vec3 plane_finish{command.target.value[0], command.target.value[1], 0.0};
-        // Coincident points (zero arc length / zero radius) and the closed
-        // start==finish circle are rejected in v1 (full circles are v2 scope).
-        constexpr double PointTolerance = 1e-12;
-        if(geom::norm(plane_aux - plane_start) <= PointTolerance ||
-           geom::norm(plane_finish - plane_aux) <= PointTolerance ||
-           geom::norm(plane_finish - plane_start) <= PointTolerance) {
-            return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
-        }
-        const rt::Result<geom::ArcSegment> arc =
-            geom::make_arc(plane_start, plane_aux, plane_finish);
-        if(!arc) {
-            // Collinear three points do not degrade to a line (approved matrix).
-            return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
-        }
-        // Nearly collinear pathological arcs: curvature radius beyond
-        // chord x 1e6 is rejected instead of sampled (T8 numeric boundary).
-        if(arc.value().radius > geom::norm(plane_finish - plane_start) * 1e6) {
-            return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
-        }
-        // BORDER determines the direction; a conflicting PathChoice input is
-        // an explicit contract violation.
-        const CircPathChoice derived = arc.value().sweep >= 0.0
-                                           ? CircPathChoice::counter_clockwise
-                                           : CircPathChoice::clockwise;
-        if(derived != command.path_choice) {
-            return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
-        }
-        if(command.tolerance > 0.0) {
-            const double via_sweep = geom::normalize_sweep(
-                geom::angle_of(plane_aux, arc.value().center) -
-                    arc.value().start_angle,
-                arc.value().sweep);
-            const double fraction = via_sweep / arc.value().sweep;
-            for(std::size_t i = 2; i < axes_.size(); ++i) {
-                const double expected = start_point[i] +
-                                        (command.target.value[i] - start_point[i]) *
-                                            fraction;
-                if(std::fabs(command.aux.value[i] - expected) > command.tolerance) {
-                    return rt::Result<std::uint32_t>::failure(
-                        rt::ErrorCode::invalid_argument);
+        const bool ccw = command.path_choice == CircPathChoice::counter_clockwise;
+        rt::Result<geom::ArcSegment> arc =
+            rt::Result<geom::ArcSegment>::failure(rt::ErrorCode::invalid_argument);
+
+        if(command.circ_mode == CircMode::border) {
+            const geom::Vec3 plane_aux{command.aux.value[0], command.aux.value[1], 0.0};
+            // Coincident points (zero arc length / zero radius) and the closed
+            // start==finish circle are rejected in BORDER mode.
+            constexpr double PointTolerance = 1e-12;
+            if(geom::norm(plane_aux - plane_start) <= PointTolerance ||
+               geom::norm(plane_finish - plane_aux) <= PointTolerance ||
+               geom::norm(plane_finish - plane_start) <= PointTolerance) {
+                return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
+            }
+            arc = geom::make_arc(plane_start, plane_aux, plane_finish);
+            if(!arc) {
+                return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
+            }
+            if(arc.value().radius > geom::norm(plane_finish - plane_start) * 1e6) {
+                return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
+            }
+            const CircPathChoice derived = arc.value().sweep >= 0.0
+                                               ? CircPathChoice::counter_clockwise
+                                               : CircPathChoice::clockwise;
+            if(derived != command.path_choice) {
+                return rt::Result<std::uint32_t>::failure(rt::ErrorCode::invalid_argument);
+            }
+            if(command.tolerance > 0.0) {
+                const double via_sweep = geom::normalize_sweep(
+                    geom::angle_of(plane_aux, arc.value().center) -
+                        arc.value().start_angle,
+                    arc.value().sweep);
+                const double fraction = via_sweep / arc.value().sweep;
+                for(std::size_t i = 2; i < axes_.size(); ++i) {
+                    const double expected = start_point[i] +
+                                            (command.target.value[i] - start_point[i]) *
+                                                fraction;
+                    if(std::fabs(command.aux.value[i] - expected) > command.tolerance) {
+                        return rt::Result<std::uint32_t>::failure(
+                            rt::ErrorCode::invalid_argument);
+                    }
                 }
+            }
+        } else if(command.circ_mode == CircMode::center) {
+            const geom::Vec3 plane_center{command.aux.value[0], command.aux.value[1], 0.0};
+            arc = geom::make_arc_center_xy(plane_start, plane_center, plane_finish, ccw);
+            if(!arc) {
+                return rt::Result<std::uint32_t>::failure(arc.error());
+            }
+        } else {
+            arc = geom::make_arc_radius_xy(plane_start, plane_finish,
+                                           command.circ_radius, ccw);
+            if(!arc) {
+                return rt::Result<std::uint32_t>::failure(arc.error());
             }
         }
         command.path_kind = GroupPathKind::circular;
@@ -4170,18 +4546,27 @@ private:
     static constexpr std::size_t CartWindowPieces =
         GroupCartesianState<MaxAxes>::WindowCapacity;
     using CartPiece = GroupCartesianState<MaxAxes>::Piece;
+    using CartStorage = GroupCartesianState<MaxAxes>::Storage;
 
     rt::Result<std::uint32_t> submit_cartesian_window(GroupCommand command);
-    void cart_window_convert(const GroupCommand &command,
-                             double trim,
-                             bool passthrough);
-    bool cart_window_rebuild();
+    bool cart_window_rebuild_storage(CartStorage &storage,
+                                     std::size_t start_index,
+                                     double entry_velocity,
+                                     double entry_acceleration,
+                                     double acc,
+                                     double dec,
+                                     double jerk) const;
     geom::Vec3 cart_piece_point(const CartPiece &piece, double s) const;
+    void cart_piece_pose(const CartPiece &piece, double s,
+                         geom::RigidTransform &tcp) const;
     bool cart_window_emit(geom::Vec3 point);
+    bool cart_window_emit_pose(const geom::RigidTransform &tcp);
     void cart_window_cycle();
     geom::Vec3 cart_window_point_at(double composite) const;
+    void cart_window_pose_at(double composite, geom::RigidTransform &tcp) const;
     rt::ErrorCode cart_window_stop(double deceleration, double jerk);
     void cart_window_reset();
+    rt::ErrorCode command_member_velocities(GroupPosition &velocities) const;
     rt::Result<std::uint32_t> submit_cartesian_blend(GroupCommand command);
     rt::ErrorCode prepare_cartesian_linear(GroupCommand &command);
     rt::ErrorCode prepare_cartesian_circular(GroupCommand &command);
@@ -4197,6 +4582,8 @@ private:
                            double fraction,
                            geom::RigidTransform &tcp) const;
     bool cartesian_cycle(double ratio);
+    rt::ErrorCode stage_cartesian_takeover(const GroupCommand &command);
+    rt::ErrorCode plan_cartesian_connector_stop(double deceleration, double jerk);
     double queued_finish(std::size_t axis_index) const
     {
         double finish =
@@ -4245,8 +4632,11 @@ private:
         }
         pending_dynamic_pcs_ = false;
         if(!command.dynamic_pcs) tracking_following_ = false;
+        override_paused_ = false;
         active_tick_ = 0;
         connector_.deactivate();
+        cartesian_.clear_takeover();
+        cartesian_.clear_envelope();
         double longest = 0.0;
         for(std::size_t i = 0; i < axes_.size(); ++i) {
             active_start_[i] = axes_[i]->snapshot().command_position;
@@ -4260,10 +4650,21 @@ private:
         // Shared scalar path: one jerk-limited 1D profile drives the path
         // parameter, so members stay on the commanded geometry by construction
         // and the group honors the full command dynamics (KB-027). Linear
-        // paths reference the longest member travel; circular paths use the
-        // in-plane arc length (approved circular matrix).
+        // paths default to max_axis (preserving all 18 golden replays) and
+        // opt-in to scale-stable L2 Euclidean normalization (KB-054); circular
+        // paths use the arc length.
         active_kind_ = command.path_kind;
         active_arc_ = command.arc;
+        if(command.path_kind == GroupPathKind::linear &&
+           command.linear_metric == LinearPathMetric::euclidean &&
+           longest > 0.0) {
+            double scaled_sq = 0.0;
+            for(std::size_t i = 0; i < axes_.size(); ++i) {
+                const double ratio = (active_finish_[i] - active_start_[i]) / longest;
+                scaled_sq += ratio * ratio;
+            }
+            longest = longest * std::sqrt(scaled_sq);
+        }
         if(command.path_kind == GroupPathKind::circular) {
             longest = command.arc.length;
         }
@@ -4276,16 +4677,51 @@ private:
         }
         active_path_length_ = longest;
 
+        if(cartesian_.staged_takeover_valid_) {
+            const bool is_conn = cartesian_.staged_takeover_is_connector_;
+            const bool has_safe = cartesian_.staged_takeover_has_safe_envelope_;
+            const otg::Limits1D safe_lim = cartesian_.staged_safe_limits_;
+            active_profile_ = cartesian_.staged_base_profile_;
+            active_duration_ = cartesian_.staged_base_duration_;
+            if(is_conn) {
+                cartesian_.takeover_residuals_ = cartesian_.staged_residuals_;
+                cartesian_.takeover_residual_duration_ = cartesian_.staged_residual_duration_;
+                cartesian_.takeover_tcp_tube_ = cartesian_.staged_tcp_tube_;
+                cartesian_.takeover_active_ = (cartesian_.staged_residual_duration_ > 0);
+                cartesian_.takeover_stopping_ = false;
+            }
+            cartesian_.active_safe_envelope_ = has_safe;
+            cartesian_.active_safe_limits_ = safe_lim;
+            cartesian_.active_replay_only_takeover_ = !has_safe;
+            if(has_safe) {
+                active_command_.velocity = std::min(active_command_.velocity, safe_lim.max_velocity);
+                active_command_.acceleration =
+                    std::min(active_command_.acceleration, safe_lim.max_acceleration);
+                active_command_.deceleration =
+                    std::min(active_command_.deceleration, safe_lim.max_deceleration);
+                active_command_.jerk = std::min(active_command_.jerk, safe_lim.max_jerk);
+            }
+            cartesian_.clear_staged_takeover();
+            cartesian_.pending_takeover_grid_valid_ = false;
+            connector_.take_captured_velocity();
+            active_ = true;
+            status_ = GroupStatus::moving;
+            return rt::ErrorCode::ok;
+        }
+
         // Y7/Y7b1/Y7b2a: joint-domain linear/circular targets may accept a
-        // captured member state from a plain Cartesian LINE source; Cartesian
-        // targets never consume this connector.
+        // captured member state from a plain Cartesian LINE source.
+        // Y7b2b (Step 5): plain translational Cartesian LINE targets with an
+        // explicitly bound TranslationPathDifferential companion are staged and
+        // verified before abort_motion() above; this branch stays as a safe guard.
         const bool connector_target =
             (command.path_kind == GroupPathKind::linear ||
              command.path_kind == GroupPathKind::circular) &&
             !command.dynamic_pcs;
         const bool vector_capture = connector_.captured_vector_state();
-        const bool try_connector = connector_.take_captured_velocity() &&
-                                   connector_target;
+        const bool had_capture = connector_.take_captured_velocity();
+        const bool try_connector = had_capture && connector_target;
+        cartesian_.pending_takeover_grid_valid_ = false;
 
         if(try_connector) {
             const otg::Limits1D limits{
@@ -4300,7 +4736,8 @@ private:
             } else if(vector_capture) {
                 planned = connector_.plan_linear_vector(
                     limits, longest, axes_.size(), active_start_,
-                    active_finish_, active_profile_, active_duration_);
+                    active_finish_, active_profile_, active_duration_,
+                    command.linear_metric == LinearPathMetric::euclidean);
             } else {
                 planned = connector_.plan(
                     limits, longest, axes_.size(), active_start_,
@@ -4319,7 +4756,8 @@ private:
             const rt::Result<otg::Profile1D> profile = otg::plan_time_optimal(
                 {0.0, 0.0, 0.0},
                 {longest, 0.0, 0.0},
-                {command.velocity, command.acceleration, command.deceleration, command.jerk});
+                {command.velocity, command.acceleration, command.deceleration,
+                 command.jerk});
             if(!profile) {
                 return profile.error();
             }
@@ -4350,7 +4788,9 @@ private:
         }
         active_ = false;
         connector_.deactivate();
+        cartesian_.clear_takeover();
         if(!interrupting_) {
+            cartesian_.clear_envelope();
             for(std::size_t i = 0; i < axes_.size(); ++i) {
                 axes_[i]->clear_synchronized();
             }
@@ -4410,6 +4850,8 @@ private:
         }
         active_ = false;
         connector_.deactivate();
+        cartesian_.clear_takeover();
+        cartesian_.clear_envelope();
         direct_path_.direct_active_ = false;
         direct_path_.direct_stopping_ = false;
         override_paused_ = false;
@@ -4664,6 +5106,8 @@ private:
         TransitionReferencePoint::end_point;
     bool kinematics_info_bound_ = false;
     bool kinematics_info_frozen_ = false;
+    bool pose_window_enabled_ = false;
+    LinearPathMetric linear_path_metric_ = LinearPathMetric::max_axis;
 };
 
 } // namespace plcopen::core::axis

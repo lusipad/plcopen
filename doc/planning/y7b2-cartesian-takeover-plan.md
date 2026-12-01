@@ -2,7 +2,7 @@
 
 > 日期：2026-07-21
 >
-> 状态：**Y7b2a-1/Y7b2a-2 已批准并实现；Y7b2b 固定 fraction A 与 B v0 `K=6` 均已 NO-GO，`K=40` 只保留 planning/WCET spike**（2026-07-21）
+> 状态：**历史可行性调研记录（2026-07-21）**——当时 Y7b2a-1/Y7b2a-2 已批准实现，早期固定 fraction A 与 B v0 `K=6` 方案 NO-GO；本文件登记的 B 路线 7 道硬门已于 **2026-12-01** 由 Math-Max Step 5（`KB-109`，[cartesian-target-takeover-semantics.md](../compliance/cartesian-target-takeover-semantics.md)）全面闭合交付，下文“未获实现批准”等表述仅代表 2026-07-21 历史基线。
 >
 > 上位计划：[software-excellence-plan.md](software-excellence-plan.md) Y7b
 >

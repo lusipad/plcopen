@@ -1,9 +1,9 @@
 # PLCopen Motion Control Part 4 圆弧运动矩阵
 
-> 状态：**已批准（2026-07-05，维护者）；v1 与 14-pin 原生扩展已实现**。本文件是 Phase A3
+> 状态：**已批准（2026-07-05，维护者）；v1、14-pin 扩展及 v2（`KB-107`：`CENTER`/`RADIUS` 与 3D 空间弧）已实现**。本文件是 Phase A3
 > （`MC_MoveCircularAbsolute` / `MC_MoveCircularRelative`）的验收规格
 > （normative），实现与验收测试以本矩阵为准。验收证据：
-> `plcopen_core_a3_circular_tests` + 回放场景 `core-group-circular`。
+> `plcopen_core_a3_circular_tests`、`plcopen_core_y5_cartesian_symmetry_tests` + 回放场景 `core-group-circular`。
 
 ## 规范来源
 
@@ -67,6 +67,15 @@ linear 分支保持不变（既有回放语料字节级一致）。
 值拒绝。非法姿态枚举拒绝，合法但缺 pose 插件、坐标系或圆弧 blending
 组合未实现时显式 `unsupported`。
 
+v2 扩展（2026-11-29，`KB-107`，经 [y5-cartesian-symmetry-semantics.md](y5-cartesian-symmetry-semantics.md) v2 批准）：
+- `CircMode::center` 与 `CircMode::radius` 从 v1 占位 `unsupported` 升级为完整支持：
+  `CENTER` 执行严格尺度比例半径一致校验（$|R_1 - R_0| \le 10^{-9} R_0$），支持一般弧、
+  180° 半圆与 $2\pi$ 整圆（含终拍精确端点）；`RADIUS` 通过显式不变量字段 `GroupCommand::circ_radius`
+  按符号与 `PathChoice` 直接以 `2*asin` 唯一选定劣弧/优弧（拒绝 $d > 2|R|(1 + 10^{-12})$；
+  已配运动学插件的 `MCS`/`PCS` 关节插补组合显式返回 `unsupported`，避免混用笛卡尔与关节单位）；
+- 笛卡尔插补模式新增 `CircPlaneMode::spatial_3d` 与自由向量 `circ_plane_normal`，
+  支持任意 3D 平面内的 `BORDER`/`CENTER`/`RADIUS` 弧（默认仍为 `xy_helical` 保持回放不变）。
+
 ---
 
-*草案创建：2026-07-05；批准：2026-07-05。*
+*草案创建：2026-07-05；批准：2026-07-05；v2 扩展批准与实现：2026-11-29。*

@@ -81,7 +81,7 @@
 | Y3 | reachability TOPP（两层，评审定界） | **第一层加速度级 TOPP-RA**：沿路径离散点递推可达/可控速度集（每点小 LP），速度/加速度/曲率/关节/笛卡尔限速统一进路径参数化（arXiv:1707.07239）；**第二层 jerk-aware 扩展**：状态 v → (v,a)。**先影子后换主**（附注 #3）：首次落地 = 窗口版 oracle 量化 excess_cycles，数字定去留；前置工程 = geom 路径导数合同（q_s/q_ss/q_sss 逐段解析）。**不做 clothoid/min-snap/MPC**；五次 Bezier blending 保留 | 规划域（允许 ms 级，周期路径只采样）；`window_replan_us` 基准指标，矩阵先声明预算 |
 | Y4 | **solve_fixed_time 一等原语**（评审三关键之一；拱顶石——同步/cycle-exact 量化/流追赶/接管汇入同一求解，附注 #1）+ 拐角剖面化 | `T_sync = max(T_min[i])` 后逐轴 `solve_fixed_time(axis, T_sync)`——最优结构插入合法巡航/等待段或直接固定时长可行剖面；验收 duration==T_sync、终态 p/v/a ≤1e-9、全程在限（难点 T43）。相位同步变体、拐角内曲率约束变速穿越随批 | 周期路径零新增（仍是采样）；无此能力"全身同时到达"不成立 |
 | Y5 | 笛卡尔管线对称收官 | 位姿组窗口化、任意空间弧平面、全圆/CENTER/RADIUS、twist 回读 | 沿用 KB-044 机制与门 |
-| **Y7** | **组接管连续性修复**（KB-051/086/087，正确性级） | 公差管语义 v2.4：linear 与 plain joint-domain circular 已交付；Y7b2a 又允许 plain Cartesian LINE 来源以真实成员输出历史接到 joint LINE/circular。圆弧逐成员 residual、链式/端点复验及 connector 生命周期保持既有合同；Cartesian 目标等其余形态留 Y7b2b | 规划域；来源 bridge 不新增周期 IK |
+| **Y7** | **组接管连续性修复**（KB-051/086/087/109，正确性级） | 公差管语义 v2.4：linear 与 plain joint-domain circular 已交付；Y7b2a 允许 plain Cartesian LINE 来源以真实成员输出历史接到 joint LINE/circular；**Y7b2b（KB-109，2026-12-01）已交付绑定 `kin::TranslationPathDifferential` 的 plain 绝对平移 Cartesian LINE 目标 $C^2$ 接管**。圆弧逐成员 residual、链式/端点复验及 connector 生命周期保持既有合同；Pose/6R、Cartesian ARC/chain、window、blending 与 dynamic PCS/tracking 保持显式排除 | 规划域；来源 bridge 不新增周期 IK，Y7b2b 运行期维持 1 IK/拍 |
 | Y6 | 刚体动力学前馈（已并入 H3/KB-094） | 固定基座分链 RNEA 与独立 oracle 已由 H3 交付；不另建重复算法批次 | Release 6×8 实测 5.050µs，10µs 硬门；T18 扭矩消费另行批准 |
 
 **性能纪律（写进每份 Y 矩阵验收表）**：平滑与最优性花规划域的钱；
@@ -174,7 +174,7 @@ LD/FBD/SFC 图形画布、HMI、TC6-XML 工程交换、cam 表图形编辑器。
 
 | # | 批次 | 内容 | 来源/前置 |
 |---|------|------|----------|
-| Y7b | 组接管扩展 | **Y7b1 circular 与 Y7b2a 来源桥接已完成（2026-07-21，KB-086/087）**：plain Cartesian LINE 来源可按真实成员输出历史接到 joint LINE/circular，不需要 Jacobian。**Y7b2b 固定 fraction A 与 B v0 `K=6` 均已 NO-GO**；`K=40` 的候选 replay 项升至 6.67 倍仍有覆盖缺口且无 holdout，只保留“预注册绝对 tube/coverage/WCET → 候选 set-cover/Pareto → analytic holdout”的 planning spike。Cartesian 目标继续 rest-start，未获生产实现授权 | KB-051/086/087；[Y7b1 计划](y7b1-circular-takeover-plan.md)；[Y7b2 计划](y7b2-cartesian-takeover-plan.md) |
+| Y7b | 组接管扩展 | **Y7b1/Y7b2a/Y7b2b 全部交付（KB-086/087/109）**：Y7b1 circular 与 Y7b2a plain Cartesian LINE 来源桥接已于 2026-07-21 完成；2026-07-21 早期固定 fraction A 与 B v0 `K=6` 方案的历史 NO-GO 结论及 B 路线 7 道硬门已由 2026-12-01 的 Math-Max Step 5（`KB-109`，[cartesian-target-takeover-semantics.md](../compliance/cartesian-target-takeover-semantics.md)）全面闭合——已显式绑定可选 `TranslationPathDifferential` 的 plain 绝对平移直线目标支持 $C^2$ 连续接管，未绑定旧插件继续 rest-start 逐位不变，Pose/ARC/window/dynamic PCS 显式划出 | KB-051/086/087/109；[Y7b1 计划](y7b1-circular-takeover-plan.md)；[历史 Y7b2 调研](y7b2-cartesian-takeover-plan.md)；[Y7b2b 规范](../compliance/cartesian-target-takeover-semantics.md) |
 | Y4b | 组同步切换 | **已完成（2026-07-22，KB-088）**：向量接管 connector 的多成员 residual 以 `T_sync=max(T_min[i])` 逐轴 fixed-time 重解，同拍汇入既有共享标量路径；不改 MoveDirect 非协调语义、steady-state 组路径律或 GroupStop 独立制动合同 | [Y4b 语义矩阵](../compliance/group-synchronized-switch-semantics.md)与[实现记录](y4b-group-sync-switch-implementation-notes.md) |
 | Y3′ | TOPP-RA 影子→换主裁决批 | 影子模式 excess_cycles 数据积累后的主路径采用裁决 + 独立门禁（含回放声明变更评估） | 算法评审终局"先影子后换主"；数据驱动，非日历驱动 |
 | X5 | executor IPC 形态验证 | **完成（2026-07-22）**：保留 ADR-0007 进程内承诺环，在 `Servo` 边界交付固定 ABI setpoint/feedback SPSC + 状态双缓冲；owner 映射期不可转让，默认纯内存门、Windows/Linux 显式进程对拍与 Linux TSan 本地及 [Core Nightly](https://github.com/lusipad/plcopen/actions/runs/29873304328) 远端均通过 | ADR-0006/0007 显式开放项；**F 轨（EtherCAT IPC 形态）的真正软件前置** |
@@ -216,7 +216,7 @@ LD/FBD/SFC 图形画布、HMI、TC6-XML 工程交换、cam 表图形编辑器。
 
 | 项 | 方案文档 | 状态 |
 |----|---------|------|
-| Y7/Y7b1/Y7b2a 组接管修复 | [group-takeover-semantics.md](../compliance/group-takeover-semantics.md) / [Cartesian 来源矩阵](../compliance/cartesian-takeover-semantics.md) | **linear + joint-domain circular + plain Cartesian LINE 来源到 joint LINE/circular 已交付**（KB-051/086/087）；Y7b2b 固定 fraction A 与 B v0 `K=6` 均已 NO-GO，`K=40` 只保留候选压缩/set-cover、analytic holdout 与 WCET planning spike；Cartesian 目标保持 rest-start，未获生产实现授权 |
+| Y7/Y7b1/Y7b2a/Y7b2b 组接管 | [group-takeover-semantics.md](../compliance/group-takeover-semantics.md) / [Cartesian 来源矩阵](../compliance/cartesian-takeover-semantics.md) / [Y7b2b 目标矩阵](../compliance/cartesian-target-takeover-semantics.md) | **全部交付（KB-051/086/087/109）**：linear + joint-domain circular + plain Cartesian LINE 来源桥接 + 显式绑定 `TranslationPathDifferential` 的 plain 绝对 translational Cartesian LINE 目标 $C^2$ 接管均已批准并交付（取代 2026-07-21 早期固定 fraction / v0 `K=6` 历史 NO-GO 草案；未绑定旧插件保持 rest-start，Pose/6R/ARC/window/dynamic PCS 显式划出） |
 | P-Part5 回零 | [part5-homing-semantics.md](../compliance/part5-homing-semantics.md) | **已批准并交付**（25 测试） |
 | P-Part4 管理组 | [part4-management-semantics.md](../compliance/part4-management-semantics.md) | **已批准并交付**（27 测试） |
 | P-Part4 路径表/变换（第二批） | [part4-pathtable-semantics.md](../compliance/part4-pathtable-semantics.md) | **已批准并交付**（24 测试） |
@@ -247,9 +247,19 @@ Windows/Linux 父子进程与 Linux TSan 本地证据；[Core Nightly](https://g
 AxisGroup 第 1-5 批 connector、joint look-ahead、Cartesian path/window、
 frame/pose/kinematics 与 MoveDirect lifecycle/path 已于 2026-07-21 全部完成；
 共享调度边界按设计保留。Y7b1 随后关闭 joint-domain circular 接管，Y7b2a
-又关闭 plain Cartesian LINE 来源到 joint LINE/circular 的断崖；其余 Cartesian 形态仍按
-独立语义门推进。ADR-0006 许可证核验与台架决策完成后，
-F 轨 F1→F2→F3 插队；其余 Y/D/E/R 候选仍由 ROADMAP 复盘定序。
+又关闭 plain Cartesian LINE 来源到 joint LINE/circular 的断崖。
+
+## 5 步数学极致化（Math-Max）封顶序（2026-11-28 维护者批准定序）
+
+在进入大规模硬件/总线适配前，先将纯数学与控制算子层做到理论封顶，再以窄接口注入物理硬件：
+
+1. ✅ **Step 1：`T28` 反馈通道毒性防线（`KB-105`，已完成）**：`bridge_feedback` 整帧原子拒收 + 零分配 `adapters::FeedbackGuard`。
+2. ✅ **Step 2：`KB-059` 全曲线严格弧长重参数化 + `Y3′` TOPP-RA 曲率感知离散周期执行器（`KB-106`，已完成）**：Gauss-Legendre 65 点弧长表 + 有界 2 步 Newton 反演 + 含向心项全周期验证的离散 TOPP 执行器。
+3. ✅ **Step 3：`Y5` 三维笛卡尔几何（任意平面圆弧 / `CENTER` / `RADIUS`）+ 6–8 轴位姿前瞻窗口 + Spatial Twist 回读 + L5 7DOF 接入 + `KB-054` 欧氏归一化（`KB-107`，已完成，Codex `gpt-6-astra` 签发 `APPROVE`）**。
+4. ✅ **Step 4：`T6 + T11` 控制物理纯数学算子化（`KB-108`，已完成）**：主从同步 $\alpha\text{-}\beta\text{-}\gamma$ PLL 零滞后跟踪滤波器 + 精确离散正权 ZV/ZVD/ZVDD/EI 抑振输入整形卷积算子 + 螺距/反向间隙平滑映射算子。
+5. ✅ **Step 5：`Y7b2b` 笛卡尔微分流形 $C^2$ 连续 `Aborting` 接管（`KB-109`，已完成）**：可选伴生解析微分 `TranslationPathDifferential`（闭式 $q_s, q_{ss}$、全局界 `line_derivative_bounds()` 与零 FD `forward_velocity()`）+ 离线训练集 Pareto 锁定的 `K=6` 模板集 + 精确 Rolle/Peano 核证明 + `AxisGroup` 原子暂存与全生命周期安全包络集成（详见 [cartesian-target-takeover-semantics.md](../compliance/cartesian-target-takeover-semantics.md)）。
+
+ADR-0006 许可证核验与 `S1a` 桌面最小台决策完成后，F 轨 `F1→F2→F3` 接续；其余 Y/D/E/R 候选仍由 ROADMAP 复盘定序。
 
 ---
 

@@ -104,25 +104,31 @@ int check_arc_q_sss_magnitude()
 int check_cubic_bezier_q_sss()
 {
     const auto result = geom::make_cubic_bezier(
-        {0.0, 0.0, 0.0}, {1.0, 2.0, 0.0}, {3.0, 2.0, 0.0}, {4.0, 0.0, 0.0});
+        {0.0, 0.0, 0.0}, {0.0, 5.0, 0.0}, {5.0, 0.0, 0.0}, {5.0, 5.0, 0.0});
     if(!result) { return fail("cubic construction"); }
     const geom::CubicBezierSegment curve = result.value();
 
-    const geom::Vec3 q_sss_a = geom::path_third_derivative(curve, curve.length * 0.3);
-    const geom::Vec3 q_sss_b = geom::path_third_derivative(curve, curve.length * 0.7);
-    if(!vec_near(q_sss_a, q_sss_b, 1e-12)) {
-        return fail("cubic q_sss constant");
-    }
-
     const double h = 1e-5;
     auto q_ss_fn = [&](double s) { return geom::path_second_derivative(curve, s); };
-    const geom::Vec3 num_d = numerical_derivative(q_ss_fn, curve.length * 0.5, h);
+    for(int k = 1; k <= 6; ++k) {
+        const double s = curve.length * k / 7.0;
+        const geom::Vec3 q_s = geom::path_derivative(curve, s);
+        const geom::Vec3 q_ss = geom::path_second_derivative(curve, s);
+        const geom::Vec3 q_sss = geom::path_third_derivative(curve, s);
+        const geom::Vec3 num_d = numerical_derivative(q_ss_fn, s, h);
 
-    if(!vec_near(q_sss_a, num_d, 1e-3)) {
-        std::printf("  cubic q_sss: analytical=(%.6f,%.6f,%.6f) "
-                    "numerical=(%.6f,%.6f,%.6f)\n",
-                    q_sss_a.x, q_sss_a.y, q_sss_a.z, num_d.x, num_d.y, num_d.z);
-        return fail("cubic q_sss vs numerical");
+        if(!vec_near(q_sss, num_d, 1e-3)) {
+            std::printf("  cubic q_sss at s=%.3f: analytical=(%.6f,%.6f,%.6f) "
+                        "numerical=(%.6f,%.6f,%.6f)\n",
+                        s, q_sss.x, q_sss.y, q_sss.z, num_d.x, num_d.y, num_d.z);
+            return fail("cubic q_sss vs numerical");
+        }
+        const double lhs = geom::dot(q_s, q_sss);
+        const double rhs = -geom::dot(q_ss, q_ss);
+        if(!near(lhs, rhs, 1e-7)) {
+            std::printf("  cubic Frenet lhs=%.9f rhs=%.9f at s=%.3f\n", lhs, rhs, s);
+            return fail("cubic Frenet identity q_s·q_sss = -|q_ss|^2");
+        }
     }
 
     std::printf("  PASS cubic_bezier_q_sss\n");
@@ -136,9 +142,24 @@ int check_quadratic_q_sss()
     if(!result) { return fail("quadratic construction"); }
     const geom::QuadraticBlendSegment blend = result.value();
 
-    const geom::Vec3 q_sss = geom::path_third_derivative(blend, blend.length * 0.5);
-    if(!vec_near(q_sss, {0.0, 0.0, 0.0}, 1e-15)) {
-        return fail("quadratic q_sss zero");
+    const double h = 1e-5;
+    auto q_ss_fn = [&](double s) { return geom::path_second_derivative(blend, s); };
+    for(int k = 1; k <= 6; ++k) {
+        const double s = blend.length * k / 7.0;
+        const geom::Vec3 q_s = geom::path_derivative(blend, s);
+        const geom::Vec3 q_ss = geom::path_second_derivative(blend, s);
+        const geom::Vec3 q_sss = geom::path_third_derivative(blend, s);
+        const geom::Vec3 num_d = numerical_derivative(q_ss_fn, s, h);
+
+        if(!vec_near(q_sss, num_d, 1e-3)) {
+            return fail("quadratic q_sss vs numerical");
+        }
+        const double lhs = geom::dot(q_s, q_sss);
+        const double rhs = -geom::dot(q_ss, q_ss);
+        if(!near(lhs, rhs, 1e-7)) {
+            std::printf("  quadratic Frenet lhs=%.9f rhs=%.9f at s=%.3f\n", lhs, rhs, s);
+            return fail("quadratic Frenet identity q_s·q_sss = -|q_ss|^2");
+        }
     }
 
     std::printf("  PASS quadratic_q_sss\n");

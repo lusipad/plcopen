@@ -42,6 +42,10 @@ struct SerialChainSpec
     std::size_t joint_count = 0;
     DhConvention convention = DhConvention::standard;
     std::array<DhLink, SerialChainMaxJoints> links{};
+    // Y5 immutable nullspace posture preference (used by PoseKinematics::inverse
+    // when preference_weight > 0.0 on redundant chains).
+    std::array<double, SerialChainMaxJoints> preferred_joints{};
+    double preference_weight = 0.0;
 };
 
 struct SerialChainSolveOptions
@@ -103,7 +107,12 @@ class SerialChain final : public PoseKinematics
     rt::ErrorCode inverse(const Pose6 &pose, const double *seed, double max_joint_step,
                           double *joints_out) const override
     {
-        const SerialChainSolveOptions options{};
+        SerialChainSolveOptions options{};
+        if (spec_.preference_weight > 0.0)
+        {
+            options.preferred_joints = spec_.preferred_joints.data();
+            options.preference_weight = spec_.preference_weight;
+        }
         return solve(pose, seed, max_joint_step, options, joints_out);
     }
 
@@ -156,6 +165,10 @@ class SerialChain final : public PoseKinematics
         {
             return false;
         }
+        if (!std::isfinite(spec.preference_weight) || spec.preference_weight < 0.0)
+        {
+            return false;
+        }
         for (std::size_t i = 0; i < spec.joint_count; ++i)
         {
             const DhLink &link = spec.links[i];
@@ -164,6 +177,14 @@ class SerialChain final : public PoseKinematics
                 !std::isfinite(link.max_position) || link.min_position > link.max_position)
             {
                 return false;
+            }
+            if (spec.preference_weight > 0.0)
+            {
+                const double pref = spec.preferred_joints[i];
+                if (!std::isfinite(pref) || pref < link.min_position || pref > link.max_position)
+                {
+                    return false;
+                }
             }
         }
         return true;

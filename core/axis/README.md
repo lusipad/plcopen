@@ -84,6 +84,22 @@ Responsibilities:
   submit（规划域），采样每周期 O(1)。linear/circular vector connector 的
   非零成员 residual 先取共同 `T_sync=max(T_min[i])`，再用 fixed-time profile
   同拍归零；共享标量路径律与 GroupStop 独立制动语义保持不变。
+- Y7b2b 笛卡尔目标接管规划器（`cartesian_takeover_planner.h`，KB-109，已批
+  `cartesian-target-takeover-semantics.md`）：显式 opt-in，仅当组通过
+  `set_translation_path_differential()` 绑定 `kin::TranslationPathDifferential`
+  伴生能力时启用（未绑定旧插件逐位保持 rest-start；`relative == true` 仍继承
+  `unsupported`）。在 submit 规划域于 `abort_motion()` 前完成 `stage_cartesian_takeover()`
+  原子暂存：执行 1 次解析微分 + 闭式 `line_derivative_bounds()` 全局界（零生产有限
+  差分，未认证第三方插件长尾 fail-closed 拒收）+ 固定 `K=6` 离线 Pareto 模板集（严格
+  D08 字典序）+ 精确 Rolle 根隔离检验 + fail-closed `plan_bounded_1d_profile()` +
+  逐拍回放及经认证闭式界长尾 Peano 核证明（软限位、奇异 margin、离散三阶 `v/a/j`、
+  绝对 TCP tube `<= 0.05` 及成员安全 rest-start）；非法基路径、奇异起点或无合法有界
+  方案均在 `abort_motion()` 前原子拒收；已提交段全生命周期持续强制 `active_safe_limits_`
+  约束后段 `GroupSetOverride`/`GroupStop`/`GroupInterrupt`/`GroupContinue`；运行期
+  `cartesian_cycle` 保持每拍恰好 1 次 `inverse()` 并严格隔离 `q_base` seed，
+  `read_cartesian_twist` 以精确 `st.velocity != 0.0`（无微尺度死区）按复合关节速度
+  回读 ACS/MCS/PCS，配套独立 `cartesian_connector_tcp_tube()`、中途再接管与专用
+  `plan_cartesian_connector_stop()`。
 
 `AxisGroup` member lifetime:
 

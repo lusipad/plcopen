@@ -28,3 +28,10 @@ B5 scope (real-drive context, plcopen-fieldbus repository): object-dictionary
 mode handshakes, bus I/O, DC clock alignment. The interface itself stays
 allocation-free and exception-free; 线程与时钟归宿主执行器所有（ADR-0007），
 内核不触 OS 与总线。
+
+T28 反馈通道毒性防线（KB-105，`servo.h` + `feedback_guard.h`）：`bridge_feedback`
+对数值非有限反馈整帧原子拒绝（不部分覆写数字 IO 与 `AxisInfoInputs`）；
+`FeedbackGuard` 为宿主执行器提供每轴零分配的有界状态机防护（首帧免跳变、单拍位置跳变
+与速度/加速度/扭矩包络检查、可配连续容错次数 $K \in [1, 16]$、达限调用
+`set_power_feedback(false)` 触发 `ErrorStop` 且锁存不自愈、`reanchor()` 支持合法
+坐标重映射），规格见 `doc/compliance/feedback-toxicity-semantics.md`。

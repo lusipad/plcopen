@@ -5,7 +5,7 @@
 [doc/planning/](doc/planning/README.md)，历史里程碑（v0.2 → v0.11 全部
 sprint 记录）在 [doc/archive/roadmap-history.md](doc/archive/roadmap-history.md)。
 
-## 当前承诺（2026-07-30，唯一优先级声明）
+## 当前承诺（2026-11-28，唯一优先级声明）
 
 优先级只在本节声明一次，下列各节只承载明细，不再各自宣称"当前/最高"：
 
@@ -129,12 +129,25 @@ sprint 记录）在 [doc/archive/roadmap-history.md](doc/archive/roadmap-history
    均已通过。随后 v0.21.0 已于 2026-07-30 正式发布；Marketplace 仍未发布，
    `ports/plcopen` / `packaging/conan-center` 仍停留在 `v0.20.0`。D2 WASM
    Playground 与 RL 保留候选，不插入本队列。
-8. **F 轨 EtherCAT**：仍是最大的剩余软件块和商用指标 #1/#4 的上游；
-   ADR-0006 许可证人工核验与台架决策完成后立即插队，按 F1→F2→F3 推进。
-9. **完成面守护**：PLCopen/Beckhoff C0→C6 与 ST L0→L7、L∀ 已完成；只
+8. **v0.21.0 后主干加固与桥接批（已完成，2026-08 ~ 11）**：
+   - 评审加固批（`KB-095/097/101/103`）：边界节点导数、圆弧重心化、指针生命周期契约、310 行轴 `submit` 准入矩阵；
+   - SO-ARM101 主机工具与断流停车加固（`KB-035`，PR #40 / #42）；
+   - V1 VMS Plant 锁步桥接（`KB-104`，PR #41）：`plcopen.plant/v1`、fake plant 与 `pyplcopen` 反馈/电源/完成态绑定。
+9. **“5 步数学极致化（Math-Max）”封顶队列（2026-11-28 维护者批准定序）**：
+   先将纯数学与控制算子层推到无短板封顶，再进入物理硬件/总线闭环：
+   - **Step 1 ✅ `T28` 反馈通道毒性防线（`KB-105`，已完成）**：`bridge_feedback` 整帧原子拒收与零分配 `adapters::FeedbackGuard` 已交付并通过全部 11 条拒绝规则、10,000 帧 fuzz 及冻结窗口零分配门；
+   - **Step 2 ✅ `KB-059` 全曲线严格弧长重参数化 + `Y3′` TOPP-RA 曲率感知离散周期执行器（`KB-106`，已完成）**：`CubicBezierSegment` / `QuadraticBlendSegment` 完成 5 点 Gauss-Legendre 65 点弧长表重参数化与 Frenet 导数闭环，`topp_executor.h` 交付保包络 $\eta$ 拉伸周期采样与全周期向心校验（[topp-curvature-arclength-semantics.md](doc/compliance/topp-curvature-arclength-semantics.md)）；
+   - **Step 3 ✅ `Y5` 三维笛卡尔几何（任意平面圆弧 / `CENTER` / `RADIUS`）+ 6–8 轴位姿前瞻窗口 + Spatial Twist 回读 + L5 7DOF 接入 + `KB-054` 欧氏归一化（`KB-107`，已完成并获 Codex `gpt-6-astra` 签发 `APPROVE`）**：全量落地 3A～3E 及暂存原子提交、冻结零分配门与黄金回放零差异（[y5-cartesian-symmetry-semantics.md](doc/compliance/y5-cartesian-symmetry-semantics.md)）；
+   - **Step 4 ✅ `T6 + T11` 控制物理纯数学算子化（`KB-108`，已完成并获 Codex `gpt-6-astra` 签发 `APPROVE`）**：交付零分配 opt-in `exec::MasterTrackingFilter`（$\alpha\text{-}\beta\text{-}\gamma$ PLL 零滞后跟踪 + 严格 Jury 内域校验 + 独立精确整圈与 `std::remainder` Sterbenz 无舍入模解卷绕 + 相位超前外推）、`stream::InputShaper1D`（精确离散正权相量分裂 ZV/ZVD/ZVDD、经二阶分枝定界数值校验的离散双零点级联 EI 及双模态级联，严格凸保全阶包络并区分 `settling_cycles`/`mean_delay_cycles`）与 `exec::PitchErrorTable` / `exec::BacklashCompensator1D`（指数分离 `ScaledTerm` 全三阶求值 PCHIP / 无量纲节点曲率 $C^2$ 样条螺距映射配双向相对精度求逆与防溢出滞回死区 $C^2$ 五次 Hermite 反向间隙平滑），通过全量 `107/107` CTest、RT 扫描 36 文件、20,000 冻结周期零分配门及 18/18 黄金回放零差异（[control-physics-operators-semantics.md](doc/compliance/control-physics-operators-semantics.md)）；
+   - **Step 5 ✅ `Y7b2b` 笛卡尔微分流形 $C^2$ 连续 `Aborting` 接管（`KB-109`，已完成并获 Codex `gpt-6-astra` 签发 `APPROVE`，Math-Max 5/5 封顶收口）**：交付零虚表改动、零 RTTI 的 `kin::TranslationPathDifferential`（内建 2D/3D Gantry 与 2R/2R+Z SCARA 闭式解析 $q_s, q_{ss}$ 与 `line_derivative_bounds()` 闭式全局界，生产全程零有限差分 + 独立隐函数定理纯 FK 6 阶 FD 合规 oracle 支持微尺度/大偏置与 `memcmp` 逐位确定性）、`CartesianTakeoverPlanner`（精确容许里程计种子 + `MotionLimits` 无量纲加权投影 + 离线训练集 Pareto 锁定紧凑 `K=6` 模板 + 精确 Rolle 根隔离多项式检验 + 逐拍回放、经认证闭式界长尾 Peano 核证明与 fail-closed `plan_bounded_1d_profile()`，独立 64 场景 holdout Gantry `32/32` / SCARA `32/32` 100%、3 类压力 holdout 0 违规、Windows Release 提交 P99 实测 `~117–124 us` 严格 `<= 250 us`）与 Stage-5B `AxisGroup` 集成（`abort_motion()` 前 `stage_cartesian_takeover()` 原子暂存、全生命周期 `active_safe_limits_` 约束 `Override`/`Stop`/`Interrupt`/`Continue`、严格 1 IK/拍、`q_base` seed 隔离、无死区复合 `read_cartesian_twist`、独立 `cartesian_connector_tcp_tube()`、中途再接管、专用 `GroupStop` 与 20,000 冻结周期零分配，18/18 黄金回放零差异；[cartesian-target-takeover-semantics.md](doc/compliance/cartesian-target-takeover-semantics.md)）。
+10. **后续硬件与总线轨（Math-Max 封顶或人侧决策到位后接续）**：
+   - **`F` 轨 EtherCAT**：推进虚拟 CiA402 从站（`F2`）与主流驱动方言矩阵（`F3`）纯软件测试；ADR-0006 许可证人工核验与 **`S1a` 桌面最小台（¥3-5k，1～2 轴）** 决策完成后立即推进 `F1→F2→F3` 真栈闭环（`S1b` 全量 HIL 台架延后至共建/资助触发）；
+   - **`Stage-1` 物理闭环中间基线**：在连接 #2 开环精度与 #1/#4 产线部署之间补齐 `S1a` 动态跟随误差/硬件回零锁存及 `R2` SO-ARM101 串口真机闭环证据。
+11. **完成面守护**：PLCopen/Beckhoff C0→C6 与 ST L0→L7、L∀ 已完成；只
    维护能力矩阵、特性表和限制注册表不漂移，不扩张到 IDE、Safety、CNC。
    商用门板已关闭的软件面保持不回退，台架、部署、认证和日历证据不以
    软件模拟冒充。
+   #3（标准合规）拆为 `#3a` 零成本自声明包就绪与 `#3b` 付费官方认证（商业/资助触发）。
 
 真机在手时补做 H1 硬件证据并插队，但不以软件模拟冒充台架结论。这里的
 “对等”限于核心可编程运动能力，不含 IDE、Safety、EtherCAT 产品化、
@@ -240,7 +253,7 @@ D/H/F 候选优先级。**main 强制门禁（branch protection + required check
 候选清单已立案为[软件极致计划](doc/planning/software-excellence-plan.md)
 （Y 算法 / P 标准面 / Z 采纳 / E 证据四线 + **2026-07-12 计划补遗**：
 Y7b1 circular 接管（已完成）/ Y7b2a Cartesian LINE 来源桥接（joint LINE/circular，已完成）/
-Y7b2b Cartesian 目标接管（固定 fraction A 与 B v0 `K=6` 已 NO-GO；`K=40` 仅留候选压缩/holdout/WCET planning spike）/ Y4b 组同步切换（已完成）/
+Y7b2b Cartesian 目标接管（`KB-109` 已通过 `TranslationPathDifferential` + `K=6` Pareto 模板与 Stage-5A/5B 全量门禁交付；Pose/ARC/window/dynamic PCS 显式划出）/ Y4b 组同步切换（已完成）/
 Y3′ 影子换主 / X5 executor IPC 形态（已完成）/
 E5 基准趋势管线 / Z0′ 冷用户首轮（已完成）/ Z3′ 文档站内容）；语言层批次的可
 执行拆解见 [L 系列工作拆解](doc/planning/l-series-work-breakdown.md)
@@ -280,4 +293,4 @@ VS Code 扩展与 D2 WASM Playground，挂在 L 系列拆解的触发表。）
 
 ---
 
-*最后更新：2026-07-30（v0.21.0 正式发布；根层与规划口径同步）*
+*最后更新：2026-11-28（同步 v0.21.0 后主干加固与 VMS 桥接、S1a/S1b 台架分级与 T28 语义矩阵前置）*

@@ -75,3 +75,25 @@ v1 declared boundaries:
   (margin threshold at submit); H2 numerical chains instead use adaptive
   damping plus convergence/error classification and return a large positive
   entry margin.
+
+Y7b2b (`differential.h`, `KB-109`, approved matrix `doc/compliance/cartesian-target-takeover-semantics.md`):
+
+- Optional non-breaking companion interface `TranslationPathDifferential`
+  providing exact closed-form first and second joint arc-length derivatives
+  `(dq/ds, d^2q/ds^2)`, optional closed-form global segment bounds
+  `line_derivative_bounds()` (`LineDerivativeBounds`: global `Q1/Q2/Q3`,
+  minimum singularity margin, and unwrapped `[q_min, q_max]`, default
+  `unsupported` for fail-closed uncertified custom plugins), and optional
+  closed-form forward velocity mapping `forward_velocity(q, dq)` (`J(q)*dq`,
+  zero FK/FD and immune to large-offset cancellation, default `unsupported`)
+  along translational Cartesian LINE paths without modifying `Kinematics`
+  vtables or introducing RTTI (zero production finite differences);
+- Built-in analytic implementations: `CartesianGantryDifferential` (2D/3D) and
+  `ScaraDifferential` (2R / 2R+Z, both elbow branches), with finite/unit-direction/
+  FK-consistency/singularity checks and atomic output on failure;
+- Test/conformance oracle `verify_translation_path_differential()` in `verify.h`
+  (independent Implicit-Function-Theorem FK-only 6th-order central FD oracle with
+  offset-stabilized paired differences and roundoff-aware scale-adaptive step
+  doubling that never calls the tested companion at shifted points, plus
+  `std::memcmp` bitwise determinism check; conformance/test layer only, never
+  used in production).

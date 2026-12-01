@@ -194,14 +194,27 @@ inline Segment1D make_quintic_segment(State1D from, Target1D to, std::int64_t cy
     return segment;
 }
 
+inline constexpr std::int64_t MaxPlanCycles = 1000000000000000LL;
+
 inline bool within_limits(const Segment1D &segment, Limits1D limits)
 {
     constexpr int Samples = 96;
     constexpr double Epsilon = 1e-9;
 
+    if(segment.duration_cycles <= 0 || segment.duration_cycles > MaxPlanCycles) {
+        return false;
+    }
+
+    const std::int64_t q = segment.duration_cycles / Samples;
+    const std::int64_t r = segment.duration_cycles % Samples;
+    std::int64_t prev_cycle = -1;
     for(int i = 0; i <= Samples; ++i) {
-        const std::int64_t cycle =
-            (segment.duration_cycles * static_cast<std::int64_t>(i)) / Samples;
+        const std::int64_t idx = static_cast<std::int64_t>(i);
+        const std::int64_t cycle = q * idx + (r * idx) / Samples;
+        if(cycle == prev_cycle) {
+            continue;
+        }
+        prev_cycle = cycle;
         const State1D state = sample_segment(segment, cycle);
         if(std::fabs(state.velocity) > limits.max_velocity + Epsilon) {
             return false;
@@ -267,12 +280,18 @@ inline rt::Result<Profile1D> plan(State1D from, Target1D to, Limits1D limits)
         guess = start_stop;
     }
 
+    if(!std::isfinite(guess) || guess > static_cast<double>(MaxPlanCycles)) {
+        return rt::Result<Profile1D>::failure(rt::ErrorCode::infeasible);
+    }
     std::int64_t cycles = static_cast<std::int64_t>(std::ceil(guess));
     if(cycles < 1) {
         cycles = 1;
     }
 
     for(int attempt = 0; attempt < 80; ++attempt) {
+        if(cycles < 1 || cycles > MaxPlanCycles) {
+            return rt::Result<Profile1D>::failure(rt::ErrorCode::infeasible);
+        }
         const Segment1D segment = make_quintic_segment(from, to, cycles);
         if(within_limits(segment, limits)) {
             Profile1D profile{};

@@ -317,18 +317,72 @@ int check_mode_and_pathchoice_contract()
     rig.group.submit_linear(to_start);
     run_to_standstill(rig.group);
 
-    // CENTER/RADIUS modes are declared unsupported.
-    axis::GroupCommand center = make_quarter_arc(2);
-    center.circ_mode = axis::CircMode::center;
-    rt::Result<std::uint32_t> rejected = rig.group.submit_circular(center);
-    if(rejected || rejected.error() != rt::ErrorCode::unsupported) {
-        return fail("CENTER unsupported");
+    // v2 (KB-107): CENTER/RADIUS modes are supported; invalid geometry is rejected.
+    axis::GroupCommand bad_center = make_quarter_arc(2);
+    bad_center.circ_mode = axis::CircMode::center;
+    bad_center.aux.value[0] = 0.0;
+    bad_center.aux.value[1] = 0.0;
+    bad_center.target.value[0] = 0.0;
+    bad_center.target.value[1] = 2.0; // R_start=1 != R_end=2
+    rt::Result<std::uint32_t> rejected = rig.group.submit_circular(bad_center);
+    if(rejected || rejected.error() != rt::ErrorCode::invalid_argument) {
+        return fail("CENTER radius mismatch rejected");
     }
-    axis::GroupCommand radius = make_quarter_arc(2);
-    radius.circ_mode = axis::CircMode::radius;
-    rejected = rig.group.submit_circular(radius);
-    if(rejected || rejected.error() != rt::ErrorCode::unsupported) {
-        return fail("RADIUS unsupported");
+    axis::GroupCommand bad_radius = make_quarter_arc(2);
+    bad_radius.circ_mode = axis::CircMode::radius;
+    bad_radius.circ_radius = 0.5; // chord sqrt(2) > 2*0.5
+    rejected = rig.group.submit_circular(bad_radius);
+    if(rejected || rejected.error() != rt::ErrorCode::invalid_argument) {
+        return fail("RADIUS chord > 2R rejected");
+    }
+    // Valid CENTER full 2*pi circle returns cleanly to (1,0).
+    axis::GroupCommand full_center{};
+    full_center.circ_mode = axis::CircMode::center;
+    full_center.aux.size = 2;
+    full_center.aux.value[0] = 0.0;
+    full_center.aux.value[1] = 0.0;
+    full_center.target.size = 2;
+    full_center.target.value[0] = 1.0;
+    full_center.target.value[1] = 0.0;
+    full_center.velocity = 0.05;
+    full_center.path_choice = axis::CircPathChoice::counter_clockwise;
+    if(!rig.group.submit_circular(full_center)) {
+        return fail("CENTER full circle accepted");
+    }
+    bool reached_antipode = false;
+    for(int i = 0; i < 4000 && rig.group.status() != axis::GroupStatus::standby; ++i) {
+        rig.group.cycle();
+        if(rig.x.snapshot().command_position < -0.95) {
+            reached_antipode = true;
+        }
+    }
+    if(rig.group.status() != axis::GroupStatus::standby || !reached_antipode ||
+       !near(rig.x.snapshot().command_position, 1.0, 1e-9) ||
+       !near(rig.y.snapshot().command_position, 0.0, 1e-9)) {
+        return fail("CENTER full circle completed");
+    }
+    // Valid RADIUS minor arc (1,0)->(0,1) CCW and back CW to (1,0).
+    axis::GroupCommand rad_ccw{};
+    rad_ccw.circ_mode = axis::CircMode::radius;
+    rad_ccw.circ_radius = 1.0;
+    rad_ccw.target.size = 2;
+    rad_ccw.target.value[0] = 0.0;
+    rad_ccw.target.value[1] = 1.0;
+    rad_ccw.velocity = 0.05;
+    rad_ccw.path_choice = axis::CircPathChoice::counter_clockwise;
+    if(!rig.group.submit_circular(rad_ccw) || run_to_standstill(rig.group) < 0 ||
+       !near(rig.x.snapshot().command_position, 0.0, 1e-9) ||
+       !near(rig.y.snapshot().command_position, 1.0, 1e-9)) {
+        return fail("RADIUS minor CCW arc completed");
+    }
+    axis::GroupCommand rad_cw = rad_ccw;
+    rad_cw.target.value[0] = 1.0;
+    rad_cw.target.value[1] = 0.0;
+    rad_cw.path_choice = axis::CircPathChoice::clockwise;
+    if(!rig.group.submit_circular(rad_cw) || run_to_standstill(rig.group) < 0 ||
+       !near(rig.x.snapshot().command_position, 1.0, 1e-9) ||
+       !near(rig.y.snapshot().command_position, 0.0, 1e-9)) {
+        return fail("RADIUS minor CW return completed");
     }
 
     // Blending buffer modes are A4 scope: explicit rejection.
@@ -539,18 +593,58 @@ int check_fb_lifecycle()
         return fail("fb circular done");
     }
 
-    // Error surfaced through the FB contract.
-    fb::FbMoveCircularAbsolute unsupported;
-    unsupported.group_ref = &rig.group;
-    unsupported.circ_mode = axis::CircMode::center;
-    unsupported.aux_point.size = 2;
-    unsupported.end_point.size = 2;
-    unsupported.end_point.value[0] = 2.0;
-    unsupported.execute = true;
-    unsupported.call();
-    if(!unsupported.outputs.error ||
-       unsupported.outputs.error_id != rt::ErrorCode::unsupported) {
-        return fail("fb CENTER error surfaced");
+    // v2 (KB-107): CENTER radius mismatch error surfaced through the FB contract,
+    // and valid CENTER full circle succeeds through the FB lifecycle.
+    fb::FbMoveCircularAbsolute bad_center_fb;
+    bad_center_fb.group_ref = &rig.group;
+    bad_center_fb.circ_mode = axis::CircMode::center;
+    bad_center_fb.aux_point.size = 2;
+    bad_center_fb.end_point.size = 2;
+    bad_center_fb.end_point.value[0] = 2.0;
+    bad_center_fb.execute = true;
+    bad_center_fb.call();
+    if(!bad_center_fb.outputs.error ||
+       bad_center_fb.outputs.error_id != rt::ErrorCode::invalid_argument) {
+        return fail("fb CENTER radius mismatch error surfaced");
+    }
+    fb::FbMoveCircularAbsolute ok_center_fb;
+    ok_center_fb.group_ref = &rig.group;
+    ok_center_fb.circ_mode = axis::CircMode::center;
+    ok_center_fb.aux_point.size = 2;
+    ok_center_fb.aux_point.value[0] = 0.0;
+    ok_center_fb.aux_point.value[1] = 0.0;
+    ok_center_fb.end_point.size = 2;
+    ok_center_fb.end_point.value[0] = 0.0;
+    ok_center_fb.end_point.value[1] = 1.0;
+    ok_center_fb.velocity = 0.05;
+    ok_center_fb.path_choice = axis::CircPathChoice::counter_clockwise;
+    ok_center_fb.tolerance = 0.0;
+    ok_center_fb.transition_mode = axis::TransitionMode::none;
+    ok_center_fb.transition_velocity = 0.0;
+    ok_center_fb.transition_parameter = 0.0;
+    ok_center_fb.orientation_mode = axis::OrientationMode::joint_space;
+    ok_center_fb.execute = true;
+    ok_center_fb.call();
+    if(!ok_center_fb.outputs.command_accepted || ok_center_fb.outputs.error) {
+        return fail("fb CENTER valid full circle accepted");
+    }
+    for(int guard = 0;
+        guard < 20000 && rig.group.status() != axis::GroupStatus::standby;
+        ++guard) {
+        rig.group.cycle();
+        ok_center_fb.call();
+        if(rig.group.status() == axis::GroupStatus::errorstop) {
+            return fail("fb CENTER valid full circle errorstop");
+        }
+    }
+    if(rig.group.status() != axis::GroupStatus::standby) {
+        return fail("fb CENTER valid full circle timeout");
+    }
+    ok_center_fb.call();
+    if(!ok_center_fb.outputs.done ||
+       !near(rig.x.snapshot().command_position, 0.0, 1e-9) ||
+       !near(rig.y.snapshot().command_position, 1.0, 1e-9)) {
+        return fail("fb CENTER valid full circle completed");
     }
 
     // Relative facade resolves against the committed endpoint (0,1).

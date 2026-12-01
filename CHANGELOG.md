@@ -10,6 +10,97 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 新增 `KB-109`（Math-Max Step 5：`Y7b2b` 笛卡尔目标微分流形 $C^2$ 连续
+  `Aborting` 接管，Math-Max 5 步封顶队列收口；显式 opt-in、零 `Kinematics`
+  虚表改动、零 RTTI、周期路径保持 1 IK/拍且零堆分配、18 份黄金回放零改动）：
+  - **伴生解析微分接口**：`core/kin/differential.h` 新增
+    `kin::TranslationPathDifferential`、`kin::LineDerivativeBounds` 及内建闭式解析
+    实现 `CartesianGantryDifferential`（2D/3D）与 `ScaraDifferential`（2R / 2R+Z，
+    双肘支），提供闭式 `line_derivatives()` 与闭式全局区间界
+    `line_derivative_bounds()`（生产全程零有限差分，未覆写第三方插件默认返
+    `unsupported` 并对长尾 fail-closed 拒收，失败原子不写输出）；`core/kin/verify.h`
+    新增测试合规层独立隐函数定理纯 FK 6 阶中心差分验证
+    `verify_translation_path_differential()`（零调用被测 companion 差分点、偏置稳定
+    对称差分与舍入自适应步长倍增兼容微尺度/大偏置 + `std::memcmp` 逐位确定性校验）；
+  - **有界确定性接管规划器**：`core/axis/cartesian_takeover_planner.h` 新增
+    零堆分配 `axis::CartesianTakeoverPlanner`，结合精确容许里程计连续初态定理、
+    `MotionLimits` 无量纲加权投影、离线 64 场景训练集 Pareto 压缩锁定的紧凑
+    `K = 6` 模板表、精确 Rolle 根隔离多项式检验、共享逐位一致 `eval_line_point`、
+    有界快速 1D 规划与 fail-closed `plan_bounded_1d_profile()` /
+    `plan_rest_base_profile()`（含零超调精确 ramp 组装与单调五次兜底，绝不返回越界
+    剖面）、逐拍回放验证（软限位、奇异 margin、离散三阶 `v/a/j`、默认 `0.05`
+    绝对 TCP tube 主门与严格 D08 字典序择优）以及 `base_dur + 2 > 130` 长尾闭式界
+    Peano 核连续→离散保守证明（严守 D07 调用硬上界，并导出成员安全
+    `safe_base_limits`），Stage 5A 独立 64 场景 holdout 达成 Gantry
+    `32/32 (100%)` / SCARA `32/32 (100%)`、Windows Release 提交 P99 严格 `<= 250 us`；
+  - **`AxisGroup` Stage 5B 生产集成**：新增
+    `set_translation_path_differential()`（换插件与成员列表变更自动清零防 stale）、
+    `set_cartesian_takeover_tcp_tube_limit()`、`cartesian_connector_active()` 与
+    独立读回 `cartesian_connector_tcp_tube()`（不混用 `connector_tube_radius()`）；
+    绑定 companion 时于 `abort_motion()` **之前**完成 `prevalidate_cartesian()` 中途
+    软限位检查（越界原子返 `out_of_range`）与 `stage_cartesian_takeover()` 原子暂存
+    （奇异起点、未认证长尾或无合法有界剖面均原子拒收不打断原活动运动），已提交段全
+    生命周期（含后段与跨 `Interrupt`→`Continue`）持续强制 `active_safe_limits_` 约束
+    `GroupSetOverride`/`GroupStop`/`GroupInterrupt`/`GroupContinue`，
+    `read_cartesian_twist()` 活动期内以精确 `st.velocity != 0.0`（无微尺度死区）按复合
+    关节速度 $q_s(q_{\text{base}})\dot{s}+\dot{r}$ 经 $J(q_{\text{out}})$ 精确回读
+    ACS/MCS/PCS，运行期 `cartesian_cycle()` 保持每拍 1 次 `inverse()` 并物理隔离
+    `q_base` seed，配套中途再接管（Cart→Cart→Cart 与 Cart→Joint LINE/circular）、
+    专用回放验证 `plan_cartesian_connector_stop()`（不可行时 fail-closed 冻结）与
+    活动期 `Interrupt`/`SetOverride`/blending 显式 `unsupported`，并接入
+    `plcopen_core_a2_alloc_guard` 20,000 冻结周期零分配门。
+- 新增 `KB-108`（Math-Max Step 4：`T6 + T11` 控制物理纯数学算子化，全部显式
+  opt-in、零堆分配、周期归一化域，18 份黄金回放夹具零改动）：
+  - **4A（`T6` 主从同步跟踪滤波）**：`core/exec/master_filter.h` 新增
+    `exec::MasterTrackingFilter`，支持 `raw`/`alpha_beta`/`alpha_beta_gamma`
+    三模式、临界阻尼极点 $\lambda \in (0, 0.9999]$ 与完备 Jury 充要条件校验
+    显式增益、确定性 `lead_cycles` 1/2 阶相位超前外推、无损模编码器解卷绕、
+    `prime`/`reanchor` 与毒帧原子拒绝；
+  - **4B（`T11a` 抑振输入整形）**：`core/stream/input_shaper.h` 新增
+    `stream::InputShaper1D`，支持 `ZV`/`ZVD`/`ZVDD`/`EI` 精确两拍正权相量
+    分裂、离散自卷积及 1–2 模态级联（`MaxDelayCycles = 512`、`MaxTaps = 128`），
+    正权凸包定理严格保证全阶 `(pos, vel, acc, jerk)` 包络不超限并提供只读
+    离散灵敏度评估 `evaluate_residual_vibration`；
+  - **4C（`T11b` 机械非线性补偿）**：`core/exec/mechanical_compensation.h`
+    新增 `exec::PitchErrorTable`（≤ 128 节点 $C^1$ PCHIP / $C^2$ 自然三次样条，
+    构造期解析守卫 $\max |e'(x)| \le 0.5$，全阶链式前馈 + 括号内 Newton 求逆，
+    对齐 `KB-095` 边界导数）与 `exec::BacklashCompensator1D`（位置极值滞回
+    死区防抖 + 闭式 $C^2$ 五次 Hermite 换向过渡，含中途再换向 $C^2$ 连贯）。
+- 新增 `KB-107`（Math-Max Step 3：`Y5` 三维笛卡尔几何与位姿前瞻对称化 +
+  `KB-054` 欧氏归一化）：
+  - **3A**：`geom::ArcSegment` 新增 3D 正交基 `{u,v}` 与 `spatial` 标志，支持
+    任意 3D 平面 `CircPlaneMode::spatial_3d`（自由向量 `circ_plane_normal`）、
+    `CircMode::center`（含 180° 半圆与 $2\pi$ 整圆）与 `CircMode::radius`
+    （标量不变量 `circ_radius` 四象限优/劣弧）及完整 3D Frenet 导数；
+  - **3B**：`AxisGroup` 新增 Opt-in `set_pose_window_enabled(bool)`（默认
+    `false` 保持 `KB-049` 兼容），开启后支持 6–8 轴位姿前瞻窗口（分件 $C^0$
+    测地姿态、真实裁剪拐角 + 新直线 33 点 IK/奇异/软限位预检、入口超速单调
+    复验与 `staging_window_` 原子提交，同时修复 `cart_window_cycle`/`stop`
+    回到 `standby` 时成员同步状态释放）；
+  - **3C**：新增 `read_cartesian_twist` 与 `read_cartesian_twist_from_joints`，
+    在不修改 `AxisModel::set_synchronized_position`（保障 18 份黄金回放逐位
+    零差异）的前提下提供解析命令速度与真实 `actual_velocity` 反馈 Twist 回读；
+  - **3D**：放宽 `AxisGroup` 位姿接入至 6–8 轴（闭合 7DOF `SerialChain` L5
+    端到端闭环），在 `kin::SerialChainSpec` 新增不可变 `preferred_joints` /
+    `preference_weight` 零空间偏好；
+  - **3E**：新增三态 `LinearPathMetric::{group_default, max_axis, euclidean}`
+    与 `set_linear_path_metric`（默认 `max_axis` 保回放不变），以防溢出/下溢
+    尺度稳定 $L_2$ 范数归一化直线共享路径并对齐 Y7 与 BS3.6。
+- 新增 `KB-106`（Math-Max Step 2：`KB-059` 严格弧长重参数化 + `Y3′` 曲率
+  感知离散 TOPP 执行器）：`CubicBezierSegment` 与 `QuadraticBlendSegment`
+  升级为 64 区间 × 5 点 Gauss-Legendre 65 点弧长表 + 有界二分/2 步 Newton
+  反演与严格弧长链式导数（单位切矢 `1±1e-9`、正交与 Frenet 恒等式、256 步
+  稳速波动 `<0.01%`）；`topp_executor.h` 扩展 `cumulative_time` 与
+  `quantized_cycles`、新增 `solve_topp_profile_l2_jerk`、保包络 $\eta$ 拉伸
+  周期采样器 `sample_topp_cycle`、含向心项 `q_ss*sdot^2` 的关节采样器
+  `sample_topp_joint_state`、全周期向心校验 `verify_topp_joint_limits` 及
+  `plan_topp_curvature_aware*`，并接入冻结窗口零分配测试（18 回放零差异）。
+- 新增 `T28` 反馈通道毒性防线（`KB-105`）：`adapters::bridge_feedback` 升级为
+  整帧原子校验并在非有限输入时阻断数字 IO / `AxisInfoInputs` 半帧覆写；新增
+  零分配值语义 `adapters::FeedbackGuard`，支持首帧基准建立、`reanchor()` 坐标
+  重映射豁免、位置跳变与速度/加速度/扭矩包络检查、有限次单拍毛刺保持及连续
+  越界触发 `ErrorStop`（锁存不自愈），并接入 `plcopen_core_feedback_guard_tests`
+  与冻结窗口零分配门。
 - 新增默认关闭的 Linux/WSL2 SO-ARM101 主机工具：只读发现程序仅以
   Feetech 协议 `PING` 探测 ID 1～6，不写寄存器、不校准、不发运动命令；
   离线 A/B 生成器让 naive 直通与 H1 `JointStreamGroup` 消费相同六轴

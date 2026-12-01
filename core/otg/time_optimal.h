@@ -95,6 +95,11 @@ inline rt::ErrorCode push_cubic_phase(Profile1D &profile,
                                       double finish_velocity = 0.0,
                                       double finish_acceleration = 0.0)
 {
+    constexpr double kMaxPhaseCycles = 1.0e15;
+    if(!std::isfinite(continuous_duration) || continuous_duration < 0.0 ||
+       continuous_duration > kMaxPhaseCycles) {
+        return rt::ErrorCode::infeasible;
+    }
     const std::int64_t cycles = static_cast<std::int64_t>(std::floor(continuous_duration));
     if(cycles < 1) {
         return rt::ErrorCode::ok;
@@ -196,6 +201,10 @@ inline rt::ErrorCode push_ramp(Profile1D &profile,
         return push_cubic_phase(profile, state, -direction * jerk, jerk_phase);
     }
 
+    if(!std::isfinite(jerk_phase) || jerk_phase < 0.0 || jerk_phase > 1.0e15 ||
+       !std::isfinite(hold_phase) || hold_phase < 0.0 || hold_phase > 1.0e15) {
+        return rt::ErrorCode::infeasible;
+    }
     const std::int64_t n1 =
         static_cast<std::int64_t>(std::ceil(jerk_phase)) > 0
             ? static_cast<std::int64_t>(std::ceil(jerk_phase))
@@ -307,9 +316,15 @@ inline rt::ErrorCode push_quintic_correction(Profile1D &profile,
         const double by_jerk = 8.0 * da / limits.max_jerk;
         if(by_jerk > estimate) estimate = by_jerk;
     }
+    if(!std::isfinite(estimate) || estimate > static_cast<double>(MaxPlanCycles)) {
+        return rt::ErrorCode::infeasible;
+    }
     std::int64_t cycles = static_cast<std::int64_t>(std::ceil(estimate));
     if(cycles < 1) cycles = 1;
     for(int attempt = 0; attempt < 80; ++attempt) {
+        if(cycles < 1 || cycles > MaxPlanCycles) {
+            return rt::ErrorCode::infeasible;
+        }
         const Segment1D segment = make_quintic_segment(state, to, cycles);
         if(within_limits(segment, limits)) {
             return profile.add_segment(segment);
@@ -506,8 +521,12 @@ inline rt::Result<Profile1D> build_refined_cruise(State1D from,
         // handle it.
         return rt::Result<Profile1D>::failure(rt::ErrorCode::infeasible);
     }
+    const double base_cycles_f = std::fabs(remaining_at_vmax) / vmax;
+    if(!std::isfinite(base_cycles_f) || base_cycles_f > 1.0e15) {
+        return rt::Result<Profile1D>::failure(rt::ErrorCode::infeasible);
+    }
     const std::int64_t base_cycles =
-        static_cast<std::int64_t>(std::ceil(std::fabs(remaining_at_vmax) / vmax));
+        static_cast<std::int64_t>(std::ceil(base_cycles_f));
 
     // The quantized chain distance is piecewise-smooth in the cruise velocity
     // (ramp phase counts jump); if the root lands exactly on a jump the dust
@@ -717,6 +736,7 @@ inline rt::Result<Profile1D> plan_time_optimal(State1D from, Target1D to, Limits
 
     const auto consider = [&](const rt::Result<Profile1D> &candidate) {
         if(candidate && candidate.value().duration_cycles() >= 1 &&
+           candidate.value().duration_cycles() <= MaxPlanCycles &&
            (!have_best || candidate.value().duration_cycles() < best.duration_cycles())) {
             best = candidate.value();
             have_best = true;
@@ -767,6 +787,7 @@ inline rt::Result<Profile1D> plan_time_optimal(State1D from, Target1D to, Limits
         if(from.acceleration != 0.0) {
             estimate += std::ceil(std::fabs(from.acceleration) / limits.max_jerk);
         }
+        if(std::isfinite(estimate) && estimate <= 1.0e15) {
         std::int64_t cycles = static_cast<std::int64_t>(std::ceil(estimate));
         if(cycles < 1) {
             cycles = 1;
@@ -780,15 +801,20 @@ inline rt::Result<Profile1D> plan_time_optimal(State1D from, Target1D to, Limits
         const bool backward = from.velocity <= 0.0 && eff.velocity <= 0.0 &&
                               eff.position <= from.position;
         for(int attempt = 0; attempt < 16; ++attempt, ++cycles) {
+            if(cycles < 1 || cycles > MaxPlanCycles) {
+                break;
+            }
             const Segment1D segment = make_quintic_segment(from, eff, cycles);
             if(!within_limits(segment, limits)) {
                 continue;
             }
             bool shape_ok = true;
             if(forward || backward) {
+                const std::int64_t q = segment.duration_cycles / 96;
+                const std::int64_t r = segment.duration_cycles % 96;
                 for(int i = 0; i <= 96 && shape_ok; ++i) {
-                    const std::int64_t cycle =
-                        (segment.duration_cycles * static_cast<std::int64_t>(i)) / 96;
+                    const std::int64_t idx = static_cast<std::int64_t>(i);
+                    const std::int64_t cycle = q * idx + (r * idx) / 96;
                     const double velocity = sample_segment(segment, cycle).velocity;
                     if((forward && velocity < -1e-9) || (backward && velocity > 1e-9)) {
                         shape_ok = false;
@@ -802,6 +828,7 @@ inline rt::Result<Profile1D> plan_time_optimal(State1D from, Target1D to, Limits
                 }
                 break;
             }
+        }
         }
     }
     consider(plan(from, to, limits));
@@ -827,6 +854,9 @@ inline rt::Result<Profile1D> solve_fixed_time(State1D from, Target1D to,
        limits.max_acceleration <= 0.0 || limits.max_deceleration <= 0.0 ||
        limits.max_jerk <= 0.0 || total_cycles < 1) {
         return rt::Result<Profile1D>::failure(rt::ErrorCode::invalid_argument);
+    }
+    if(total_cycles > MaxPlanCycles) {
+        return rt::Result<Profile1D>::failure(rt::ErrorCode::infeasible);
     }
 
     const rt::Result<Profile1D> optimal = plan_time_optimal(from, to, limits);
@@ -854,6 +884,9 @@ inline rt::Result<Profile1D> solve_fixed_time(State1D from, Target1D to,
     State1D reduced = from;
     if(from.acceleration != 0.0) {
         const double n = std::ceil(std::fabs(from.acceleration) / limits.max_jerk);
+        if(!std::isfinite(n) || n > 1.0e15) {
+            return rt::Result<Profile1D>::failure(rt::ErrorCode::infeasible);
+        }
         n0_cycles = static_cast<std::int64_t>(n);
         reduced.velocity = from.velocity + 0.5 * from.acceleration * n;
         reduced.position = from.position + from.velocity * n +
@@ -866,6 +899,9 @@ inline rt::Result<Profile1D> solve_fixed_time(State1D from, Target1D to,
     std::int64_t nt_cycles = 0;
     if(to.acceleration != 0.0) {
         const double n = std::ceil(std::fabs(to.acceleration) / limits.max_jerk);
+        if(!std::isfinite(n) || n > 1.0e15) {
+            return rt::Result<Profile1D>::failure(rt::ErrorCode::infeasible);
+        }
         const double dv = 0.5 * to.acceleration * n;
         if(std::fabs(to.velocity - dv) <= limits.max_velocity) {
             eff.velocity = to.velocity - dv;
@@ -1244,9 +1280,16 @@ inline rt::Result<Profile1D> solve_fixed_time(State1D from, Target1D to,
         if(std::fabs(vc) > 1e-15) {
             const double ideal =
                 (distance - (pos_after_entry - reduced.position) - exit_ramp_dp) / vc;
-            n_cruise_start = static_cast<std::int64_t>(std::floor(ideal));
-            if(n_cruise_start < 0) n_cruise_start = 0;
-            if(n_cruise_start > remaining - 1) n_cruise_start = remaining - 1;
+            if(!std::isfinite(ideal)) {
+                return rt::Result<Profile1D>::failure(rt::ErrorCode::infeasible);
+            }
+            if(ideal >= static_cast<double>(remaining - 1)) {
+                n_cruise_start = remaining - 1;
+            } else if(ideal <= 0.0) {
+                n_cruise_start = 0;
+            } else {
+                n_cruise_start = static_cast<std::int64_t>(std::floor(ideal));
+            }
         }
 
         // Try reducing cruise to give the quintic more room for the residue.

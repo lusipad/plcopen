@@ -43,9 +43,62 @@ public:
         return active_ && vector_mode_;
     }
 
+    void sample_lateral_velocities(std::int64_t tick,
+                                   std::array<double, MaxAxes> &velocities,
+                                   std::size_t axis_count) const
+    {
+        velocities.fill(0.0);
+        if(!active_) {
+            return;
+        }
+        if(vector_mode_) {
+            for(std::size_t i = 0; i < axis_count; ++i) {
+                velocities[i] = otg::sample(lateral_profiles_[i],
+                                            rt::CycleTick::from_cycles(tick))
+                                    .velocity;
+            }
+            return;
+        }
+        const double v_lat =
+            otg::sample(lateral_profile_, rt::CycleTick::from_cycles(tick)).velocity;
+        for(std::size_t i = 0; i < axis_count; ++i) {
+            velocities[i] = lateral_dir_[i] * v_lat;
+        }
+    }
+
+    bool has_captured_velocity() const
+    {
+        return has_velocity_;
+    }
+
     bool captured_vector_state() const
     {
         return captured_vector_state_;
+    }
+
+    bool captured_from_output_history() const
+    {
+        return captured_output_history_only_;
+    }
+
+    const std::array<double, MaxAxes> &captured_output_velocity() const
+    {
+        return output_velocity_;
+    }
+
+    const std::array<double, MaxAxes> &captured_output_acceleration() const
+    {
+        return output_acceleration_;
+    }
+
+    const std::array<double, MaxAxes> &captured_analytic_velocity() const
+    {
+        return velocity_;
+    }
+
+    const std::array<double, MaxAxes> &captured_analytic_acceleration() const
+    {
+        return acceleration_;
     }
 
     void deactivate()
@@ -58,6 +111,7 @@ public:
     {
         has_velocity_ = false;
         captured_vector_state_ = false;
+        captured_output_history_only_ = false;
     }
 
     // Single-shot handoff of the captured takeover state: reports whether a
@@ -116,6 +170,7 @@ public:
             output_acceleration_[i] = acceleration[i];
         }
         captured_vector_state_ = true;
+        captured_output_history_only_ = true;
         has_velocity_ = true;
     }
 
@@ -144,6 +199,7 @@ public:
             q_s[i] = (finish[i] - start[i]) / path_length;
         }
         captured_vector_state_ = active_ && vector_mode_;
+        captured_output_history_only_ = false;
         capture_state(along, q_s, q_ss, tick, axis_count);
     }
 
@@ -170,6 +226,7 @@ public:
         circular_derivatives(arc, along.position, path_length, start, finish,
                              axis_count, q_s, q_ss, nullptr);
         captured_vector_state_ = true;
+        captured_output_history_only_ = false;
         capture_state(along, q_s, q_ss, tick, axis_count);
     }
 
@@ -409,7 +466,8 @@ public:
         const std::array<double, MaxAxes> &start,
         const std::array<double, MaxAxes> &finish,
         otg::Profile1D &active_profile,
-        std::int64_t &active_duration)
+        std::int64_t &active_duration,
+        bool euclidean_metric = false)
     {
         constexpr double kBeta = 0.5;
         constexpr double kStateThreshold = 1e-12;
@@ -443,6 +501,15 @@ public:
         s_dot_0 /= q_s_norm_sq;
         a_s0 /= q_s_norm_sq;
 
+        double entry_analytic_l2_sq = 0.0;
+        double entry_actual_l2_sq = 0.0;
+        for(std::size_t i = 0; i < axis_count; ++i) {
+            entry_analytic_l2_sq += velocity_[i] * velocity_[i];
+            entry_actual_l2_sq += output_velocity_[i] * output_velocity_[i];
+        }
+        const double entry_analytic_l2 = std::sqrt(entry_analytic_l2_sq);
+        const double entry_actual_l2 = std::sqrt(entry_actual_l2_sq);
+
         bool has_residual = false;
         for(std::size_t i = 0; i < axis_count; ++i) {
             const double residual_velocity =
@@ -467,7 +534,8 @@ public:
             if(!validate_linear_profiles(
                    limits, path_length, q_s, axis_count, along.value(),
                    lateral_profiles_, output_velocity_, output_acceleration_,
-                   along_duration)) {
+                   along_duration, euclidean_metric, entry_analytic_l2,
+                   entry_actual_l2)) {
                 vector_mode_ = false;
                 return rt::ErrorCode::infeasible;
             }
@@ -503,8 +571,13 @@ public:
         active_profile = along.value();
         active_duration = active_profile.duration_cycles();
 
+        const double lateral_v_limit =
+            euclidean_metric && axis_count > 1
+                ? ((1.0 - kBeta) * limits.max_velocity) /
+                      std::sqrt(static_cast<double>(axis_count))
+                : (1.0 - kBeta) * limits.max_velocity;
         const otg::Limits1D lateral_limits{
-            (1.0 - kBeta) * limits.max_velocity,
+            lateral_v_limit,
             (1.0 - kBeta) * limits.max_acceleration,
             (1.0 - kBeta) * limits.max_deceleration,
             (1.0 - kBeta) * limits.max_jerk,
@@ -532,7 +605,8 @@ public:
         if(!validate_linear_profiles(limits, path_length, q_s, axis_count,
                                      active_profile, lateral_profiles_,
                                      output_velocity_, output_acceleration_,
-                                     active_duration)) {
+                                     active_duration, euclidean_metric,
+                                     entry_analytic_l2, entry_actual_l2)) {
             otg::Limits1D bounded_limits = along_limits;
             bounded_limits.max_velocity = std::max(
                 bounded_limits.max_velocity, std::fabs(s_dot_0));
@@ -547,7 +621,8 @@ public:
                 validate_linear_profiles(
                     limits, path_length, q_s, axis_count, bounded_profile,
                     lateral_profiles_, output_velocity_, output_acceleration_,
-                    bounded_duration);
+                    bounded_duration, euclidean_metric, entry_analytic_l2,
+                    entry_actual_l2);
             if(!bounded_valid) {
                 bounded = make_bounded_stop_then_go(
                     {0.0, s_dot_0, a_s0}, {path_length, 0.0, 0.0},
@@ -559,7 +634,8 @@ public:
                     validate_linear_profiles(
                         limits, path_length, q_s, axis_count,
                         bounded_profile, lateral_profiles_, output_velocity_,
-                        output_acceleration_, bounded_duration);
+                        output_acceleration_, bounded_duration,
+                        euclidean_metric, entry_analytic_l2, entry_actual_l2);
             }
             if(!bounded_valid) {
                 vector_mode_ = false;
@@ -776,7 +852,8 @@ public:
         const std::array<double, MaxAxes> &initial_output_velocity,
         const std::array<double, MaxAxes> &initial_output_acceleration,
         otg::Profile1D &halt_profile,
-        std::int64_t &halt_duration)
+        std::int64_t &halt_duration,
+        bool euclidean_metric = false)
     {
         constexpr double kBeta = 0.5;
         constexpr double kStateThreshold = 1e-12;
@@ -838,8 +915,13 @@ public:
         const double lateral_acceleration_limit =
             (1.0 - kBeta) *
             std::min(limits.max_acceleration, limits.max_deceleration);
+        const double lateral_v_limit =
+            euclidean_metric && axis_count > 1
+                ? ((1.0 - kBeta) * limits.max_velocity) /
+                      std::sqrt(static_cast<double>(axis_count))
+                : (1.0 - kBeta) * limits.max_velocity;
         const otg::Limits1D lateral_limits{
-            (1.0 - kBeta) * limits.max_velocity,
+            lateral_v_limit,
             lateral_acceleration_limit,
             lateral_acceleration_limit,
             (1.0 - kBeta) * limits.max_jerk,
@@ -890,10 +972,22 @@ public:
                 std::max(-initial_output_acceleration[i],
                          -analytic_acceleration));
         }
+        double entry_analytic_l2_sq = 0.0;
+        double entry_actual_l2_sq = 0.0;
+        for(std::size_t i = 0; i < axis_count; ++i) {
+            const double analytic_v =
+                q_s[i] * along_state.velocity + live_lateral[i].velocity;
+            entry_analytic_l2_sq += analytic_v * analytic_v;
+            entry_actual_l2_sq +=
+                initial_output_velocity[i] * initial_output_velocity[i];
+        }
+        const double entry_analytic_l2 = std::sqrt(entry_analytic_l2_sq);
+        const double entry_actual_l2 = std::sqrt(entry_actual_l2_sq);
         if(!validate_linear_profiles(
                validation_limits, path_length, q_s, axis_count,
                stopped_along, stopped_lateral, initial_output_velocity,
-               initial_output_acceleration, total_duration)) {
+               initial_output_acceleration, total_duration, euclidean_metric,
+               entry_analytic_l2, entry_actual_l2)) {
             return rt::ErrorCode::infeasible;
         }
 
@@ -1181,11 +1275,24 @@ private:
         const std::array<otg::Profile1D, MaxAxes> &lateral_profiles,
         const std::array<double, MaxAxes> &initial_velocity,
         const std::array<double, MaxAxes> &initial_acceleration,
-        std::int64_t total_duration)
+        std::int64_t total_duration,
+        bool euclidean_metric = false,
+        double entry_analytic_l2 = 0.0,
+        double entry_actual_l2 = 0.0)
     {
         constexpr double kTolerance = 1e-9;
         const double path_tolerance =
             1e-12 * std::max(1.0, path_length);
+        const double analytic_l2_cap =
+            entry_analytic_l2 > limits.max_velocity ? entry_analytic_l2
+                                                    : limits.max_velocity;
+        const double actual_l2_cap =
+            entry_actual_l2 > limits.max_velocity ? entry_actual_l2
+                                                  : limits.max_velocity;
+        bool analytic_in_l2_budget =
+            entry_analytic_l2 <= limits.max_velocity + kTolerance;
+        bool actual_in_l2_budget =
+            entry_actual_l2 <= limits.max_velocity + kTolerance;
         std::array<double, MaxAxes> previous_lateral_acceleration{};
         std::array<double, MaxAxes> previous_position{};
         std::array<double, MaxAxes> previous_velocity = initial_velocity;
@@ -1209,6 +1316,8 @@ private:
                 tick == 0
                     ? 0.0
                     : along.acceleration - previous_along.acceleration;
+            double analytic_v_sq = 0.0;
+            double actual_v_sq = 0.0;
             for(std::size_t i = 0; i < axis_count; ++i) {
                 const otg::State1D lateral = otg::sample(
                     lateral_profiles[i], rt::CycleTick::from_cycles(tick));
@@ -1223,6 +1332,7 @@ private:
                     q_s[i] * along.acceleration + lateral.acceleration;
                 const double jerk =
                     q_s[i] * scalar_jerk + lateral_jerk;
+                analytic_v_sq += velocity * velocity;
                 if(along.position <= path_length + path_tolerance) {
                     if(std::fabs(velocity) >
                            limits.max_velocity + kTolerance ||
@@ -1246,6 +1356,7 @@ private:
                         actual_velocity - previous_velocity[i];
                     const double actual_jerk =
                         actual_acceleration - previous_acceleration[i];
+                    actual_v_sq += actual_velocity * actual_velocity;
                     if(std::fabs(actual_velocity) >
                            limits.max_velocity + kTolerance ||
                        actual_acceleration >
@@ -1261,6 +1372,32 @@ private:
                 }
                 previous_position[i] = position;
                 previous_lateral_acceleration[i] = lateral.acceleration;
+            }
+            if(euclidean_metric) {
+                if(along.position <= path_length + path_tolerance) {
+                    const double analytic_l2 = std::sqrt(analytic_v_sq);
+                    const double cap_now = analytic_in_l2_budget
+                                               ? limits.max_velocity
+                                               : analytic_l2_cap;
+                    if(analytic_l2 > cap_now + kTolerance) {
+                        return false;
+                    }
+                    if(analytic_l2 <= limits.max_velocity + kTolerance) {
+                        analytic_in_l2_budget = true;
+                    }
+                }
+                if(tick > 0) {
+                    const double actual_l2 = std::sqrt(actual_v_sq);
+                    const double cap_now = actual_in_l2_budget
+                                               ? limits.max_velocity
+                                               : actual_l2_cap;
+                    if(actual_l2 > cap_now + kTolerance) {
+                        return false;
+                    }
+                    if(actual_l2 <= limits.max_velocity + kTolerance) {
+                        actual_in_l2_budget = true;
+                    }
+                }
             }
             previous_along = along;
         }
@@ -1465,6 +1602,7 @@ private:
     bool has_velocity_ = false;
     bool vector_mode_ = false;
     bool captured_vector_state_ = false;
+    bool captured_output_history_only_ = false;
 };
 
 } // namespace plcopen::core::axis
