@@ -9,11 +9,16 @@ sprint 记录）在 [doc/archive/roadmap-history.md](doc/archive/roadmap-history
 
 优先级只在本节声明一次，下列各节只承载明细，不再各自宣称"当前/最高"：
 
-1. **P0 v0.22.0 正式发布（候选验证中）**：汇总 `v0.21.0` 之后合入的 SO-ARM101 工具与断流
+1. **P0 v0.22.0 正式发布（已完成，2026-12-02）**：汇总 `v0.21.0` 之后合入的 SO-ARM101 工具与断流
    停车加固（`KB-035`）、V1 VMS Plant 锁步桥接（`KB-104`）及 Math-Max Step 1～5 封顶
-   队列（`KB-105`～`KB-109`）；五处源码版本面已对齐 `0.22.0`，待主线 CI 全绿后推送
-   annotated tag `v0.22.0` 触发 PyPI 发布并创建 GitHub Release（详见
-   [v0.22.0 发布执行记录](doc/planning/v0.22.0-release-draft.md)）。
+   队列（`KB-105`～`KB-109`）；`main` 5/5 主线 CI 全绿（Windows `46740826237`、Linux
+   `46740826609`、Language Tools `46740826345`、Twin `46740826428`、Documentation
+   `46740826168`），annotated tag `v0.22.0` 已推送（object
+   `621b33c75df35fb5385161c75f4b1bb951e02cee` → target
+   `4bcd0900ff1e8b02e5e82696d0afcececfe55b43`），tag 发布工作流 `46748596726` 5/5 全绿，
+   [GitHub Release](https://github.com/lusipad/plcopen/releases/tag/v0.22.0) 为 Latest，
+   [PyPI `pyplcopen==0.22.0`](https://pypi.org/project/pyplcopen/0.22.0/) 已公开 20 个 wheels 与
+   1 个 sdist（详见 [v0.22.0 发布执行记录](doc/planning/v0.22.0-release-draft.md)）。
 2. **P0 v0.21.0 正式发布（已完成）**：v0.20.0 之后已经合入的
    H1/H2/H3、T2a/T2b、D1/D3、Z1～Z5、X5 与组接管已收口为 pre-1.0 minor
    release。候选提交 `b4f2b87ea7a2cf5bdd0a9ee262dc5ddbcf1ca807` 的

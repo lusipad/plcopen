@@ -19,15 +19,13 @@ plcopen 将当前事实、近期承诺和长期方向分开维护，避免把愿
 ## 当前公开基线
 
 最新发布的用户基线记录在
-[v0.21.0 发布记录](../releases/v0.21.0.md)，其中包括 C++ 源码 /
-header-only 包、`pyplcopen`、IEC 61131-3 ST 运行时、验证证据和已声明限制。
+[v0.22.0 发布记录](../releases/v0.22.0.md)，其中包括 C++ 源码 /
+header-only 包、`pyplcopen`、IEC 61131-3 ST 运行时、Math-Max Step 1～5
+（`KB-105`～`KB-109`）、验证证据和已声明限制。
 
-这个公开的 `v0.21.0` 状态并不意味着所有下游注册表都已同步。即使
-`v0.21.0` 的 GitHub tag/Release 与 PyPI 包已经公开，ConanCenter 与 vcpkg
+这个公开的 `v0.22.0` 状态并不意味着所有下游注册表都已同步。即使
+`v0.22.0` 的 GitHub tag/Release 与 PyPI 包已经公开，ConanCenter 与 vcpkg
 central registry 资产仍固定在已发布的 `v0.20.0` 线上。
-
-当前源码树正在验证独立的 [v0.22.0 发布候选](../releases/v0.22.0.md)。在完成
-tag、PyPI 包与 GitHub Release 发布前，候选记录与分支门禁通过均不代表该版本已公开发布。
 
 比该版本更新的事实以权威
 [项目现状](https://github.com/lusipad/plcopen/blob/main/STATUS.md) 为准。

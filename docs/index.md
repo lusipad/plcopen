@@ -5,14 +5,14 @@
 **Modern C++ PLCopen motion-control kernel + IEC 61131-3 ST runtime. Embed it
 in your controller, or put it under your learning stack.**
 
-!!! success "v0.21.0 released"
-    `v0.21.0` is now published. Get the C++ source/header-only package from the
-    [GitHub Release](https://github.com/lusipad/plcopen/releases/tag/v0.21.0),
-    or install the Python package with `pip install pyplcopen==0.21.0`. See the
-    [v0.21.0 release record](releases/v0.21.0.md).
+!!! success "v0.22.0 released"
+    `v0.22.0` is now published. Get the C++ source/header-only package from the
+    [GitHub Release](https://github.com/lusipad/plcopen/releases/tag/v0.22.0),
+    or install the Python package with `pip install pyplcopen==0.22.0`. See the
+    [v0.22.0 release record](releases/v0.22.0.md).
 
 !!! info "Registry boundary"
-    The `v0.21.0` public release covers the GitHub tag/Release and the PyPI
+    The `v0.22.0` public release covers the GitHub tag/Release and the PyPI
     package. ConanCenter and vcpkg central registry assets still remain fixed at
     the published `v0.20.0` line. Repository entries and passing CI runs are
     supporting evidence, not substitutes for each public publication state.
@@ -21,7 +21,7 @@ in your controller, or put it under your learning stack.**
 
 | Control Style | What You Get | Entry Point |
 |---|---|---|
-| Python digital twin | `pip install pyplcopen==0.21.0` | [Python guide](getting-started/python.md) · [5-minute notebook](notebooks/five-minute-digital-twin.ipynb) |
+| Python digital twin | `pip install pyplcopen==0.22.0` | [Python guide](getting-started/python.md) · [5-minute notebook](notebooks/five-minute-digital-twin.ipynb) |
 | C++ embedded library | `find_package(plcopen)` or `FetchContent` | [C++ guide](getting-started/cpp.md) |
 | IEC 61131-3 ST | `compile()` → bytecode VM → cyclic `scan()` | [ST guide](getting-started/st.md) |
 | Algorithm white-box | Compliance matrices, oracles, known boundaries | [Algorithm guide](getting-started/algorithms.md) |
@@ -158,8 +158,8 @@ unchanged; the process harness is not a security, license, or real-time claim.
 - [Governance](project/governance.md) — decision authority and succession status
 - [Security](project/security.md) — vulnerability reporting and trust boundaries
 - [Changelog](project/changelog.md) — repository and release history
-- [v0.22.0 release candidate](releases/v0.22.0.md) — Math-Max Step 1-5 (`KB-105`..`KB-109`), V1 VMS Plant bridge, and SO-ARM101 tools (candidate verification in progress)
-- [v0.22.0 release checklist](https://github.com/lusipad/plcopen/blob/main/doc/planning/v0.22.0-release-draft.md) — release gates, verification evidence, and publication sequence
+- [v0.22.0 release record](releases/v0.22.0.md) — Math-Max Step 1-5 (`KB-105`..`KB-109`), V1 VMS Plant bridge, SO-ARM101 tools, published artifacts, and verification
+- [v0.22.0 release checklist](https://github.com/lusipad/plcopen/blob/main/doc/planning/v0.22.0-release-draft.md) — release evidence, remaining registry boundary, and publication record
 - [v0.21.0 release record](releases/v0.21.0.md) — install surface, highlights, published artifacts, verification, and limits
 - [v0.21.0 release checklist](https://github.com/lusipad/plcopen/blob/main/doc/planning/v0.21.0-release-draft.md) — release evidence, remaining registry boundary, and publication sequence
 - [v0.20.0 release record](releases/v0.20.0.md) — install, highlights, artifacts, verification, and known limits

@@ -9,15 +9,15 @@
 
 新核 `core/` 主体能力已落地（R0-R4 重写 + Phase B 纯软件 + 位姿闭环 +
 软件收尾批，KB-034~081）。`v1.0.0-alpha`（2026-07-06）保留为历史实验性
-预览，当前版本线已校准回 pre-1.0，**v0.21.0 已于 2026-07-30 正式发布**：
-[GitHub Release](https://github.com/lusipad/plcopen/releases/tag/v0.21.0) 为
-Latest，annotated tag `v0.21.0` 已推送（object
-`9985312fd8c862ae435bec28adcd5f2943966288` → target
-`08d62b1b16e841a88509284b4c8c75d778592efc`），
-[PyPI](https://pypi.org/project/pyplcopen/0.21.0/) 已公开且未撤回，提供
-20 个 wheels 与 1 个 sdist。`ports/plcopen` 与
+预览，当前版本线已校准回 pre-1.0，**v0.22.0 已于 2026-12-02 正式发布**：
+[GitHub Release](https://github.com/lusipad/plcopen/releases/tag/v0.22.0) 为
+Latest，annotated tag `v0.22.0` 已推送（object
+`621b33c75df35fb5385161c75f4b1bb951e02cee` → target
+`4bcd0900ff1e8b02e5e82696d0afcececfe55b43`），
+[PyPI](https://pypi.org/project/pyplcopen/0.22.0/) 已公开且未撤回，提供
+20 个 wheels 与 1 个 sdist（前序 `v0.21.0` 于 2026-07-30 发布）。`ports/plcopen` 与
 `packaging/conan-center/` 仍是外部中央 registry 提交资产，当前继续固定
-`v0.20.0`，不冒充已随本仓同步到 `v0.21.0`。Part 4 管理/路径表/变换 + Part 5
+`v0.20.0`，不冒充已随本仓同步到 `v0.22.0`。Part 4 管理/路径表/变换 + Part 5
 回零 FB 已交付。2026-07-19 候选门禁 Windows/Linux/Wheels/Nightly/
 Coverage/Mutation/Docs 全通过。**中英双语文档站已上线**，本批
 [Documentation build/deploy](https://github.com/lusipad/plcopen/actions/runs/30035093781)
