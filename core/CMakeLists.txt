@@ -518,8 +518,13 @@ if(BUILD_TESTING AND PLCOPEN_BUILD_CORE_TESTS)
     add_executable(plcopen_core_y7b2b_stage5a_tests test/y7b2b_differential_stage5a_tests.cpp)
     target_link_libraries(plcopen_core_y7b2b_stage5a_tests PRIVATE plcopen::core)
     plcopen_core_rt_compile_options(plcopen_core_y7b2b_stage5a_tests)
-    add_test(NAME plcopen_core_y7b2b_stage5a_tests
-             COMMAND plcopen_core_y7b2b_stage5a_tests)
+    if(CMAKE_CROSSCOMPILING)
+        add_test(NAME plcopen_core_y7b2b_stage5a_tests
+                 COMMAND plcopen_core_y7b2b_stage5a_tests --skip-wcet)
+    else()
+        add_test(NAME plcopen_core_y7b2b_stage5a_tests
+                 COMMAND plcopen_core_y7b2b_stage5a_tests)
+    endif()
 
     add_executable(plcopen_core_y7b2b_cartesian_takeover_tests test/y7b2b_cartesian_takeover_tests.cpp)
     target_link_libraries(plcopen_core_y7b2b_cartesian_takeover_tests PRIVATE plcopen::core)

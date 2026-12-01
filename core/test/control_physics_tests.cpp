@@ -522,11 +522,13 @@ int check_4a_master_filter_jury_and_atomicity()
         return true;
     };
     {
-        auto b = good; b.mode = static_cast<exec::MasterFilterMode>(99);
+        auto b = good;
+        b.mode = static_cast<exec::MasterFilterMode>(99); // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
         if(!check_bad_cfg(b, "4A bad mode enum")) return 1;
     }
     {
-        auto b = good; b.extrapolation_order = static_cast<exec::ExtrapolationOrder>(99);
+        auto b = good;
+        b.extrapolation_order = static_cast<exec::ExtrapolationOrder>(99); // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
         if(!check_bad_cfg(b, "4A bad extrap enum")) return 1;
     }
     {
@@ -1031,7 +1033,7 @@ int check_4b_input_shaper_vibration_and_envelope()
         }
         {
             stream::InputShaperConfig b = good;
-            b.mode[0].type = static_cast<stream::InputShaperType>(99);
+            b.mode[0].type = static_cast<stream::InputShaperType>(99); // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
             if(!check_bad(b, rt::ErrorCode::invalid_argument, "4B invalid type enum")) return 1;
         }
         {
@@ -1736,7 +1738,7 @@ int check_4c_pitch_error_table()
            tbl.build(pts, 1) != rt::ErrorCode::invalid_argument ||
            tbl.build(pts, 129) != rt::ErrorCode::invalid_argument ||
            tbl.build(dup, 2) != rt::ErrorCode::invalid_argument ||
-           tbl.build(pts, 4, static_cast<exec::PitchInterpolationMode>(9)) != rt::ErrorCode::invalid_argument ||
+           tbl.build(pts, 4, static_cast<exec::PitchInterpolationMode>(9)) != rt::ErrorCode::invalid_argument || // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
            tbl.size() != 64) {
             return fail("4C malformed table rejections preserve old table");
         }
@@ -1951,7 +1953,7 @@ int check_4c_backlash_compensator()
            bl.configure({0.01, -0.001, 10, exec::BacklashBias::symmetric}) != rt::ErrorCode::invalid_argument ||
            bl.configure({0.01, 0.0, 0, exec::BacklashBias::symmetric}) != rt::ErrorCode::invalid_argument ||
            bl.configure({0.01, 0.0, 100001, exec::BacklashBias::symmetric}) != rt::ErrorCode::invalid_argument ||
-           bl.configure({0.01, 0.0, 10, static_cast<exec::BacklashBias>(9)}) != rt::ErrorCode::invalid_argument ||
+           bl.configure({0.01, 0.0, 10, static_cast<exec::BacklashBias>(9)}) != rt::ErrorCode::invalid_argument || // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
            bl.prime(nan_v, 1) != rt::ErrorCode::invalid_argument ||
            bl.prime(2.0, 2) != rt::ErrorCode::invalid_argument ||
            !near(bl.offset_state().position, 0.005, 1e-14)) {

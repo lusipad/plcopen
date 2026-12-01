@@ -247,7 +247,6 @@ inline rt::Result<std::uint32_t> AxisGroup::submit_cartesian_window(GroupCommand
         double stage_acc = 0.0;
         double stage_dec = 0.0;
         double stage_jerk = 0.0;
-        std::size_t stage_tail_index = 0;
         double entry_rot[3][3] = {{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}};
 
         if(!extend) {
@@ -277,7 +276,6 @@ inline rt::Result<std::uint32_t> AxisGroup::submit_cartesian_window(GroupCommand
             }
             staging.push_back(first);
             stage_start_index = 0;
-            stage_tail_index = 0;
             stage_entry_v = live_entry_v;
             stage_entry_a = live_entry_a;
             stage_acc = active_command_.acceleration;
@@ -286,7 +284,7 @@ inline rt::Result<std::uint32_t> AxisGroup::submit_cartesian_window(GroupCommand
         } else {
             staging.copy_from(cartesian_.window_);
             stage_start_index = cartesian_.piece_index_;
-            stage_tail_index = tail_index;
+            const std::size_t stage_tail_index = tail_index;
             CartPiece &current = staging[stage_start_index];
             const otg::State1D live = otg::sample(
                 current.profile, rt::CycleTick::from_cycles(cartesian_.piece_tick_));
@@ -522,7 +520,7 @@ inline rt::Result<std::uint32_t> AxisGroup::submit_cartesian_window(GroupCommand
                                         stage_entry_a, stage_acc, stage_dec,
                                         stage_jerk)) {
             // Atomic degradation: live window/active motion untouched; queue as BUFFERED.
-            degrade = true;
+            staging.clear();
         } else {
             // Atomic commit: swap staged window into live window.
             cartesian_.window_.swap(staging);

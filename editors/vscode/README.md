@@ -19,7 +19,7 @@ PLC 连接。
 `npm run verify:vsix`。`npm test` 和打包都会显式执行 `prepare:client`；
 不启用第三方安装脚本。仅安装依赖而未执行准备步骤的源码目录不能直接运行扩展。
 
-当前 `vscode-languageclient@10.1.0` 的 `minimatch` 被定向锁定到 `11.0.1`，
+当前 `vscode-languageclient@10.1.0` 的 `minimatch` 被定向锁定到 `11.0.10`，
 避免影响开发工具自己的依赖。Minimatch 11 删除 `makeRe()`，因此不能只做
 版本覆盖：`client-compatibility.json` 记录两个客户端文件的原始/适配后
 SHA-256，准备脚本仅将原有正则编译检查替换为空模式集合检查，实际匹配仍由

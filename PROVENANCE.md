@@ -107,11 +107,13 @@ Before the `v0.11.0` source-only release:
   `[plcopen local adaptation]`; unknown versions or contents fail closed before
   writes. No upstream code is copied wholesale into project sources; no
   third-party install scripts are enabled.
-- Dependency: scoped `minimatch@11.0.1`, `brace-expansion@5.0.12`, and new
-  `@isaacs/nonrecursive-glob-match@1.0.3` (BlueOak-1.0.0). The last package is a
+- Dependency: scoped `minimatch@11.0.10` (updated 2026-12-02 from `11.0.1` with
+  maintainer approval to resolve `GHSA-cf2h-pxjq-68xw` and `GHSA-c859-jr93-m5j4`;
+  zero new packages or license changes), `brace-expansion@5.0.12`, and
+  `@isaacs/nonrecursive-glob-match@1.1.0` (BlueOak-1.0.0). The last package is a
   specifically approved exception in the production license inventory generator.
   Official artifact:
-  https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.0.3.tgz
+  https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.0.tgz
   (integrity remains in `package-lock.json` and `production-dependencies.json`).
   License: https://blueoakcouncil.org/license/1.0.0 ; full shipped text retained in
   `editors/vscode/THIRD_PARTY_NOTICES.md`.

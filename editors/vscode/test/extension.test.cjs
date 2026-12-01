@@ -89,7 +89,7 @@ test("manifest fixes scope, dependencies, and trust boundary", () => {
     "vscode-languageclient": "10.1.0",
   });
   assert.deepEqual(manifest.overrides, {
-    "vscode-languageclient": { minimatch: "11.0.1" },
+    "vscode-languageclient": { minimatch: "11.0.10" },
   });
   assert.deepEqual(manifest.devDependencies, {
     "@vscode/vsce": "3.9.2",

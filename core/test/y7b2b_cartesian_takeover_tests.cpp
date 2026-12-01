@@ -725,7 +725,7 @@ int test_gantry_and_scara_takeovers()
             raw_kin.forward(odo.q_cur, 2, x_now);
             axis::GroupCommand tgt{};
             bool expect_conn = false;
-            const char *name = "";
+            const char *name;
             if(tc == 0) {
                 // Aligned continuation (+X)
                 tgt = make_cart_line(2, x_now.x + 0.6, x_now.y, 0.0, 0.018, 0.0035, 0.0045, 0.0022);
@@ -874,7 +874,7 @@ int test_gantry_and_scara_takeovers()
             geom::Vec3 xm{};
             raw_kin.forward(odo.q_cur, 3, xm);
             axis::GroupCommand tgt{};
-            const char *name = "";
+            const char *name;
             if(mode == 0) {
                 // Oblique Cartesian target
                 tgt = make_cart_line(3, xm.x - 0.18, xm.y - 0.12, xm.z + 0.06,

@@ -2396,7 +2396,6 @@ public:
         // invoking any 1D OTG solver or ramp builder.
         const double dist_est = std::fabs(clamped_target - from.position);
         const double a_min_lim = std::min(limits.max_acceleration, limits.max_deceleration);
-        const double a_max_lim = std::max(limits.max_acceleration, limits.max_deceleration);
         const double min_v_cyc = dist_est / limits.max_velocity;
         const double min_z_cyc = std::fabs(from.acceleration) / limits.max_jerk;
         const double min_b_cyc = std::fabs(from.velocity) / a_min_lim;

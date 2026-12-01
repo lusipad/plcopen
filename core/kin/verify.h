@@ -189,7 +189,13 @@ inline rt::ErrorCode verify_translation_path_differential(
     double qss_repeat[3] = {};
 
     auto same_double_bits = [](double a, double b) {
-        return std::memcmp(&a, &b, sizeof(double)) == 0;
+        static_assert(sizeof(std::uint64_t) == sizeof(double),
+                      "IEEE-754 binary64 size expected");
+        std::uint64_t bits_a = 0;
+        std::uint64_t bits_b = 0;
+        std::memcpy(&bits_a, &a, sizeof(double));
+        std::memcpy(&bits_b, &b, sizeof(double));
+        return bits_a == bits_b;
     };
 
     auto vec3_comp = [](const geom::Vec3 &v, std::size_t idx) -> double {

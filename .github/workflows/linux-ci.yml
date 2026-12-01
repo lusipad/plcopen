@@ -58,7 +58,7 @@ jobs:
           -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --parallel "$(nproc)"
 
       - name: Test
         run: ctest --test-dir build --output-on-failure -LE fuzz
@@ -307,7 +307,7 @@ jobs:
           -DPLCOPEN_BUILD_DEMOS=OFF
 
       - name: Build
-        run: cmake --build build-arm64 --parallel
+        run: cmake --build build-arm64 --parallel "$(nproc)"
 
       - name: Test (via QEMU user-mode)
         run: >

@@ -3,9 +3,9 @@
 This draft is generated from the locked production dependency tree.
 Development-only packages are not shipped and are intentionally omitted.
 
-## @isaacs/nonrecursive-glob-match 1.0.3 — BlueOak-1.0.0
+## @isaacs/nonrecursive-glob-match 1.1.0 — BlueOak-1.0.0
 
-Integrity: `sha512-SI7kyKHq4XXDRozw+r9GlRZkia1ZkFrpLW98r2IC2Bpr8YkFGE3fvjzmxCG0x78A++69HmDNrDvSMYBZmHGpKA==`
+Integrity: `sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==`
 
     # Blue Oak Model License
 
@@ -119,9 +119,9 @@ Integrity: `sha512-YovQ3rzhaLMIrDjNDMkNS01tea93qhEhG5xy8f6+R0l+dw3Ki+5sCoIoI942i
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-## minimatch 11.0.1 — BlueOak-1.0.0
+## minimatch 11.0.10 — BlueOak-1.0.0
 
-Integrity: `sha512-t+Vn6DX4wPCxS23y03C0uhF7S1jpi1GfqPrnlEipCJaA2ykiNbMkVlDutZtmvLfRcUN6R8AYVlzTsQrT4RZoLQ==`
+Integrity: `sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==`
 
     # Blue Oak Model License
 

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "package": "vscode-languageclient",
   "version": "10.1.0",
-  "minimatchVersion": "11.0.1",
+  "minimatchVersion": "11.0.10",
   "source": "https://registry.npmjs.org/vscode-languageclient/-/vscode-languageclient-10.1.0.tgz",
   "reason": "Minimatch 11 removed makeRe. Preserve rejection of empty/comment pattern sets; use its nonrecursive matcher directly. Remove this adaptation when upstream supports patched minimatch.",
   "patches": [

@@ -1178,13 +1178,13 @@ bool run_wcet_benchmark(const HoldoutRig &rig, bool enforce_release_gate)
 {
     std::vector<double> gantry_us;
     std::vector<double> scara_us;
-    constexpr int kWarmup = 3;
-    constexpr int kReps = 20; // 32 * 20 = 640 measured submissions per topology
-    gantry_us.reserve(32 * kReps);
-    scara_us.reserve(32 * kReps);
+    constexpr std::size_t kWarmup = 3;
+    constexpr std::size_t kReps = 20; // 32 * 20 = 640 measured submissions per topology
+    gantry_us.reserve(std::size_t{32} * kReps);
+    scara_us.reserve(std::size_t{32} * kReps);
 
     volatile double sink = 0.0;
-    for(int r = 0; r < kWarmup + kReps; ++r) {
+    for(std::size_t r = 0; r < kWarmup + kReps; ++r) {
         for(const auto &sc : rig.scenarios) {
             axis::CartesianTakeoverInput in_copy = sc.input;
             axis::CartesianTakeoverPlan plan{};
@@ -2083,17 +2083,18 @@ bool run_adversarial_regressions()
 
 int main(int argc, char **argv)
 {
-    bool force_wcet_gate = false;
+#ifdef NDEBUG
+    bool enforce_wcet = true;
+#else
+    bool enforce_wcet = false;
+#endif
     for(int i = 1; i < argc; ++i) {
         if(std::strcmp(argv[i], "--enforce-wcet") == 0) {
-            force_wcet_gate = true;
+            enforce_wcet = true;
+        } else if(std::strcmp(argv[i], "--skip-wcet") == 0) {
+            enforce_wcet = false;
         }
     }
-#ifdef NDEBUG
-    const bool enforce_wcet = true;
-#else
-    const bool enforce_wcet = force_wcet_gate;
-#endif
 
     if(!run_companion_oracle_tests()) return 1;
     HoldoutRig rig;

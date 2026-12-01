@@ -89,7 +89,7 @@ class GroupCartesianState
                 (void)data_->push_back(other[i]);
             }
         }
-        void swap(Storage &other) { data_.swap(other.data_); }
+        void swap(Storage &other) noexcept { data_.swap(other.data_); }
 
       private:
         std::unique_ptr<rt::StaticVector<Piece, WindowCapacity>> data_;
