@@ -1,0 +1,497 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.15.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>plcopen: core/axis/state.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">plcopen<span id="projectnumber">&#160;0.22.0</span>
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.15.0 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<script type="text/javascript">
+$(function() {
+  initMenu('',true,false,'search.php','搜索',true);
+  $(function() { init_search(); });
+});
+</script>
+<div id="main-nav"></div>
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" style="-moz-user-select:none;" 
+       class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+$(function(){initNavTree('state_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">state.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+<div class="textblock"><code>#include &lt;array&gt;</code><br />
+<code>#include &lt;cmath&gt;</code><br />
+<code>#include &lt;cstddef&gt;</code><br />
+<code>#include &lt;cstdint&gt;</code><br />
+<code>#include &quot;<a class="el" href="exec_2sync_8h_source.html">exec/sync.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="profile1d_8h_source.html">otg/profile1d.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="time__optimal_8h_source.html">otg/time_optimal.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="error_8h_source.html">rt/error.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="static__vector_8h_source.html">rt/static_vector.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="units_8h_source.html">rt/units.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="filter_8h_source.html">stream/filter.h</a>&quot;</code><br />
+</div><div class="textblock"><div class="dynheader">
+state.h 的引用(Include)关系图:</div>
+<div class="dyncontent">
+<div class="center"><img src="state_8h__incl.png" border="0" usemap="#acore_2axis_2state_8h" loading="lazy" alt=""/></div>
+<map name="acore_2axis_2state_8h" id="acore_2axis_2state_8h">
+<area shape="rect" title=" " alt="" coords="506,5,635,33"/>
+<area shape="rect" title=" " alt="" coords="10,401,65,428"/>
+<area shape="poly" title=" " alt="" coords="504,27,301,48,199,64,126,84,81,100,43,116,28,126,18,139,10,156,8,178,8,264,16,330,30,386,25,386,10,331,3,265,3,178,5,154,13,136,25,122,40,111,79,95,125,78,197,59,300,43,508,23"/>
+<area shape="rect" title=" " alt="" coords="717,325,779,353"/>
+<area shape="poly" title=" " alt="" coords="579,31,736,311,731,311,576,35"/>
+<area shape="rect" title=" " alt="" coords="105,401,175,428"/>
+<area shape="poly" title=" " alt="" coords="503,28,377,46,229,75,163,95,108,119,87,133,72,147,62,162,59,178,59,264,64,300,79,334,99,364,119,389,114,389,94,367,74,336,59,302,53,265,53,177,57,160,68,143,84,128,105,115,161,90,228,70,376,41,508,25"/>
+<area shape="rect" title=" " alt="" coords="1206,401,1271,428"/>
+<area shape="poly" title=" " alt="" coords="635,23,842,43,1102,75,1224,96,1325,120,1364,133,1395,147,1414,161,1421,177,1421,265,1418,290,1408,313,1393,333,1374,351,1330,380,1287,400,1285,395,1328,375,1371,347,1389,330,1403,310,1413,288,1416,264,1416,178,1410,165,1392,151,1362,138,1324,125,1223,102,1101,81,842,48,636,28"/>
+<area shape="rect" href="exec_2sync_8h.html" title=" " alt="" coords="318,165,415,193"/>
+<area shape="poly" title=" " alt="" coords="556,32,397,157,394,153,551,35"/>
+<area shape="rect" href="error_8h.html" title=" " alt="" coords="507,401,584,428"/>
+<area shape="poly" title=" " alt="" coords="565,32,539,95,527,136,523,178,523,264,529,329,540,387,535,384,523,330,517,265,517,178,522,135,534,94,562,35"/>
+<area shape="rect" href="static__vector_8h.html" title=" " alt="" coords="195,325,325,353"/>
+<area shape="poly" title=" " alt="" coords="534,35,430,84,368,118,308,159,258,198,240,219,225,250,223,266,225,282,241,313,236,312,220,283,217,266,220,249,236,216,254,194,305,155,365,114,428,79,538,32"/>
+<area shape="rect" href="profile1d_8h.html" title=" " alt="" coords="962,249,1078,277"/>
+<area shape="poly" title=" " alt="" coords="635,23,797,43,874,58,905,68,928,79,948,94,964,112,990,153,1007,196,1017,235,1012,232,1002,198,985,156,960,115,944,98,925,83,903,73,873,64,796,48,636,28"/>
+<area shape="rect" href="time__optimal_8h.html" title=" " alt="" coords="1235,165,1381,193"/>
+<area shape="poly" title=" " alt="" coords="635,22,819,40,929,56,1039,78,1163,116,1267,159,1262,159,1162,121,1038,84,928,61,818,45,636,27"/>
+<area shape="rect" href="units_8h.html" title=" " alt="" coords="1456,81,1536,109"/>
+<area shape="poly" title=" " alt="" coords="635,19,979,35,1207,52,1438,78,1443,81,1438,82,1437,84,1207,57,979,40,636,25"/>
+<area shape="rect" href="filter_8h.html" title=" " alt="" coords="802,81,915,109"/>
+<area shape="poly" title=" " alt="" coords="622,31,795,76,790,77,622,36"/>
+<area shape="poly" title=" " alt="" coords="399,191,705,318,700,320,398,196"/>
+<area shape="poly" title=" " alt="" coords="326,195,278,219,224,251,187,284,161,326,150,356,145,387,140,384,145,355,156,324,183,281,221,247,275,214,331,192"/>
+<area shape="rect" href="geometry_8h.html" title=" " alt="" coords="246,249,381,277"/>
+<area shape="poly" title=" " alt="" coords="360,192,332,238,328,235,356,195"/>
+<area shape="poly" title=" " alt="" coords="378,191,529,388,524,389,375,195"/>
+<area shape="poly" title=" " alt="" coords="315,193,272,215,252,231,236,251,231,265,232,280,244,313,239,311,226,282,226,264,231,248,248,227,270,211,320,191"/>
+<area shape="poly" title=" " alt="" coords="381,270,526,289,704,324,699,325,525,295,382,275"/>
+<area shape="poly" title=" " alt="" coords="264,279,224,299,185,327,164,356,150,388,146,384,159,353,181,323,222,294,269,276"/>
+<area shape="rect" title=" " alt="" coords="608,325,693,353"/>
+<area shape="poly" title=" " alt="" coords="374,275,596,324,591,326,374,280"/>
+<area shape="poly" title=" " alt="" coords="324,275,357,312,402,350,447,376,495,397,489,396,445,380,398,355,353,316,322,280"/>
+<area shape="poly" title=" " alt="" coords="306,276,280,314,277,310,302,279"/>
+<area shape="poly" title=" " alt="" coords="221,356,81,402,79,397,219,351"/>
+<area shape="poly" title=" " alt="" coords="241,353,175,395,173,390,236,354"/>
+<area shape="poly" title=" " alt="" coords="311,351,494,399,489,400,311,356"/>
+<area shape="rect" title=" " alt="" coords="214,401,306,428"/>
+<area shape="poly" title=" " alt="" coords="262,351,262,386,258,384,258,355"/>
+<area shape="poly" title=" " alt="" coords="974,277,795,328,793,323,969,278"/>
+<area shape="poly" title=" " alt="" coords="1038,275,1143,350,1207,393,1201,392,1140,355,1036,280"/>
+<area shape="poly" title=" " alt="" coords="1005,277,945,317,907,338,868,355,797,377,724,393,600,411,599,406,723,388,795,372,866,350,905,333,942,313,1000,278"/>
+<area shape="poly" title=" " alt="" coords="962,273,341,332,341,327,962,267"/>
+<area shape="rect" href="cycle_8h.html" title=" " alt="" coords="1198,325,1279,353"/>
+<area shape="poly" title=" " alt="" coords="1059,275,1188,320,1183,320,1059,280"/>
+<area shape="poly" title=" " alt="" coords="1241,351,1241,387,1237,383,1237,355"/>
+<area shape="poly" title=" " alt="" coords="1286,193,1200,237,1146,260,1090,280,1010,300,929,316,795,335,795,330,928,311,1009,295,1089,274,1144,255,1198,232,1281,194"/>
+<area shape="poly" title=" " alt="" coords="1317,191,1332,223,1345,264,1350,310,1347,332,1338,354,1316,380,1286,399,1285,394,1312,376,1334,351,1342,331,1345,309,1340,265,1327,224,1314,196"/>
+<area shape="poly" title=" " alt="" coords="1313,191,1321,226,1324,269,1317,315,1308,336,1294,355,1279,364,1256,372,1187,385,1095,395,989,403,770,412,600,415,600,410,770,407,989,397,1094,390,1186,380,1254,366,1277,359,1290,351,1303,333,1312,313,1319,269,1316,226,1310,196"/>
+<area shape="poly" title=" " alt="" coords="1264,193,1081,247,1080,242,1259,194"/>
+<area shape="poly" title=" " alt="" coords="1305,192,1252,313,1249,309,1300,195"/>
+<area shape="poly" title=" " alt="" coords="1499,107,1501,154,1496,220,1489,256,1478,291,1461,325,1439,355,1405,381,1365,399,1324,409,1287,414,1287,409,1323,404,1364,394,1402,377,1435,351,1457,322,1473,289,1484,254,1491,219,1496,154,1495,111"/>
+<area shape="poly" title=" " alt="" coords="832,108,801,131,776,158,759,196,750,237,747,277,747,311,743,308,742,276,745,237,754,195,771,155,797,127,827,110"/>
+<area shape="poly" title=" " alt="" coords="891,107,936,128,983,154,1040,198,1091,247,1220,389,1214,388,1087,251,1036,202,980,159,933,132,890,112"/>
+<area shape="poly" title=" " alt="" coords="827,108,788,131,753,159,722,196,696,237,662,312,658,308,692,235,717,193,749,155,786,127,822,110"/>
+<area shape="poly" title=" " alt="" coords="804,110,759,130,712,159,684,185,658,214,614,278,580,339,558,388,554,384,575,337,609,275,654,211,680,181,709,155,756,126,809,108"/>
+<area shape="poly" title=" " alt="" coords="882,107,914,128,946,155,980,195,1007,237,1002,235,976,199,942,159,911,132,881,112"/>
+<area shape="poly" title=" " alt="" coords="915,98,1056,117,1122,133,1148,143,1167,155,1198,190,1218,232,1231,274,1238,311,1233,308,1226,275,1213,234,1193,193,1164,159,1146,148,1121,139,1055,123,915,104"/>
+<area shape="poly" title=" " alt="" coords="915,102,1053,124,1217,154,1241,161,1236,161,1215,159,1052,130,915,107"/>
+<area shape="rect" href="quintic__fast__path_8h.html" title=" " alt="" coords="785,157,932,201"/>
+<area shape="poly" title=" " alt="" coords="860,107,861,142,856,139,857,111"/>
+<area shape="poly" title=" " alt="" coords="846,201,794,279,768,315,765,310,790,275,842,203"/>
+<area shape="poly" title=" " alt="" coords="876,199,910,237,952,275,1014,315,1079,348,1194,398,1189,397,1076,353,1011,319,949,279,907,241,875,204"/>
+<area shape="poly" title=" " alt="" coords="833,201,681,318,678,313,828,203"/>
+<area shape="poly" title=" " alt="" coords="858,200,853,236,841,277,822,319,792,355,747,384,696,402,645,412,600,416,599,411,645,407,695,397,745,379,789,351,817,316,836,275,848,235,855,204"/>
+<area shape="poly" title=" " alt="" coords="902,199,983,242,978,242,901,205"/>
+</map>
+</div>
+</div><div class="textblock"><div class="dynheader">
+此图展示该文件被哪些文件直接或间接地引用了:</div>
+<div class="dyncontent">
+<div class="center"><img src="state_8h__dep__incl.png" border="0" usemap="#acore_2axis_2state_8hdep" loading="lazy" alt=""/></div>
+<map name="acore_2axis_2state_8hdep" id="acore_2axis_2state_8hdep">
+<area shape="rect" title=" " alt="" coords="1361,5,1490,33"/>
+<area shape="rect" href="feedback__guard_8h.html" title=" " alt="" coords="5,174,180,218"/>
+<area shape="poly" title=" " alt="" coords="1344,24,870,43,607,60,498,71,416,84,339,103,264,127,142,175,138,171,262,122,338,98,415,78,497,66,606,55,870,38,1348,21"/>
+<area shape="rect" href="servo_8h.html" title=" " alt="" coords="427,90,590,117"/>
+<area shape="poly" title=" " alt="" coords="1344,30,591,97,589,92,1347,25"/>
+<area shape="rect" href="cartesian__takeover__planner_8h.html" title=" " alt="" coords="1466,81,1618,126"/>
+<area shape="poly" title=" " alt="" coords="1457,40,1514,80,1508,80,1457,45"/>
+<area shape="rect" href="axis_2group_8h.html" title=" " alt="" coords="1476,266,1610,294"/>
+<area shape="poly" title=" " alt="" coords="1505,20,1540,27,1574,38,1606,55,1632,79,1653,114,1660,147,1654,182,1637,220,1626,236,1611,249,1579,268,1577,264,1608,245,1622,232,1633,217,1649,180,1655,148,1648,116,1628,83,1603,59,1572,43,1539,32,1506,26"/>
+<area shape="rect" href="fb_2group_8h.html" title=" " alt="" coords="1364,418,1483,445"/>
+<area shape="poly" title=" " alt="" coords="1415,45,1391,114,1382,154,1378,195,1378,281,1382,321,1393,359,1418,418,1413,416,1388,360,1377,322,1373,282,1373,195,1376,153,1386,112,1411,49"/>
+<area shape="rect" href="management_8h.html" title=" " alt="" coords="2318,418,2488,445"/>
+<area shape="poly" title=" " alt="" coords="1505,17,1620,20,1765,29,1924,47,2004,61,2082,78,2130,87,2176,91,2262,99,2298,108,2326,125,2345,153,2351,194,2351,281,2356,321,2368,359,2397,418,2392,416,2363,361,2351,322,2346,282,2346,195,2340,155,2323,129,2296,113,2262,104,2176,97,2129,92,2081,84,2003,66,1923,53,1765,34,1620,25,1507,23"/>
+<area shape="rect" href="motion_8h.html" title=" " alt="" coords="1463,342,1591,370"/>
+<area shape="poly" title=" " alt="" coords="1425,46,1426,97,1430,160,1442,228,1453,261,1467,293,1487,319,1511,342,1505,341,1483,323,1462,295,1448,263,1437,229,1424,161,1420,97,1422,51"/>
+<area shape="rect" href="homing_8h.html" title=" " alt="" coords="1208,418,1340,445"/>
+<area shape="poly" title=" " alt="" coords="1391,40,1353,70,1316,104,1288,147,1280,170,1276,195,1276,282,1276,418,1271,416,1271,282,1271,195,1274,169,1283,144,1312,101,1350,66,1386,43"/>
+<area shape="rect" href="io_8h.html" title=" " alt="" coords="915,418,1009,445"/>
+<area shape="poly" title=" " alt="" coords="1343,30,1209,52,1131,67,1055,85,987,107,931,133,910,147,894,162,884,178,880,195,880,281,888,322,906,360,929,392,951,418,946,417,925,395,902,363,883,324,875,282,875,194,879,176,890,159,906,143,928,128,985,102,1054,80,1130,61,1208,46,1348,28"/>
+<area shape="rect" href="binding__storage_8h.html" title=" " alt="" coords="869,502,1054,530"/>
+<area shape="poly" title=" " alt="" coords="1343,25,1242,34,1125,45,1017,61,974,72,942,83,897,104,861,125,848,137,838,152,832,171,830,195,830,357,833,381,841,404,870,444,906,476,941,501,936,501,903,480,866,448,837,406,828,382,825,357,825,195,827,170,833,150,844,134,858,121,895,100,939,79,972,67,1016,56,1124,40,1242,28,1348,23"/>
+<area shape="rect" href="parameter_8h.html" title=" " alt="" coords="1854,418,2003,445"/>
+<area shape="poly" title=" " alt="" coords="1505,18,1608,27,1663,38,1715,54,1763,77,1801,107,1816,125,1827,146,1834,169,1836,195,1836,281,1839,303,1845,323,1865,361,1891,392,1915,418,1910,417,1887,396,1861,364,1840,325,1834,304,1831,282,1831,195,1829,170,1822,148,1812,128,1797,110,1760,81,1714,59,1661,43,1607,33,1507,23"/>
+<area shape="rect" href="path__table_8h.html" title=" " alt="" coords="1033,418,1184,445"/>
+<area shape="poly" title=" " alt="" coords="1346,39,1289,61,1230,93,1205,114,1186,137,1173,164,1168,195,1168,282,1163,322,1150,361,1119,419,1115,415,1145,359,1158,321,1163,281,1163,194,1168,163,1181,134,1202,110,1227,89,1287,56,1351,36"/>
+<area shape="rect" href="probe_8h.html" title=" " alt="" coords="2028,418,2147,445"/>
+<area shape="poly" title=" " alt="" coords="1505,23,1665,39,1758,52,1850,69,1934,92,2002,119,2029,135,2050,153,2063,173,2067,194,2067,281,2074,358,2086,418,2082,416,2069,359,2062,282,2062,195,2058,175,2045,157,2026,140,2000,124,1932,97,1849,74,1757,57,1665,44,1506,28"/>
+<area shape="rect" href="profile_8h.html" title=" " alt="" coords="2171,418,2294,445"/>
+<area shape="poly" title=" " alt="" coords="1506,20,1691,31,1800,42,1910,58,2010,80,2093,109,2125,127,2150,147,2166,170,2171,194,2171,281,2177,321,2191,359,2225,418,2220,416,2186,361,2172,323,2166,282,2166,195,2161,172,2146,151,2122,131,2091,114,2009,85,1909,63,1800,47,1690,36,1507,25"/>
+<area shape="rect" href="fb_2sync_8h.html" title=" " alt="" coords="1718,418,1830,445"/>
+<area shape="poly" title=" " alt="" coords="1505,25,1588,40,1631,53,1672,71,1709,93,1738,120,1757,154,1764,194,1764,281,1768,358,1774,418,1770,416,1763,359,1759,282,1759,195,1752,156,1734,124,1705,97,1670,75,1630,58,1587,46,1506,30"/>
+<area shape="poly" title=" " alt="" coords="432,123,182,178,179,173,435,119"/>
+<area shape="rect" href="feetech_8h.html" title=" " alt="" coords="204,182,379,210"/>
+<area shape="poly" title=" " alt="" coords="461,126,325,184,321,180,465,122"/>
+<area shape="rect" href="ipc__transport_8h.html" title=" " alt="" coords="403,182,614,210"/>
+<area shape="poly" title=" " alt="" coords="509,130,511,182,506,181,508,135"/>
+<area shape="rect" href="mode__manager_8h.html" title=" " alt="" coords="638,174,790,218"/>
+<area shape="poly" title=" " alt="" coords="552,121,667,172,662,174,553,126"/>
+<area shape="rect" href="group__pose__frames_8h.html" title=" " alt="" coords="1464,174,1623,218"/>
+<area shape="poly" title=" " alt="" coords="1544,139,1545,175,1541,172,1541,144"/>
+<area shape="poly" title=" " alt="" coords="1545,232,1545,267,1541,264,1542,236"/>
+<area shape="poly" title=" " alt="" coords="1502,301,1475,321,1453,344,1442,362,1435,382,1427,419,1422,416,1430,381,1438,360,1449,340,1472,317,1497,303"/>
+<area shape="poly" title=" " alt="" coords="1625,293,2330,416,2325,418,1625,298"/>
+<area shape="poly" title=" " alt="" coords="1539,307,1532,343,1528,340,1535,311"/>
+<area shape="poly" title=" " alt="" coords="1458,287,1318,302,1150,327,1070,344,998,365,942,390,921,404,905,419,900,429,899,439,908,461,926,482,947,502,941,501,922,486,904,464,894,440,895,428,901,416,917,400,939,386,997,360,1068,339,1149,322,1317,297,1464,286"/>
+<area shape="poly" title=" " alt="" coords="1488,301,1147,420,1145,415,1493,298"/>
+<area shape="poly" title=" " alt="" coords="1576,300,1756,417,1751,417,1575,305"/>
+<area shape="rect" href="tracking_8h.html" title=" " alt="" coords="1558,418,1694,445"/>
+<area shape="poly" title=" " alt="" coords="1572,302,1591,320,1606,341,1621,381,1627,419,1622,416,1616,383,1601,343,1587,323,1571,307"/>
+<area shape="rect" href="st__binding__native_8h.html" title=" " alt="" coords="1525,493,1676,538"/>
+<area shape="poly" title=" " alt="" coords="1466,450,1556,493,1551,493,1465,455"/>
+<area shape="rect" href="pins_8h.html" title=" " alt="" coords="1498,586,1607,614"/>
+<area shape="poly" title=" " alt="" coords="1582,550,1562,587,1559,583,1578,553"/>
+<area shape="rect" href="bind_8h.html" title=" " alt="" coords="1474,662,1583,689"/>
+<area shape="poly" title=" " alt="" coords="1545,627,1535,663,1531,659,1541,631"/>
+<area shape="rect" href="binding__manifest_8h.html" title=" " alt="" coords="1529,822,1723,849"/>
+<area shape="poly" title=" " alt="" coords="1575,623,1598,661,1612,705,1621,751,1628,823,1623,819,1616,752,1607,707,1593,663,1573,628"/>
+<area shape="rect" href="sema_8h.html" title=" " alt="" coords="1328,662,1446,689"/>
+<area shape="poly" title=" " alt="" coords="1512,620,1417,664,1416,659,1506,621"/>
+<area shape="rect" href="binding__registry_8h.html" title=" " alt="" coords="1399,906,1583,933"/>
+<area shape="poly" title=" " alt="" coords="1526,703,1495,907,1491,903,1522,706"/>
+<area shape="rect" href="vm_8h.html" title=" " alt="" coords="865,737,968,765"/>
+<area shape="poly" title=" " alt="" coords="1456,690,1458,692,1324,707,1219,715,1115,723,981,740,969,742,968,737,980,735,1114,718,1219,710,1324,702,1457,687,1461,689"/>
+<area shape="rect" href="st_8h.html" title=" " alt="" coords="1092,981,1186,1009"/>
+<area shape="poly" title=" " alt="" coords="1416,937,1187,987,1186,981,1410,937"/>
+<area shape="poly" title=" " alt="" coords="967,769,1002,787,1034,811,1072,855,1101,903,1137,982,1132,980,1097,905,1067,858,1031,815,1000,792,967,774"/>
+<area shape="rect" href="configuration__runtime_8h.html" title=" " alt="" coords="866,813,1020,858"/>
+<area shape="poly" title=" " alt="" coords="927,778,938,814,934,811,924,782"/>
+<area shape="poly" title=" " alt="" coords="983,865,1126,981,1120,980,981,870"/>
+<area shape="rect" href="debug_8h.html" title=" " alt="" coords="878,906,1000,933"/>
+<area shape="poly" title=" " alt="" coords="943,871,942,907,938,903,940,875"/>
+<area shape="poly" title=" " alt="" coords="989,936,1106,981,1101,980,988,942"/>
+<area shape="poly" title=" " alt="" coords="1594,857,1514,908,1512,903,1589,858"/>
+<area shape="poly" title=" " alt="" coords="1627,863,1619,902,1610,920,1597,935,1565,953,1521,967,1407,985,1285,994,1186,996,1186,991,1285,988,1406,980,1519,962,1563,948,1593,931,1606,917,1614,900,1623,866"/>
+<area shape="rect" href="language_8h.html" title=" " alt="" coords="1227,906,1368,933"/>
+<area shape="poly" title=" " alt="" coords="1561,853,1351,908,1350,902,1556,854"/>
+<area shape="poly" title=" " alt="" coords="1258,940,1168,983,1167,978,1253,941"/>
+<area shape="rect" href="codegen_8h.html" title=" " alt="" coords="1304,737,1441,765"/>
+<area shape="poly" title=" " alt="" coords="1383,703,1377,739,1373,735,1380,707"/>
+<area shape="rect" href="compile_8h.html" title=" " alt="" coords="1204,822,1338,849"/>
+<area shape="poly" title=" " alt="" coords="1421,696,1440,711,1454,728,1460,747,1455,766,1431,791,1402,809,1371,822,1339,830,1338,825,1369,817,1400,805,1428,787,1450,764,1455,747,1449,731,1436,715,1420,701"/>
+<area shape="poly" title=" " alt="" coords="1347,774,1288,824,1286,819,1342,776"/>
+<area shape="poly" title=" " alt="" coords="1253,860,1151,983,1149,978,1248,862"/>
+<area shape="poly" title=" " alt="" coords="1282,862,1296,907,1291,904,1279,866"/>
+<area shape="poly" title=" " alt="" coords="2300,446,1949,485,1677,510,1676,505,1948,480,2306,445"/>
+<area shape="poly" title=" " alt="" coords="1499,377,1443,420,1440,415,1494,380"/>
+<area shape="poly" title=" " alt="" coords="1531,383,1538,414,1548,444,1564,470,1582,494,1577,492,1559,473,1543,446,1533,416,1528,388"/>
+<area shape="poly" title=" " alt="" coords="1607,359,1914,381,2306,415,2321,419,2316,419,2306,420,1914,386,1607,365"/>
+<area shape="poly" title=" " alt="" coords="1465,375,1320,420,1318,415,1470,374"/>
+<area shape="poly" title=" " alt="" coords="1445,365,1253,388,1021,420,1010,422,1008,417,1020,415,1253,383,1450,364"/>
+<area shape="poly" title=" " alt="" coords="1607,369,1859,417,1854,417,1607,374"/>
+<area shape="poly" title=" " alt="" coords="1446,372,1184,420,1183,414,1451,370"/>
+<area shape="poly" title=" " alt="" coords="1606,363,1794,385,2016,415,2030,419,2024,420,2015,420,1793,390,1607,368"/>
+<area shape="poly" title=" " alt="" coords="1607,360,1854,381,2160,415,2173,419,2168,419,2159,420,1854,386,1607,366"/>
+<area shape="poly" title=" " alt="" coords="1586,372,1732,417,1727,417,1586,377"/>
+<area shape="poly" title=" " alt="" coords="1557,376,1611,418,1606,417,1556,382"/>
+<area shape="poly" title=" " alt="" coords="1341,447,1527,495,1522,496,1341,452"/>
+<area shape="poly" title=" " alt="" coords="1024,443,1304,482,1527,507,1522,508,1303,487,1025,448"/>
+<area shape="poly" title=" " alt="" coords="963,459,964,503,960,500,960,463"/>
+<area shape="poly" title=" " alt="" coords="961,543,954,612,939,690,923,739,920,735,934,689,948,611,958,547"/>
+<area shape="rect" href="bytecode_8h.html" title=" " alt="" coords="1043,586,1184,614"/>
+<area shape="poly" title=" " alt="" coords="1000,535,1092,585,1087,585,999,540"/>
+<area shape="poly" title=" " alt="" coords="1087,622,935,739,932,735,1082,624"/>
+<area shape="poly" title=" " alt="" coords="1177,615,1341,661,1336,661,1177,621"/>
+<area shape="poly" title=" " alt="" coords="1150,619,1353,737,1347,737,1149,624"/>
+<area shape="poly" title=" " alt="" coords="1119,627,1135,694,1149,730,1169,763,1185,781,1204,796,1244,821,1239,820,1201,800,1182,785,1165,767,1145,732,1130,695,1116,631"/>
+<area shape="rect" href="process__image_8h.html" title=" " alt="" coords="746,662,925,689"/>
+<area shape="poly" title=" " alt="" coords="1047,619,886,664,884,659,1052,617"/>
+<area shape="rect" href="sfc_8h.html" title=" " alt="" coords="1180,737,1280,765"/>
+<area shape="poly" title=" " alt="" coords="1134,623,1222,737,1217,736,1132,628"/>
+<area shape="rect" href="wcet_8h.html" title=" " alt="" coords="992,737,1105,765"/>
+<area shape="poly" title=" " alt="" coords="1104,626,1056,739,1052,735,1100,629"/>
+<area shape="poly" title=" " alt="" coords="831,703,825,754,824,815,828,847,836,878,849,906,868,931,883,942,905,952,965,968,1032,980,1095,990,1089,990,1031,985,964,974,903,957,880,947,864,935,845,909,831,879,823,848,819,815,820,753,827,707"/>
+<area shape="poly" title=" " alt="" coords="861,697,905,737,899,736,860,702"/>
+<area shape="poly" title=" " alt="" coords="1245,777,1267,822,1262,820,1242,781"/>
+<area shape="poly" title=" " alt="" coords="1078,773,1096,791,1110,812,1127,858,1137,906,1141,982,1137,979,1132,907,1122,860,1105,814,1092,794,1076,778"/>
+<area shape="poly" title=" " alt="" coords="1858,450,1677,498,1676,493,1863,449"/>
+<area shape="poly" title=" " alt="" coords="1199,445,1527,501,1522,502,1200,451"/>
+<area shape="poly" title=" " alt="" coords="1074,452,987,504,984,499,1069,455"/>
+<area shape="poly" title=" " alt="" coords="2010,446,1677,504,1676,499,2015,445"/>
+<area shape="poly" title=" " alt="" coords="2153,446,1888,484,1677,509,1676,503,1888,479,2158,445"/>
+<area shape="poly" title=" " alt="" coords="1735,451,1648,495,1646,490,1730,453"/>
+<area shape="poly" title=" " alt="" coords="1619,459,1609,495,1605,491,1615,462"/>
+</map>
+</div>
+</div>
+<p><a href="state_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+类</h2></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis_3A_3AReferenceSignalRef" id="r_plcopen_3A_3Acore_3A_3Aaxis_3A_3AReferenceSignalRef"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1ReferenceSignalRef.html">plcopen::core::axis::ReferenceSignalRef</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis_3A_3AMotionLimits" id="r_plcopen_3A_3Acore_3A_3Aaxis_3A_3AMotionLimits"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1MotionLimits.html">plcopen::core::axis::MotionLimits</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis_3A_3AAxisSiConfig" id="r_plcopen_3A_3Acore_3A_3Aaxis_3A_3AAxisSiConfig"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1AxisSiConfig.html">plcopen::core::axis::AxisSiConfig</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis_3A_3AAxisManagementCommand" id="r_plcopen_3A_3Acore_3A_3Aaxis_3A_3AAxisManagementCommand"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1AxisManagementCommand.html">plcopen::core::axis::AxisManagementCommand</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis_3A_3AAxisCommand" id="r_plcopen_3A_3Acore_3A_3Aaxis_3A_3AAxisCommand"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1AxisCommand.html">plcopen::core::axis::AxisCommand</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis_3A_3AProfileSegment" id="r_plcopen_3A_3Acore_3A_3Aaxis_3A_3AProfileSegment"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1ProfileSegment.html">plcopen::core::axis::ProfileSegment</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis_3A_3AGearInCommand" id="r_plcopen_3A_3Acore_3A_3Aaxis_3A_3AGearInCommand"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1GearInCommand.html">plcopen::core::axis::GearInCommand</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis_3A_3APhasingCommand" id="r_plcopen_3A_3Acore_3A_3Aaxis_3A_3APhasingCommand"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1PhasingCommand.html">plcopen::core::axis::PhasingCommand</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis_3A_3APhasingCommandResult" id="r_plcopen_3A_3Acore_3A_3Aaxis_3A_3APhasingCommandResult"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1PhasingCommandResult.html">plcopen::core::axis::PhasingCommandResult</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis_3A_3ACamInCommand" id="r_plcopen_3A_3Acore_3A_3Aaxis_3A_3ACamInCommand"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CamInCommand.html">plcopen::core::axis::CamInCommand</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis_3A_3ACamTableSelection" id="r_plcopen_3A_3Acore_3A_3Aaxis_3A_3ACamTableSelection"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CamTableSelection.html">plcopen::core::axis::CamTableSelection</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis_3A_3ACombineAxesCommand" id="r_plcopen_3A_3Acore_3A_3Aaxis_3A_3ACombineAxesCommand"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CombineAxesCommand.html">plcopen::core::axis::CombineAxesCommand</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis_3A_3AAxisSnapshot" id="r_plcopen_3A_3Acore_3A_3Aaxis_3A_3AAxisSnapshot"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1AxisSnapshot.html">plcopen::core::axis::AxisSnapshot</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis_3A_3AAxisModel" id="r_plcopen_3A_3Acore_3A_3Aaxis_3A_3AAxisModel"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplcopen_1_1core_1_1axis_1_1AxisModel.html">plcopen::core::axis::AxisModel</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis_3A_3AAxisModel_3A_3AAxisInfoInputs" id="r_plcopen_3A_3Acore_3A_3Aaxis_3A_3AAxisModel_3A_3AAxisInfoInputs"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1AxisModel_1_1AxisInfoInputs.html">plcopen::core::axis::AxisModel::AxisInfoInputs</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
+命名空间</h2></td></tr>
+<tr class="memitem:plcopen" id="r_plcopen"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen.html">plcopen</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore" id="r_plcopen_3A_3Acore"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core.html">plcopen::core</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aaxis" id="r_plcopen_3A_3Acore_3A_3Aaxis"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html">plcopen::core::axis</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
+枚举</h2></td></tr>
+<tr class="memitem:affb5ee68a238b1e9413f4266c509dc82" id="r_affb5ee68a238b1e9413f4266c509dc82"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#affb5ee68a238b1e9413f4266c509dc82">plcopen::core::axis::AxisStatus</a> { <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#affb5ee68a238b1e9413f4266c509dc82a075ae3d2fc31640504f814f60e5ef713">plcopen::core::axis::disabled</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#affb5ee68a238b1e9413f4266c509dc82ad6680be150a5f07d0fcb6770a8a00145">plcopen::core::axis::standstill</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#affb5ee68a238b1e9413f4266c509dc82af397d57b9c38aaa6087013638218150f">plcopen::core::axis::homing</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#affb5ee68a238b1e9413f4266c509dc82afa9efbeebb98cc3dfcac4ec303e04c10">plcopen::core::axis::discrete_motion</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#affb5ee68a238b1e9413f4266c509dc82a0dbd55c6dfb1dba3b2c8bbba6463133f">plcopen::core::axis::continuous_motion</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#affb5ee68a238b1e9413f4266c509dc82a7c7e34875ff373a8be3ee71009216b0f">plcopen::core::axis::synchronized_motion</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#affb5ee68a238b1e9413f4266c509dc82a3b2a3c8ed19fc3647432e72885d633e7">plcopen::core::axis::stopping</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#affb5ee68a238b1e9413f4266c509dc82a5f4ab7a456431f4e0f5cc36e9d8ca528">plcopen::core::axis::errorstop</a>
+<br />
+ }</td></tr>
+<tr class="memitem:a966fa036a6fa99116c97b1c08427bd4a" id="r_a966fa036a6fa99116c97b1c08427bd4a"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a966fa036a6fa99116c97b1c08427bd4a">plcopen::core::axis::GroupStatus</a> { <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a966fa036a6fa99116c97b1c08427bd4aa075ae3d2fc31640504f814f60e5ef713">plcopen::core::axis::disabled</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a966fa036a6fa99116c97b1c08427bd4aaa7b13e050d2c0d1c57dfaf194e917221">plcopen::core::axis::standby</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a966fa036a6fa99116c97b1c08427bd4aa7b3ef1b118f53a58660b8530d1aa4683">plcopen::core::axis::moving</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a966fa036a6fa99116c97b1c08427bd4aa3b2a3c8ed19fc3647432e72885d633e7">plcopen::core::axis::stopping</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a966fa036a6fa99116c97b1c08427bd4aa5f4ab7a456431f4e0f5cc36e9d8ca528">plcopen::core::axis::errorstop</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a966fa036a6fa99116c97b1c08427bd4aafadb76763385627e57ec386c9b6038f0">plcopen::core::axis::interrupted</a>
+<br />
+ }</td></tr>
+<tr class="memitem:ac37c626dcb946b45368197dcafa1eb34" id="r_ac37c626dcb946b45368197dcafa1eb34"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ac37c626dcb946b45368197dcafa1eb34">plcopen::core::axis::BufferMode</a> { <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ac37c626dcb946b45368197dcafa1eb34af3376270ea6836eac66441a6ef3c55c3">plcopen::core::axis::aborting</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ac37c626dcb946b45368197dcafa1eb34a8b365ffbd5d92a1b9c20f227a4b6fcec">plcopen::core::axis::buffered</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ac37c626dcb946b45368197dcafa1eb34abb9bc0462e39b4fb3f335b8fadd70bed">plcopen::core::axis::blending_low</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ac37c626dcb946b45368197dcafa1eb34ab67eff7d1cb07512fe93b3f98e5bd886">plcopen::core::axis::blending_high</a>
+ }</td></tr>
+<tr class="memitem:a2f7767a26ea965f2994c90641f9dbd4b" id="r_a2f7767a26ea965f2994c90641f9dbd4b"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a2f7767a26ea965f2994c90641f9dbd4b">plcopen::core::axis::CommandKind</a> { <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a2f7767a26ea965f2994c90641f9dbd4bac9a127f06b023a4c3da6deea2904483d">plcopen::core::axis::move_absolute</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a2f7767a26ea965f2994c90641f9dbd4ba660c02cc8384954af5f976e6d0353411">plcopen::core::axis::move_relative</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a2f7767a26ea965f2994c90641f9dbd4ba4715055e7d80b15d568ec7bd99ffa72f">plcopen::core::axis::move_additive</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a2f7767a26ea965f2994c90641f9dbd4baf69a796c9764d6ddec48a704084f8043">plcopen::core::axis::move_velocity</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a2f7767a26ea965f2994c90641f9dbd4badd00af31dedd46b34d4d96ad223ecc7b">plcopen::core::axis::move_continuous_absolute</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a2f7767a26ea965f2994c90641f9dbd4ba30fd2801785a843bb2ddcf06f8cd1be7">plcopen::core::axis::move_continuous_relative</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a2f7767a26ea965f2994c90641f9dbd4ba106a6c241b8797f52e1e77317b96a201">plcopen::core::axis::home</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a2f7767a26ea965f2994c90641f9dbd4ba4a1bde0ea8bcda2a591f42646813c477">plcopen::core::axis::halt</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a2f7767a26ea965f2994c90641f9dbd4baef399b2d446bb37b7c32ad2cc1b6045b">plcopen::core::axis::stop</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a2f7767a26ea965f2994c90641f9dbd4bae9ee2651c12f09e358eb1da8545952a7">plcopen::core::axis::torque</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a2f7767a26ea965f2994c90641f9dbd4ba1e67e5a206ee01fa888987ca13342148">plcopen::core::axis::acceleration_profile</a>
+<br />
+ }</td></tr>
+<tr class="memitem:a6ee6be14ad50e9555ccbb523438084c5" id="r_a6ee6be14ad50e9555ccbb523438084c5"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a6ee6be14ad50e9555ccbb523438084c5">plcopen::core::axis::Direction</a> { <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a6ee6be14ad50e9555ccbb523438084c5a43b5c9175984c071f30b873fdce0a000">plcopen::core::axis::current</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a6ee6be14ad50e9555ccbb523438084c5a82082716189f80fd070b89ac716570ba">plcopen::core::axis::positive</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a6ee6be14ad50e9555ccbb523438084c5a228d6a97a9838dc800e58b3c74ba7b11">plcopen::core::axis::negative</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a6ee6be14ad50e9555ccbb523438084c5afdfc5ae34c4dbe6c69a2c7235bac4fd9">plcopen::core::axis::shortest_way</a>
+ }</td></tr>
+<tr class="memitem:a962aac05022b5bdc210266cd4e40b6c2" id="r_a962aac05022b5bdc210266cd4e40b6c2"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a962aac05022b5bdc210266cd4e40b6c2">plcopen::core::axis::HomeDirection</a> { <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a962aac05022b5bdc210266cd4e40b6c2a82082716189f80fd070b89ac716570ba">plcopen::core::axis::positive</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a962aac05022b5bdc210266cd4e40b6c2a228d6a97a9838dc800e58b3c74ba7b11">plcopen::core::axis::negative</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a962aac05022b5bdc210266cd4e40b6c2a67283a6402fb8191a5261e30693105e6">plcopen::core::axis::switch_positive</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a962aac05022b5bdc210266cd4e40b6c2a23ecf24f8a375186c99f5863cf7c7dac">plcopen::core::axis::switch_negative</a>
+ }</td></tr>
+<tr class="memitem:a0dd513aa34264f9fab1247c00b246487" id="r_a0dd513aa34264f9fab1247c00b246487"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a0dd513aa34264f9fab1247c00b246487">plcopen::core::axis::SwitchMode</a> { <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a0dd513aa34264f9fab1247c00b246487aed2b5c0139cec8ad2873829dc1117d50">plcopen::core::axis::on</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a0dd513aa34264f9fab1247c00b246487a3262d48df5d75e3452f0f16b313b7808">plcopen::core::axis::off</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a0dd513aa34264f9fab1247c00b246487abb8a7affe04ffd41aaaa88b7d7dfcc4f">plcopen::core::axis::rising_edge</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a0dd513aa34264f9fab1247c00b246487a155bdd215978f042cf28a656bd878b74">plcopen::core::axis::falling_edge</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a0dd513aa34264f9fab1247c00b246487a3b8314e2d74f6048796fbb96907c0d7c">plcopen::core::axis::edge_positive</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a0dd513aa34264f9fab1247c00b246487af864b279e8a281571cef76ee6e4232fc">plcopen::core::axis::edge_negative</a>
+<br />
+ }</td></tr>
+<tr class="memitem:ab3d8d8377e021d9a28af2a9f076b56c3" id="r_ab3d8d8377e021d9a28af2a9f076b56c3"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3">plcopen::core::axis::AxisParameter</a> { <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3ad13fcc53b8e063868ddfdd7afe13159d">plcopen::core::axis::commanded_position</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3a62800489d79c921d833c6b56446bc613">plcopen::core::axis::sw_limit_pos</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3ada28636903f0dc981bb614c7aeba2b8e">plcopen::core::axis::sw_limit_neg</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3acd5a8579d74e661787573395ca3a906b">plcopen::core::axis::enable_limit_pos</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3abf52ca1edf045d5115ccc4327e7b4e00">plcopen::core::axis::enable_limit_neg</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3a0fb7b4a9e768a4f37fc0c782a8b9350a">plcopen::core::axis::enable_pos_lag_monitoring</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3a8ba4062446ec4a84df69b450e6f1f429">plcopen::core::axis::max_position_lag</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3a548f77accfb82f81c79bfc42ba82d094">plcopen::core::axis::max_velocity_system</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3a53bb144856fb0c17bdb5181480548c53">plcopen::core::axis::max_velocity_appl</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3a337d964fc35f5bab0357ac0582abc33c">plcopen::core::axis::actual_velocity</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3a3c586a8ada0ab8d0a11f9164c1089c3e">plcopen::core::axis::commanded_velocity</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3a5ee48986473c64f38b69dd40fab10c10">plcopen::core::axis::max_acceleration_system</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3a7f566db12bd6797e199e407114672547">plcopen::core::axis::max_acceleration_appl</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3a4f773d7549c14a8bf77dee67f58ae200">plcopen::core::axis::max_deceleration_system</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3ad2197a970821b62da4c97aa1f9170ba2">plcopen::core::axis::max_deceleration_appl</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3a1c9e58715fd6cfd442b5efa93eaab990">plcopen::core::axis::max_jerk_system</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ab3d8d8377e021d9a28af2a9f076b56c3aedc2d4d67a9bc9a64eda7fdf797f9bfb">plcopen::core::axis::max_jerk_appl</a>
+<br />
+ }</td></tr>
+<tr class="memitem:a8d8418d65c7de1c5552add57d1e98a5f" id="r_a8d8418d65c7de1c5552add57d1e98a5f"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a8d8418d65c7de1c5552add57d1e98a5f">plcopen::core::axis::AxisManagementKind</a> { <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a8d8418d65c7de1c5552add57d1e98a5fa5f439899de6c7c739cb5aef5e0c2a90f">plcopen::core::axis::set_position</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a8d8418d65c7de1c5552add57d1e98a5faa6e8e3ac57cbe9373857a5857952b2b0">plcopen::core::axis::write_parameter</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a8d8418d65c7de1c5552add57d1e98a5fa42e95f5ed7f01f2120e38f261a4d00c1">plcopen::core::axis::write_bool_parameter</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a8d8418d65c7de1c5552add57d1e98a5fa342b83b37318404d701d5157cc19517c">plcopen::core::axis::write_digital_output</a>
+ }</td></tr>
+<tr class="memitem:a02f41a86db9596d850d455f6944479cb" id="r_a02f41a86db9596d850d455f6944479cb"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a02f41a86db9596d850d455f6944479cb">plcopen::core::axis::MasterValueSource</a> { <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a02f41a86db9596d850d455f6944479cba1dccadfed7bcbb036c56a4afb97e906f">plcopen::core::axis::command</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a02f41a86db9596d850d455f6944479cba5157e3c765af93679ea07052f30f0a6e">plcopen::core::axis::actual</a>
+ }</td></tr>
+<tr class="memitem:ae27b7c80b5bb69ac3ff87780bddb1eeb" id="r_ae27b7c80b5bb69ac3ff87780bddb1eeb"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ae27b7c80b5bb69ac3ff87780bddb1eeb">plcopen::core::axis::CamStartMode</a> { <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ae27b7c80b5bb69ac3ff87780bddb1eebadc4d53aa0d117d8b189b36d161af4e96">plcopen::core::axis::absolute</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ae27b7c80b5bb69ac3ff87780bddb1eeba99c483e1d11b1a279a2a1a3960528487">plcopen::core::axis::relative</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ae27b7c80b5bb69ac3ff87780bddb1eebabbea479732fa053eb1bd7151cd550219">plcopen::core::axis::ramp_in</a>
+ }</td></tr>
+<tr class="memitem:a449a0349ab61c0f9211eccd4ad0cedf8" id="r_a449a0349ab61c0f9211eccd4ad0cedf8"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a449a0349ab61c0f9211eccd4ad0cedf8">plcopen::core::axis::SyncKind</a> { <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a449a0349ab61c0f9211eccd4ad0cedf8a334c4a4c42fdb79d7ebc3e73b517e6f8">plcopen::core::axis::none</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a449a0349ab61c0f9211eccd4ad0cedf8afae005cf393a8ec646f3fe040339fd9d">plcopen::core::axis::gear</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a449a0349ab61c0f9211eccd4ad0cedf8aad017e9d6654bd0ccd978958fa1b6da6">plcopen::core::axis::cam</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a449a0349ab61c0f9211eccd4ad0cedf8ac3eef34d092ed60c3b2791814511903a">plcopen::core::axis::combine</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a449a0349ab61c0f9211eccd4ad0cedf8aff2b79fdd0d9de42fbfcb4fbe4903685">plcopen::core::axis::group_path</a>
+<br />
+ }</td></tr>
+<tr class="memitem:a455d216d158ccbe4d6672d83879e2ad6" id="r_a455d216d158ccbe4d6672d83879e2ad6"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a455d216d158ccbe4d6672d83879e2ad6">plcopen::core::axis::SyncPhase</a> { <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a455d216d158ccbe4d6672d83879e2ad6aec2f993aec2c27fc750119ab17b16cdb">plcopen::core::axis::idle</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a455d216d158ccbe4d6672d83879e2ad6a84fbe0280a6e0c725f00f8847aa6be49">plcopen::core::axis::queued</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a455d216d158ccbe4d6672d83879e2ad6ae9cc981c7e460c8f7870cacf0d39ce88">plcopen::core::axis::waiting_window</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a455d216d158ccbe4d6672d83879e2ad6a36d7951385fec5d197e8f8dc28ca8f78">plcopen::core::axis::approaching</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a455d216d158ccbe4d6672d83879e2ad6a842e77fefc15c4f24aaf4ec4cc737233">plcopen::core::axis::engaged</a>
+<br />
+ }</td></tr>
+<tr class="memitem:ac656e044ddcff7d38ead854ca7df3148" id="r_ac656e044ddcff7d38ead854ca7df3148"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ac656e044ddcff7d38ead854ca7df3148">plcopen::core::axis::SyncMode</a> { <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ac656e044ddcff7d38ead854ca7df3148acfb50e0c020de3d014cb6f975530a73b">plcopen::core::axis::shortest</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ac656e044ddcff7d38ead854ca7df3148a6363fef30a1f05d58e903e4ae5506511">plcopen::core::axis::catch_up</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ac656e044ddcff7d38ead854ca7df3148a5a439578513520e7a5c859a7bef3daf6">plcopen::core::axis::slow_down</a>
+ }</td></tr>
+<tr class="memitem:aee103d324a503b589f587d46d9f2a85b" id="r_aee103d324a503b589f587d46d9f2a85b"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#aee103d324a503b589f587d46d9f2a85b">plcopen::core::axis::CombineMode</a> { <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#aee103d324a503b589f587d46d9f2a85ba7803e18da65a87c6bb706aadbbe60263">plcopen::core::axis::add_axes</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#aee103d324a503b589f587d46d9f2a85ba7ccbb431bfe7d83cbe1d71ab9c7c60d1">plcopen::core::axis::sub_axes</a>
+ }</td></tr>
+<tr class="memitem:a7ee36acf95baf1dee04c3920813eb59d" id="r_a7ee36acf95baf1dee04c3920813eb59d"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a7ee36acf95baf1dee04c3920813eb59d">plcopen::core::axis::PhasingCommandState</a> { <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a7ee36acf95baf1dee04c3920813eb59daad921d60486366258809553a3db49a4a">plcopen::core::axis::unknown</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a7ee36acf95baf1dee04c3920813eb59da84fbe0280a6e0c725f00f8847aa6be49">plcopen::core::axis::queued</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a7ee36acf95baf1dee04c3920813eb59dac76a5e84e4bdee527e274ea30c680d79">plcopen::core::axis::active</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a7ee36acf95baf1dee04c3920813eb59daaa8fb77e57d1ca18d593e909729871fe">plcopen::core::axis::completed</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a7ee36acf95baf1dee04c3920813eb59dadfb7069bfc6e0064a6c667626eca07b4">plcopen::core::axis::aborted</a>
+<br />
+ }</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:aa870486661c586af5d64e4bbe725af38" id="r_aa870486661c586af5d64e4bbe725af38"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#aa870486661c586af5d64e4bbe725af38">plcopen::core::axis::is_finite_command</a> (const <a class="el" href="structplcopen_1_1core_1_1axis_1_1AxisCommand.html">AxisCommand</a> &amp;command)</td></tr>
+<tr class="memitem:a5c9d194d29685fd202153bdb83ecd992" id="r_a5c9d194d29685fd202153bdb83ecd992"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a5c9d194d29685fd202153bdb83ecd992">plcopen::core::axis::is_valid_direction</a> (<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a6ee6be14ad50e9555ccbb523438084c5">Direction</a> direction)</td></tr>
+<tr class="memitem:a172f015324cdba8f3d5e9d2e70b41aae" id="r_a172f015324cdba8f3d5e9d2e70b41aae"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a172f015324cdba8f3d5e9d2e70b41aae">plcopen::core::axis::is_valid_buffer_mode</a> (<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#ac37c626dcb946b45368197dcafa1eb34">BufferMode</a> mode)</td></tr>
+<tr class="memitem:a15f1ac7c1dd9f794851a5c88a3c37c0d" id="r_a15f1ac7c1dd9f794851a5c88a3c37c0d"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a15f1ac7c1dd9f794851a5c88a3c37c0d">plcopen::core::axis::is_continuous_kind</a> (<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a2f7767a26ea965f2994c90641f9dbd4b">CommandKind</a> kind)</td></tr>
+</table>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_4270bfced15e0e73154b13468c7c9ad9.html">core</a></li><li class="navelem"><a href="dir_5ef4a7025a35d6e4021aa0821854909f.html">axis</a></li><li class="navelem"><a href="state_8h.html">state.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0 </li>
+  </ul>
+</div>
+</body>
+</html>

@@ -1,0 +1,1576 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.15.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>plcopen: plcopen::core::axis::CartesianTakeoverPlanner类 参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">plcopen<span id="projectnumber">&#160;0.22.0</span>
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.15.0 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<script type="text/javascript">
+$(function() {
+  initMenu('',true,false,'search.php','搜索',true);
+  $(function() { init_search(); });
+});
+</script>
+<div id="main-nav"></div>
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" style="-moz-user-select:none;" 
+       class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+$(function(){initNavTree('classplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner.html','','classplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner-members'); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">plcopen::core::axis::CartesianTakeoverPlanner类 参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p><code>#include &lt;<a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a>&gt;</code></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+类</h2></td></tr>
+<tr class="memitem:SegmentExtrema" id="r_SegmentExtrema"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1SegmentExtrema.html">SegmentExtrema</a></td></tr>
+<tr class="memitem:ResidualCacheEntry" id="r_ResidualCacheEntry"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1ResidualCacheEntry.html">ResidualCacheEntry</a></td></tr>
+<tr class="memitem:ResidualCache" id="r_ResidualCache"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1ResidualCache.html">ResidualCache</a></td></tr>
+<tr class="memitem:BasePathEnvelope" id="r_BasePathEnvelope"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1BasePathEnvelope.html">BasePathEnvelope</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+静态 Public 成员函数</h2></td></tr>
+<tr class="memitem:a9d5a200d4aa83eb6a4dcb189ae8383a4" id="r_a9d5a200d4aa83eb6a4dcb189ae8383a4"><td class="memItemLeft" align="right" valign="top">static const std::array&lt; <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverTemplate.html">CartesianTakeoverTemplate</a>, <a class="el" href="#a5800997e15842d19bf0e68d99b1a9508">DefaultTemplateCount</a> &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9d5a200d4aa83eb6a4dcb189ae8383a4">default_templates</a> ()</td></tr>
+<tr class="memitem:a63160365ea1715bf340a4fac469fb1e6" id="r_a63160365ea1715bf340a4fac469fb1e6"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a63160365ea1715bf340a4fac469fb1e6">member_limits_valid</a> (const <a class="el" href="structplcopen_1_1core_1_1axis_1_1MotionLimits.html">MotionLimits</a> &amp;m)</td></tr>
+<tr class="memitem:aedcffc235421e40beeeb7cbfa1739038" id="r_aedcffc235421e40beeeb7cbfa1739038"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aedcffc235421e40beeeb7cbfa1739038">discrete_member_within_limits</a> (const <a class="el" href="structplcopen_1_1core_1_1axis_1_1MotionLimits.html">MotionLimits</a> &amp;ml, double vk, double ak, double jk)</td></tr>
+<tr class="memitem:a2e105135d8a5dbb1e01e8e05439e2417" id="r_a2e105135d8a5dbb1e01e8e05439e2417"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2e105135d8a5dbb1e01e8e05439e2417">inside_soft_limits</a> (const <a class="el" href="structplcopen_1_1core_1_1axis_1_1MotionLimits.html">MotionLimits</a> &amp;m, double pos)</td></tr>
+<tr class="memitem:a29235227838145669a7a32c3cc92341e" id="r_a29235227838145669a7a32c3cc92341e"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">geom::Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a29235227838145669a7a32c3cc92341e">resolved_delta</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">geom::Vec3</a> unit_direction, double path_length, bool has_path_delta, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">geom::Vec3</a> path_delta)</td></tr>
+<tr class="memitem:ac6b10dfd4c933e30f9885604a3321b95" id="r_ac6b10dfd4c933e30f9885604a3321b95"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">geom::Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac6b10dfd4c933e30f9885604a3321b95">eval_line_point</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">geom::Vec3</a> start_point, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">geom::Vec3</a> delta, double path_length, double s_position)</td></tr>
+<tr class="memitem:a0ca3e540cfb492e531543c5ccd37349e" id="r_a0ca3e540cfb492e531543c5ccd37349e"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0ca3e540cfb492e531543c5ccd37349e">prevalidate_base_line</a> (const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverInput.html">CartesianTakeoverInput</a> &amp;in, <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverCallCounts.html">CartesianTakeoverCallCounts</a> &amp;calls, std::array&lt; std::array&lt; double, 3 &gt;, <a class="el" href="#ae9d3a21279fde98ae425925eff59b627">PrevalidationSamples</a>+1 &gt; *grid_out=nullptr)</td></tr>
+<tr class="memitem:a21cfb5dbac42165272b427e7c0d520b0" id="r_a21cfb5dbac42165272b427e7c0d520b0"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a21cfb5dbac42165272b427e7c0d520b0">segment_exact_extrema_window</a> (const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Segment1D.html">otg::Segment1D</a> &amp;seg, double u_lo, double u_hi, bool compute_position_extrema, <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1SegmentExtrema.html">SegmentExtrema</a> &amp;out, const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> *limit_prune=nullptr)</td></tr>
+<tr class="memitem:adc8766e5cec396d2261656a28766eb9b" id="r_adc8766e5cec396d2261656a28766eb9b"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adc8766e5cec396d2261656a28766eb9b">base_profile_within_bounds</a> (const <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &amp;profile, double path_length)</td></tr>
+<tr class="memitem:a4f184c4793cfa88557d67a176b8897ac" id="r_a4f184c4793cfa88557d67a176b8897ac"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4f184c4793cfa88557d67a176b8897ac">compute_seed_state</a> (const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverInput.html">CartesianTakeoverInput</a> &amp;in, int seed_mode, double v_seed[3], double a_seed[3])</td></tr>
+<tr class="memitem:aac9107526d0c87c790c2916603835f16" id="r_aac9107526d0c87c790c2916603835f16"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aac9107526d0c87c790c2916603835f16">quintic_within_limits_fast</a> (const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Segment1D.html">otg::Segment1D</a> &amp;seg, const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> &amp;lim)</td></tr>
+<tr class="memitem:aee397ad870f5af3f1d2a5ea10a06d226" id="r_aee397ad870f5af3f1d2a5ea10a06d226"><td class="memItemLeft" align="right" valign="top">static double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aee397ad870f5af3f1d2a5ea10a06d226">profile_peak_abs_position</a> (const <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &amp;p)</td></tr>
+<tr class="memitem:ab4b8515e91d93e6870fa397c3a560eda" id="r_ab4b8515e91d93e6870fa397c3a560eda"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab4b8515e91d93e6870fa397c3a560eda">plan_fast_1d</a> (<a class="el" href="structplcopen_1_1core_1_1otg_1_1State1D.html">otg::State1D</a> from, double target_position, const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> &amp;limits, std::int64_t max_cycles_cap=0)</td></tr>
+<tr class="memitem:aa3af3b7e2c6964869d24d9d000b4180a" id="r_aa3af3b7e2c6964869d24d9d000b4180a"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa3af3b7e2c6964869d24d9d000b4180a">compute_base_path_envelope</a> (const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverInput.html">CartesianTakeoverInput</a> &amp;in, const double q_s_0[3], const double q_ss_0[3], <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1BasePathEnvelope.html">BasePathEnvelope</a> &amp;env)</td></tr>
+<tr class="memitem:a1dee62c44cd487e00529734c880b1e7a" id="r_a1dee62c44cd487e00529734c880b1e7a"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1dee62c44cd487e00529734c880b1e7a">compute_global_base_limits</a> (const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> &amp;cmd_limits, const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1BasePathEnvelope.html">BasePathEnvelope</a> &amp;env, const std::array&lt; <a class="el" href="structplcopen_1_1core_1_1axis_1_1MotionLimits.html">MotionLimits</a>, 3 &gt; &amp;member_limits, std::size_t n, <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> &amp;eff_out)</td></tr>
+<tr class="memitem:aec9017d00e2dd72a240dec9f59b6c57f" id="r_aec9017d00e2dd72a240dec9f59b6c57f"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aec9017d00e2dd72a240dec9f59b6c57f">verify_tail_peano_bounds</a> (const <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &amp;base_profile, std::int64_t tail_proof_start, std::int64_t base_dur, const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1BasePathEnvelope.html">BasePathEnvelope</a> &amp;env, const std::array&lt; <a class="el" href="structplcopen_1_1core_1_1axis_1_1MotionLimits.html">MotionLimits</a>, 3 &gt; &amp;member_limits, std::size_t n, double &amp;peak_limit_ratio)</td></tr>
+<tr class="memitem:a368415298a52de9d2e32caa9ef3e3c95" id="r_a368415298a52de9d2e32caa9ef3e3c95"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a368415298a52de9d2e32caa9ef3e3c95">evaluate_single_candidate</a> (const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverInput.html">CartesianTakeoverInput</a> &amp;in, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">geom::Vec3</a> delta, const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1BasePathEnvelope.html">BasePathEnvelope</a> &amp;env, const double q_s[3], const double q_ss[3], const double w_v[3], const double w_a[3], double denom_v, double denom_a, const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverTemplate.html">CartesianTakeoverTemplate</a> &amp;tpl, bool has_best, double best_tcp_tube, std::int64_t best_residual_duration, double best_max_limit_ratio, std::size_t max_inv_budget, <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1ResidualCache.html">ResidualCache</a> &amp;res_cache, <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlan.html">CartesianTakeoverPlan</a> &amp;cand_out, <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverCallCounts.html">CartesianTakeoverCallCounts</a> &amp;calls)</td></tr>
+<tr class="memitem:ab48194cfe54dcc059ffbdd52dc804a1e" id="r_ab48194cfe54dcc059ffbdd52dc804a1e"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab48194cfe54dcc059ffbdd52dc804a1e">is_better_plan_metrics</a> (double cand_tube, std::int64_t cand_h, double cand_ratio, double best_tube, std::int64_t best_h, double best_ratio)</td></tr>
+<tr class="memitem:ad9b5d4867cd7c95db010fd5316b87ec2" id="r_ad9b5d4867cd7c95db010fd5316b87ec2"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad9b5d4867cd7c95db010fd5316b87ec2">is_better_plan</a> (const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlan.html">CartesianTakeoverPlan</a> &amp;cand, const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlan.html">CartesianTakeoverPlan</a> &amp;best)</td></tr>
+<tr class="memitem:aa84bf76e9869618a0f3e97c93cea0aed" id="r_aa84bf76e9869618a0f3e97c93cea0aed"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa84bf76e9869618a0f3e97c93cea0aed">plan_with_templates</a> (const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverInput.html">CartesianTakeoverInput</a> &amp;in, const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverTemplate.html">CartesianTakeoverTemplate</a> *templates, std::size_t template_count, <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlan.html">CartesianTakeoverPlan</a> &amp;best_out, <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverCallCounts.html">CartesianTakeoverCallCounts</a> &amp;calls, bool enforce_candidate_cap=true, <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> *safe_base_limits_out=nullptr, bool *safe_base_limits_proven_out=nullptr)</td></tr>
+<tr class="memitem:ae04026707c19544e5f699f2739199c94" id="r_ae04026707c19544e5f699f2739199c94"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae04026707c19544e5f699f2739199c94">plan</a> (const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverInput.html">CartesianTakeoverInput</a> &amp;in, <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlan.html">CartesianTakeoverPlan</a> &amp;best_out, <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverCallCounts.html">CartesianTakeoverCallCounts</a> &amp;calls, <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> *safe_base_limits_out=nullptr, bool *safe_base_limits_proven_out=nullptr)</td></tr>
+<tr class="memitem:a0f48e337deb29af5d2f89461d468e7f2" id="r_a0f48e337deb29af5d2f89461d468e7f2"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0f48e337deb29af5d2f89461d468e7f2">profile_within_limits_exact</a> (const <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &amp;profile, const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> &amp;limits)</td></tr>
+<tr class="memitem:afabef67e347a60710881dd9c4497e087" id="r_afabef67e347a60710881dd9c4497e087"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afabef67e347a60710881dd9c4497e087">plan_bounded_1d_profile</a> (const <a class="el" href="structplcopen_1_1core_1_1otg_1_1State1D.html">otg::State1D</a> &amp;from, double target_pos, double path_length, const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> &amp;limits, const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> *verify_limits=nullptr)</td></tr>
+<tr class="memitem:a4f4cb53901c3ecf5a76afee65e2a14e5" id="r_a4f4cb53901c3ecf5a76afee65e2a14e5"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4f4cb53901c3ecf5a76afee65e2a14e5">plan_rest_base_profile</a> (double path_length, const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> &amp;limits)</td></tr>
+<tr class="memitem:ac29dea300d3a2174c4f35a05cc2baaaa" id="r_ac29dea300d3a2174c4f35a05cc2baaaa"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac29dea300d3a2174c4f35a05cc2baaaa">verify_rest_start_replay</a> (const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverInput.html">CartesianTakeoverInput</a> &amp;in, const <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &amp;rest_profile, <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverCallCounts.html">CartesianTakeoverCallCounts</a> &amp;calls, std::size_t max_inv_budget)</td></tr>
+<tr class="memitem:aa9d17534a51e6fa908e1b854de4ffedb" id="r_aa9d17534a51e6fa908e1b854de4ffedb"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa9d17534a51e6fa908e1b854de4ffedb">plan_stop</a> (const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverStopInput.html">CartesianTakeoverStopInput</a> &amp;in, <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverStopPlan.html">CartesianTakeoverStopPlan</a> &amp;plan_out)</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
+静态 Public 属性</h2></td></tr>
+<tr class="memitem:a28df7275f476fd624c6525c2cebf86b0" id="r_a28df7275f476fd624c6525c2cebf86b0"><td class="memItemLeft" align="right" valign="top">static constexpr double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a28df7275f476fd624c6525c2cebf86b0">DefaultCartesianTcpTubeLimit</a> = 0.05</td></tr>
+<tr class="memitem:aef0bee02b19205780f5eb5f317c30b81" id="r_aef0bee02b19205780f5eb5f317c30b81"><td class="memItemLeft" align="right" valign="top">static constexpr std::int64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aef0bee02b19205780f5eb5f317c30b81">MaxResidualCycles</a> = 128</td></tr>
+<tr class="memitem:ab7d21cdbfec2ba416ab6f9b3cecde030" id="r_ab7d21cdbfec2ba416ab6f9b3cecde030"><td class="memItemLeft" align="right" valign="top">static constexpr std::int64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab7d21cdbfec2ba416ab6f9b3cecde030">MaxReplayCycles</a> = <a class="el" href="#aef0bee02b19205780f5eb5f317c30b81">MaxResidualCycles</a> + 2</td></tr>
+<tr class="memitem:a72db701d44d63a0bd5f6c2da5e65dbb0" id="r_a72db701d44d63a0bd5f6c2da5e65dbb0"><td class="memItemLeft" align="right" valign="top">static constexpr std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a72db701d44d63a0bd5f6c2da5e65dbb0">MaxCandidates</a> = 12</td></tr>
+<tr class="memitem:ae9d3a21279fde98ae425925eff59b627" id="r_ae9d3a21279fde98ae425925eff59b627"><td class="memItemLeft" align="right" valign="top">static constexpr std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae9d3a21279fde98ae425925eff59b627">PrevalidationSamples</a> = 32</td></tr>
+<tr class="memitem:a62c72f0ff5ab3db2e7434d220794da32" id="r_a62c72f0ff5ab3db2e7434d220794da32"><td class="memItemLeft" align="right" valign="top">static constexpr double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a62c72f0ff5ab3db2e7434d220794da32">DynamicsTolerance</a> = 1.0e-9</td></tr>
+<tr class="memitem:ae543ef0930648881b92a87db45d66098" id="r_ae543ef0930648881b92a87db45d66098"><td class="memItemLeft" align="right" valign="top">static constexpr double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae543ef0930648881b92a87db45d66098">RelativeLimitTolerance</a> = 1.0e-9</td></tr>
+<tr class="memitem:a74375865b1bff32796a91f5e12159326" id="r_a74375865b1bff32796a91f5e12159326"><td class="memItemLeft" align="right" valign="top">static constexpr double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a74375865b1bff32796a91f5e12159326">CertifiedHeadroomScale</a> = 1.0 - 1.0e-8</td></tr>
+<tr class="memitem:ab38281502725e0e532617a8da4d455c7" id="r_ab38281502725e0e532617a8da4d455c7"><td class="memItemLeft" align="right" valign="top">static constexpr double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab38281502725e0e532617a8da4d455c7">MaxPlanCyclesDouble</a> = 1.0e12</td></tr>
+<tr class="memitem:a197919fbfb48641e6a61eed9026903df" id="r_a197919fbfb48641e6a61eed9026903df"><td class="memItemLeft" align="right" valign="top">static constexpr double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a197919fbfb48641e6a61eed9026903df">SoftLimitTolerance</a> = 1.0e-9</td></tr>
+<tr class="memitem:a7af3f98c5643298655f8fd3d25b2a515" id="r_a7af3f98c5643298655f8fd3d25b2a515"><td class="memItemLeft" align="right" valign="top">static constexpr double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7af3f98c5643298655f8fd3d25b2a515">StateZeroTolerance</a> = 1.0e-12</td></tr>
+<tr class="memitem:a4010a65246b845959b2928c2a0aebacb" id="r_a4010a65246b845959b2928c2a0aebacb"><td class="memItemLeft" align="right" valign="top">static constexpr double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4010a65246b845959b2928c2a0aebacb">ProjectionDenomFloor</a> = 1.0e-12</td></tr>
+<tr class="memitem:a5800997e15842d19bf0e68d99b1a9508" id="r_a5800997e15842d19bf0e68d99b1a9508"><td class="memItemLeft" align="right" valign="top">static constexpr std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5800997e15842d19bf0e68d99b1a9508">DefaultTemplateCount</a> = 6</td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock">
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00164">164</a> 行定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">成员函数说明</h2>
+<a id="adc8766e5cec396d2261656a28766eb9b" name="adc8766e5cec396d2261656a28766eb9b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adc8766e5cec396d2261656a28766eb9b">&#9670;&#160;</a></span>base_profile_within_bounds()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::axis::CartesianTakeoverPlanner::base_profile_within_bounds </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>profile</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>path_length</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00686">686</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa3af3b7e2c6964869d24d9d000b4180a" name="aa3af3b7e2c6964869d24d9d000b4180a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa3af3b7e2c6964869d24d9d000b4180a">&#9670;&#160;</a></span>compute_base_path_envelope()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a> plcopen::core::axis::CartesianTakeoverPlanner::compute_base_path_envelope </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverInput.html">CartesianTakeoverInput</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>in</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const double</td>          <td class="paramname"><span class="paramname"><em>q_s_0</em></span>[3], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const double</td>          <td class="paramname"><span class="paramname"><em>q_ss_0</em></span>[3], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1BasePathEnvelope.html">BasePathEnvelope</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>env</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l01177">1177</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a1dee62c44cd487e00529734c880b1e7a" name="a1dee62c44cd487e00529734c880b1e7a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1dee62c44cd487e00529734c880b1e7a">&#9670;&#160;</a></span>compute_global_base_limits()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::axis::CartesianTakeoverPlanner::compute_global_base_limits </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>cmd_limits</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1BasePathEnvelope.html">BasePathEnvelope</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>env</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::array&lt; <a class="el" href="structplcopen_1_1core_1_1axis_1_1MotionLimits.html">MotionLimits</a>, 3 &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>member_limits</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::size_t</td>          <td class="paramname"><span class="paramname"><em>n</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>eff_out</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l01315">1315</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a4f184c4793cfa88557d67a176b8897ac" name="a4f184c4793cfa88557d67a176b8897ac"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4f184c4793cfa88557d67a176b8897ac">&#9670;&#160;</a></span>compute_seed_state()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void plcopen::core::axis::CartesianTakeoverPlanner::compute_seed_state </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverInput.html">CartesianTakeoverInput</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>in</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>seed_mode</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>v_seed</em></span>[3], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>a_seed</em></span>[3]&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00723">723</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a9d5a200d4aa83eb6a4dcb189ae8383a4" name="a9d5a200d4aa83eb6a4dcb189ae8383a4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9d5a200d4aa83eb6a4dcb189ae8383a4">&#9670;&#160;</a></span>default_templates()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const std::array&lt; <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverTemplate.html">CartesianTakeoverTemplate</a>, <a class="el" href="#a5800997e15842d19bf0e68d99b1a9508">DefaultTemplateCount</a> &gt; &amp; plcopen::core::axis::CartesianTakeoverPlanner::default_templates </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00187">187</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aedcffc235421e40beeeb7cbfa1739038" name="aedcffc235421e40beeeb7cbfa1739038"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aedcffc235421e40beeeb7cbfa1739038">&#9670;&#160;</a></span>discrete_member_within_limits()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::axis::CartesianTakeoverPlanner::discrete_member_within_limits </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1MotionLimits.html">MotionLimits</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>ml</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>vk</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>ak</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>jk</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00218">218</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac6b10dfd4c933e30f9885604a3321b95" name="ac6b10dfd4c933e30f9885604a3321b95"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac6b10dfd4c933e30f9885604a3321b95">&#9670;&#160;</a></span>eval_line_point()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">geom::Vec3</a> plcopen::core::axis::CartesianTakeoverPlanner::eval_line_point </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">geom::Vec3</a></td>          <td class="paramname"><span class="paramname"><em>start_point</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">geom::Vec3</a></td>          <td class="paramname"><span class="paramname"><em>delta</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>path_length</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>s_position</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00266">266</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a368415298a52de9d2e32caa9ef3e3c95" name="a368415298a52de9d2e32caa9ef3e3c95"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a368415298a52de9d2e32caa9ef3e3c95">&#9670;&#160;</a></span>evaluate_single_candidate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::axis::CartesianTakeoverPlanner::evaluate_single_candidate </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverInput.html">CartesianTakeoverInput</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>in</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">geom::Vec3</a></td>          <td class="paramname"><span class="paramname"><em>delta</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1BasePathEnvelope.html">BasePathEnvelope</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>env</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const double</td>          <td class="paramname"><span class="paramname"><em>q_s</em></span>[3], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const double</td>          <td class="paramname"><span class="paramname"><em>q_ss</em></span>[3], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const double</td>          <td class="paramname"><span class="paramname"><em>w_v</em></span>[3], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const double</td>          <td class="paramname"><span class="paramname"><em>w_a</em></span>[3], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>denom_v</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>denom_a</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverTemplate.html">CartesianTakeoverTemplate</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>tpl</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>has_best</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>best_tcp_tube</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::int64_t</td>          <td class="paramname"><span class="paramname"><em>best_residual_duration</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>best_max_limit_ratio</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::size_t</td>          <td class="paramname"><span class="paramname"><em>max_inv_budget</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1ResidualCache.html">ResidualCache</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>res_cache</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlan.html">CartesianTakeoverPlan</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>cand_out</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverCallCounts.html">CartesianTakeoverCallCounts</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>calls</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l01551">1551</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2e105135d8a5dbb1e01e8e05439e2417" name="a2e105135d8a5dbb1e01e8e05439e2417"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2e105135d8a5dbb1e01e8e05439e2417">&#9670;&#160;</a></span>inside_soft_limits()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::axis::CartesianTakeoverPlanner::inside_soft_limits </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1MotionLimits.html">MotionLimits</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>m</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>pos</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00234">234</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ad9b5d4867cd7c95db010fd5316b87ec2" name="ad9b5d4867cd7c95db010fd5316b87ec2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad9b5d4867cd7c95db010fd5316b87ec2">&#9670;&#160;</a></span>is_better_plan()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::axis::CartesianTakeoverPlanner::is_better_plan </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlan.html">CartesianTakeoverPlan</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>cand</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlan.html">CartesianTakeoverPlan</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>best</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l02151">2151</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab48194cfe54dcc059ffbdd52dc804a1e" name="ab48194cfe54dcc059ffbdd52dc804a1e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab48194cfe54dcc059ffbdd52dc804a1e">&#9670;&#160;</a></span>is_better_plan_metrics()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::axis::CartesianTakeoverPlanner::is_better_plan_metrics </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>cand_tube</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::int64_t</td>          <td class="paramname"><span class="paramname"><em>cand_h</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>cand_ratio</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>best_tube</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::int64_t</td>          <td class="paramname"><span class="paramname"><em>best_h</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>best_ratio</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l02135">2135</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a63160365ea1715bf340a4fac469fb1e6" name="a63160365ea1715bf340a4fac469fb1e6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a63160365ea1715bf340a4fac469fb1e6">&#9670;&#160;</a></span>member_limits_valid()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::axis::CartesianTakeoverPlanner::member_limits_valid </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1MotionLimits.html">MotionLimits</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>m</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00206">206</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ae04026707c19544e5f699f2739199c94" name="ae04026707c19544e5f699f2739199c94"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae04026707c19544e5f699f2739199c94">&#9670;&#160;</a></span>plan()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a> plcopen::core::axis::CartesianTakeoverPlanner::plan </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverInput.html">CartesianTakeoverInput</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>in</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlan.html">CartesianTakeoverPlan</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>best_out</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverCallCounts.html">CartesianTakeoverCallCounts</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>calls</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> *</td>          <td class="paramname"><span class="paramname"><em>safe_base_limits_out</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool *</td>          <td class="paramname"><span class="paramname"><em>safe_base_limits_proven_out</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l02327">2327</a> 行定义.</p>
+
+</div>
+</div>
+<a id="afabef67e347a60710881dd9c4497e087" name="afabef67e347a60710881dd9c4497e087"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afabef67e347a60710881dd9c4497e087">&#9670;&#160;</a></span>plan_bounded_1d_profile()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &gt; plcopen::core::axis::CartesianTakeoverPlanner::plan_bounded_1d_profile </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1otg_1_1State1D.html">otg::State1D</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>from</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>target_pos</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>path_length</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>limits</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> *</td>          <td class="paramname"><span class="paramname"><em>verify_limits</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l02370">2370</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab4b8515e91d93e6870fa397c3a560eda" name="ab4b8515e91d93e6870fa397c3a560eda"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab4b8515e91d93e6870fa397c3a560eda">&#9670;&#160;</a></span>plan_fast_1d()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &gt; plcopen::core::axis::CartesianTakeoverPlanner::plan_fast_1d </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1otg_1_1State1D.html">otg::State1D</a></td>          <td class="paramname"><span class="paramname"><em>from</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>target_position</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>limits</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::int64_t</td>          <td class="paramname"><span class="paramname"><em>max_cycles_cap</em></span><span class="paramdefsep"> = </span><span class="paramdefval">0</span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00900">900</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a4f4cb53901c3ecf5a76afee65e2a14e5" name="a4f4cb53901c3ecf5a76afee65e2a14e5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4f4cb53901c3ecf5a76afee65e2a14e5">&#9670;&#160;</a></span>plan_rest_base_profile()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &gt; plcopen::core::axis::CartesianTakeoverPlanner::plan_rest_base_profile </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>path_length</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>limits</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l02633">2633</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa9d17534a51e6fa908e1b854de4ffedb" name="aa9d17534a51e6fa908e1b854de4ffedb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa9d17534a51e6fa908e1b854de4ffedb">&#9670;&#160;</a></span>plan_stop()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a> plcopen::core::axis::CartesianTakeoverPlanner::plan_stop </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverStopInput.html">CartesianTakeoverStopInput</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>in</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverStopPlan.html">CartesianTakeoverStopPlan</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>plan_out</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l02710">2710</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa84bf76e9869618a0f3e97c93cea0aed" name="aa84bf76e9869618a0f3e97c93cea0aed"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa84bf76e9869618a0f3e97c93cea0aed">&#9670;&#160;</a></span>plan_with_templates()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a> plcopen::core::axis::CartesianTakeoverPlanner::plan_with_templates </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverInput.html">CartesianTakeoverInput</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>in</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverTemplate.html">CartesianTakeoverTemplate</a> *</td>          <td class="paramname"><span class="paramname"><em>templates</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::size_t</td>          <td class="paramname"><span class="paramname"><em>template_count</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlan.html">CartesianTakeoverPlan</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>best_out</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverCallCounts.html">CartesianTakeoverCallCounts</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>calls</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>enforce_candidate_cap</em></span><span class="paramdefsep"> = </span><span class="paramdefval">true</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> *</td>          <td class="paramname"><span class="paramname"><em>safe_base_limits_out</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool *</td>          <td class="paramname"><span class="paramname"><em>safe_base_limits_proven_out</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l02164">2164</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0ca3e540cfb492e531543c5ccd37349e" name="a0ca3e540cfb492e531543c5ccd37349e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0ca3e540cfb492e531543c5ccd37349e">&#9670;&#160;</a></span>prevalidate_base_line()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a> plcopen::core::axis::CartesianTakeoverPlanner::prevalidate_base_line </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverInput.html">CartesianTakeoverInput</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>in</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverCallCounts.html">CartesianTakeoverCallCounts</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>calls</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::array&lt; std::array&lt; double, 3 &gt;, <a class="el" href="#ae9d3a21279fde98ae425925eff59b627">PrevalidationSamples</a>+1 &gt; *</td>          <td class="paramname"><span class="paramname"><em>grid_out</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00285">285</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aee397ad870f5af3f1d2a5ea10a06d226" name="aee397ad870f5af3f1d2a5ea10a06d226"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aee397ad870f5af3f1d2a5ea10a06d226">&#9670;&#160;</a></span>profile_peak_abs_position()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::axis::CartesianTakeoverPlanner::profile_peak_abs_position </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>p</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00873">873</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a0f48e337deb29af5d2f89461d468e7f2" name="a0f48e337deb29af5d2f89461d468e7f2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0f48e337deb29af5d2f89461d468e7f2">&#9670;&#160;</a></span>profile_within_limits_exact()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::axis::CartesianTakeoverPlanner::profile_within_limits_exact </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>profile</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>limits</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l02340">2340</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aac9107526d0c87c790c2916603835f16" name="aac9107526d0c87c790c2916603835f16"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aac9107526d0c87c790c2916603835f16">&#9670;&#160;</a></span>quintic_within_limits_fast()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::axis::CartesianTakeoverPlanner::quintic_within_limits_fast </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Segment1D.html">otg::Segment1D</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>seg</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>lim</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00856">856</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a29235227838145669a7a32c3cc92341e" name="a29235227838145669a7a32c3cc92341e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a29235227838145669a7a32c3cc92341e">&#9670;&#160;</a></span>resolved_delta()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">geom::Vec3</a> plcopen::core::axis::CartesianTakeoverPlanner::resolved_delta </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">geom::Vec3</a></td>          <td class="paramname"><span class="paramname"><em>unit_direction</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>path_length</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>has_path_delta</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">geom::Vec3</a></td>          <td class="paramname"><span class="paramname"><em>path_delta</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00248">248</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a21cfb5dbac42165272b427e7c0d520b0" name="a21cfb5dbac42165272b427e7c0d520b0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a21cfb5dbac42165272b427e7c0d520b0">&#9670;&#160;</a></span>segment_exact_extrema_window()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::axis::CartesianTakeoverPlanner::segment_exact_extrema_window </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Segment1D.html">otg::Segment1D</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>seg</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>u_lo</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>u_hi</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>compute_position_extrema</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1SegmentExtrema.html">SegmentExtrema</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>out</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1otg_1_1Limits1D.html">otg::Limits1D</a> *</td>          <td class="paramname"><span class="paramname"><em>limit_prune</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00345">345</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac29dea300d3a2174c4f35a05cc2baaaa" name="ac29dea300d3a2174c4f35a05cc2baaaa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac29dea300d3a2174c4f35a05cc2baaaa">&#9670;&#160;</a></span>verify_rest_start_replay()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::axis::CartesianTakeoverPlanner::verify_rest_start_replay </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverInput.html">CartesianTakeoverInput</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>in</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>rest_profile</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverCallCounts.html">CartesianTakeoverCallCounts</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>calls</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::size_t</td>          <td class="paramname"><span class="paramname"><em>max_inv_budget</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l02641">2641</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aec9017d00e2dd72a240dec9f59b6c57f" name="aec9017d00e2dd72a240dec9f59b6c57f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aec9017d00e2dd72a240dec9f59b6c57f">&#9670;&#160;</a></span>verify_tail_peano_bounds()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::axis::CartesianTakeoverPlanner::verify_tail_peano_bounds </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classplcopen_1_1core_1_1otg_1_1Profile1D.html">otg::Profile1D</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>base_profile</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::int64_t</td>          <td class="paramname"><span class="paramname"><em>tail_proof_start</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::int64_t</td>          <td class="paramname"><span class="paramname"><em>base_dur</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1BasePathEnvelope.html">BasePathEnvelope</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>env</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::array&lt; <a class="el" href="structplcopen_1_1core_1_1axis_1_1MotionLimits.html">MotionLimits</a>, 3 &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>member_limits</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::size_t</td>          <td class="paramname"><span class="paramname"><em>n</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double &amp;</td>          <td class="paramname"><span class="paramname"><em>peak_limit_ratio</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l01476">1476</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">类成员变量说明</h2>
+<a id="a74375865b1bff32796a91f5e12159326" name="a74375865b1bff32796a91f5e12159326"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a74375865b1bff32796a91f5e12159326">&#9670;&#160;</a></span>CertifiedHeadroomScale</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::axis::CartesianTakeoverPlanner::CertifiedHeadroomScale = 1.0 - 1.0e-8</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00174">174</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a28df7275f476fd624c6525c2cebf86b0" name="a28df7275f476fd624c6525c2cebf86b0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a28df7275f476fd624c6525c2cebf86b0">&#9670;&#160;</a></span>DefaultCartesianTcpTubeLimit</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::axis::CartesianTakeoverPlanner::DefaultCartesianTcpTubeLimit = 0.05</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00167">167</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a5800997e15842d19bf0e68d99b1a9508" name="a5800997e15842d19bf0e68d99b1a9508"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5800997e15842d19bf0e68d99b1a9508">&#9670;&#160;</a></span>DefaultTemplateCount</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::size_t plcopen::core::axis::CartesianTakeoverPlanner::DefaultTemplateCount = 6</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00186">186</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a62c72f0ff5ab3db2e7434d220794da32" name="a62c72f0ff5ab3db2e7434d220794da32"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a62c72f0ff5ab3db2e7434d220794da32">&#9670;&#160;</a></span>DynamicsTolerance</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::axis::CartesianTakeoverPlanner::DynamicsTolerance = 1.0e-9</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00172">172</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a72db701d44d63a0bd5f6c2da5e65dbb0" name="a72db701d44d63a0bd5f6c2da5e65dbb0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a72db701d44d63a0bd5f6c2da5e65dbb0">&#9670;&#160;</a></span>MaxCandidates</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::size_t plcopen::core::axis::CartesianTakeoverPlanner::MaxCandidates = 12</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00170">170</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab38281502725e0e532617a8da4d455c7" name="ab38281502725e0e532617a8da4d455c7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab38281502725e0e532617a8da4d455c7">&#9670;&#160;</a></span>MaxPlanCyclesDouble</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::axis::CartesianTakeoverPlanner::MaxPlanCyclesDouble = 1.0e12</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00175">175</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab7d21cdbfec2ba416ab6f9b3cecde030" name="ab7d21cdbfec2ba416ab6f9b3cecde030"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab7d21cdbfec2ba416ab6f9b3cecde030">&#9670;&#160;</a></span>MaxReplayCycles</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::int64_t plcopen::core::axis::CartesianTakeoverPlanner::MaxReplayCycles = <a class="el" href="#aef0bee02b19205780f5eb5f317c30b81">MaxResidualCycles</a> + 2</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00169">169</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aef0bee02b19205780f5eb5f317c30b81" name="aef0bee02b19205780f5eb5f317c30b81"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aef0bee02b19205780f5eb5f317c30b81">&#9670;&#160;</a></span>MaxResidualCycles</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::int64_t plcopen::core::axis::CartesianTakeoverPlanner::MaxResidualCycles = 128</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00168">168</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ae9d3a21279fde98ae425925eff59b627" name="ae9d3a21279fde98ae425925eff59b627"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae9d3a21279fde98ae425925eff59b627">&#9670;&#160;</a></span>PrevalidationSamples</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::size_t plcopen::core::axis::CartesianTakeoverPlanner::PrevalidationSamples = 32</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00171">171</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a4010a65246b845959b2928c2a0aebacb" name="a4010a65246b845959b2928c2a0aebacb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4010a65246b845959b2928c2a0aebacb">&#9670;&#160;</a></span>ProjectionDenomFloor</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::axis::CartesianTakeoverPlanner::ProjectionDenomFloor = 1.0e-12</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00178">178</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ae543ef0930648881b92a87db45d66098" name="ae543ef0930648881b92a87db45d66098"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae543ef0930648881b92a87db45d66098">&#9670;&#160;</a></span>RelativeLimitTolerance</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::axis::CartesianTakeoverPlanner::RelativeLimitTolerance = 1.0e-9</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00173">173</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a197919fbfb48641e6a61eed9026903df" name="a197919fbfb48641e6a61eed9026903df"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a197919fbfb48641e6a61eed9026903df">&#9670;&#160;</a></span>SoftLimitTolerance</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::axis::CartesianTakeoverPlanner::SoftLimitTolerance = 1.0e-9</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00176">176</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a7af3f98c5643298655f8fd3d25b2a515" name="a7af3f98c5643298655f8fd3d25b2a515"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7af3f98c5643298655f8fd3d25b2a515">&#9670;&#160;</a></span>StateZeroTolerance</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::axis::CartesianTakeoverPlanner::StateZeroTolerance = 1.0e-12</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a> 第 <a class="el" href="cartesian__takeover__planner_8h_source.html#l00177">177</a> 行定义.</p>
+
+</div>
+</div>
+<hr/>该类的文档由以下文件生成:<ul>
+<li>core/axis/<a class="el" href="cartesian__takeover__planner_8h_source.html">cartesian_takeover_planner.h</a></li>
+</ul>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="namespaceplcopen.html">plcopen</a></li><li class="navelem"><a href="namespaceplcopen_1_1core.html">core</a></li><li class="navelem"><a href="namespaceplcopen_1_1core_1_1axis.html">axis</a></li><li class="navelem"><a href="classplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner.html">CartesianTakeoverPlanner</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0 </li>
+  </ul>
+</div>
+</body>
+</html>

@@ -1,0 +1,603 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.15.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>plcopen: plcopen::core::exec::MasterTrackingFilter类 参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">plcopen<span id="projectnumber">&#160;0.22.0</span>
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.15.0 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<script type="text/javascript">
+$(function() {
+  initMenu('',true,false,'search.php','搜索',true);
+  $(function() { init_search(); });
+});
+</script>
+<div id="main-nav"></div>
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" style="-moz-user-select:none;" 
+       class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+$(function(){initNavTree('classplcopen_1_1core_1_1exec_1_1MasterTrackingFilter.html','','classplcopen_1_1core_1_1exec_1_1MasterTrackingFilter-members'); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">plcopen::core::exec::MasterTrackingFilter类 参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p><code>#include &lt;<a class="el" href="master__filter_8h_source.html">master_filter.h</a>&gt;</code></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public 成员函数</h2></td></tr>
+<tr class="memitem:afd5ec70077f9e96b1b859e423f7c8c1f" id="r_afd5ec70077f9e96b1b859e423f7c8c1f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afd5ec70077f9e96b1b859e423f7c8c1f">configure</a> (const <a class="el" href="structplcopen_1_1core_1_1exec_1_1MasterFilterConfig.html">MasterFilterConfig</a> &amp;<a class="el" href="#aa30355938cb3f9935eee9634ab339914">config</a>)</td></tr>
+<tr class="memitem:af3602f3a5f636a676f0543f6b9e6b749" id="r_af3602f3a5f636a676f0543f6b9e6b749"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af3602f3a5f636a676f0543f6b9e6b749">configured</a> () const</td></tr>
+<tr class="memitem:aa30355938cb3f9935eee9634ab339914" id="r_aa30355938cb3f9935eee9634ab339914"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structplcopen_1_1core_1_1exec_1_1MasterFilterConfig.html">MasterFilterConfig</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa30355938cb3f9935eee9634ab339914">config</a> () const</td></tr>
+<tr class="memitem:af501e57f280b50af300bc0f7675bce0e" id="r_af501e57f280b50af300bc0f7675bce0e"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af501e57f280b50af300bc0f7675bce0e">alpha</a> () const</td></tr>
+<tr class="memitem:a94dab90fc63f8105bf134c3cdd80b8ea" id="r_a94dab90fc63f8105bf134c3cdd80b8ea"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a94dab90fc63f8105bf134c3cdd80b8ea">beta</a> () const</td></tr>
+<tr class="memitem:a2644119181e37f065e96a9da1f65594e" id="r_a2644119181e37f065e96a9da1f65594e"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2644119181e37f065e96a9da1f65594e">gamma</a> () const</td></tr>
+<tr class="memitem:a435860cf22c350a5e015eded05c1c4c6" id="r_a435860cf22c350a5e015eded05c1c4c6"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structplcopen_1_1core_1_1exec_1_1MasterFilterState.html">MasterFilterState</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a435860cf22c350a5e015eded05c1c4c6">state</a> () const</td></tr>
+<tr class="memitem:ac8980521829317a59ca36c2a8e5890ae" id="r_ac8980521829317a59ca36c2a8e5890ae"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structplcopen_1_1core_1_1exec_1_1MasterFilterState.html">MasterFilterState</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac8980521829317a59ca36c2a8e5890ae">filtered_state</a> () const</td></tr>
+<tr class="memitem:adc81dc6895f7d9d705563c875676a32b" id="r_adc81dc6895f7d9d705563c875676a32b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adc81dc6895f7d9d705563c875676a32b">reset</a> ()</td></tr>
+<tr class="memitem:a1a4824498a78f283f3772635b7a199f4" id="r_a1a4824498a78f283f3772635b7a199f4"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1a4824498a78f283f3772635b7a199f4">prime</a> (double position, double velocity=0.0, double acceleration=0.0)</td></tr>
+<tr class="memitem:a01ad8ea500c6700632aca727f8dd077c" id="r_a01ad8ea500c6700632aca727f8dd077c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a01ad8ea500c6700632aca727f8dd077c">reanchor</a> (double new_position)</td></tr>
+<tr class="memitem:a6be6cf9d5ece21983908e891fd036cfa" id="r_a6be6cf9d5ece21983908e891fd036cfa"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6be6cf9d5ece21983908e891fd036cfa">update</a> (double measured_position, <a class="el" href="structplcopen_1_1core_1_1exec_1_1MasterFilterState.html">MasterFilterState</a> &amp;out)</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
+静态 Public 属性</h2></td></tr>
+<tr class="memitem:a18f77b71996bf18d3ae34c83a35a0214" id="r_a18f77b71996bf18d3ae34c83a35a0214"><td class="memItemLeft" align="right" valign="top">static constexpr double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a18f77b71996bf18d3ae34c83a35a0214">MaxPoleRadius</a> = 0.9999</td></tr>
+<tr class="memitem:a6470f0f68f0f1041c000e39480e829a4" id="r_a6470f0f68f0f1041c000e39480e829a4"><td class="memItemLeft" align="right" valign="top">static constexpr double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6470f0f68f0f1041c000e39480e829a4">MaxLeadCycles</a> = 16.0</td></tr>
+<tr class="memitem:a71dce19104fd57d06912ca03b2175925" id="r_a71dce19104fd57d06912ca03b2175925"><td class="memItemLeft" align="right" valign="top">static constexpr double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a71dce19104fd57d06912ca03b2175925">MaxModuloTurns</a> = 1.0e12</td></tr>
+<tr class="memitem:a976b4f5670151d4defb69ab6e75a8fb4" id="r_a976b4f5670151d4defb69ab6e75a8fb4"><td class="memItemLeft" align="right" valign="top">static constexpr std::int64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a976b4f5670151d4defb69ab6e75a8fb4">MaxModuloTurnsInt</a> = 1000000000000LL</td></tr>
+<tr class="memitem:a60ee45b48ef95c928aedd544aa8cf43f" id="r_a60ee45b48ef95c928aedd544aa8cf43f"><td class="memItemLeft" align="right" valign="top">static constexpr double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a60ee45b48ef95c928aedd544aa8cf43f">MinModuloPeriod</a> = 2.0 * std::numeric_limits&lt;double&gt;::min()</td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock">
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00074">74</a> 行定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">成员函数说明</h2>
+<a id="af501e57f280b50af300bc0f7675bce0e" name="af501e57f280b50af300bc0f7675bce0e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af501e57f280b50af300bc0f7675bce0e">&#9670;&#160;</a></span>alpha()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::exec::MasterTrackingFilter::alpha </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00182">182</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a94dab90fc63f8105bf134c3cdd80b8ea" name="a94dab90fc63f8105bf134c3cdd80b8ea"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a94dab90fc63f8105bf134c3cdd80b8ea">&#9670;&#160;</a></span>beta()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::exec::MasterTrackingFilter::beta </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00183">183</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aa30355938cb3f9935eee9634ab339914" name="aa30355938cb3f9935eee9634ab339914"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa30355938cb3f9935eee9634ab339914">&#9670;&#160;</a></span>config()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="structplcopen_1_1core_1_1exec_1_1MasterFilterConfig.html">MasterFilterConfig</a> &amp; plcopen::core::exec::MasterTrackingFilter::config </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00181">181</a> 行定义.</p>
+
+</div>
+</div>
+<a id="afd5ec70077f9e96b1b859e423f7c8c1f" name="afd5ec70077f9e96b1b859e423f7c8c1f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afd5ec70077f9e96b1b859e423f7c8c1f">&#9670;&#160;</a></span>configure()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a> plcopen::core::exec::MasterTrackingFilter::configure </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1exec_1_1MasterFilterConfig.html">MasterFilterConfig</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>config</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00083">83</a> 行定义.</p>
+
+</div>
+</div>
+<a id="af3602f3a5f636a676f0543f6b9e6b749" name="af3602f3a5f636a676f0543f6b9e6b749"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af3602f3a5f636a676f0543f6b9e6b749">&#9670;&#160;</a></span>configured()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::exec::MasterTrackingFilter::configured </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00180">180</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ac8980521829317a59ca36c2a8e5890ae" name="ac8980521829317a59ca36c2a8e5890ae"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac8980521829317a59ca36c2a8e5890ae">&#9670;&#160;</a></span>filtered_state()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="structplcopen_1_1core_1_1exec_1_1MasterFilterState.html">MasterFilterState</a> &amp; plcopen::core::exec::MasterTrackingFilter::filtered_state </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00186">186</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2644119181e37f065e96a9da1f65594e" name="a2644119181e37f065e96a9da1f65594e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2644119181e37f065e96a9da1f65594e">&#9670;&#160;</a></span>gamma()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::exec::MasterTrackingFilter::gamma </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00184">184</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a1a4824498a78f283f3772635b7a199f4" name="a1a4824498a78f283f3772635b7a199f4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1a4824498a78f283f3772635b7a199f4">&#9670;&#160;</a></span>prime()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a> plcopen::core::exec::MasterTrackingFilter::prime </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>position</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>velocity</em></span><span class="paramdefsep"> = </span><span class="paramdefval">0.0</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>acceleration</em></span><span class="paramdefsep"> = </span><span class="paramdefval">0.0</span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00199">199</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a01ad8ea500c6700632aca727f8dd077c" name="a01ad8ea500c6700632aca727f8dd077c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a01ad8ea500c6700632aca727f8dd077c">&#9670;&#160;</a></span>reanchor()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a> plcopen::core::exec::MasterTrackingFilter::reanchor </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>new_position</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00234">234</a> 行定义.</p>
+
+</div>
+</div>
+<a id="adc81dc6895f7d9d705563c875676a32b" name="adc81dc6895f7d9d705563c875676a32b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adc81dc6895f7d9d705563c875676a32b">&#9670;&#160;</a></span>reset()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void plcopen::core::exec::MasterTrackingFilter::reset </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00188">188</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a435860cf22c350a5e015eded05c1c4c6" name="a435860cf22c350a5e015eded05c1c4c6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a435860cf22c350a5e015eded05c1c4c6">&#9670;&#160;</a></span>state()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="structplcopen_1_1core_1_1exec_1_1MasterFilterState.html">MasterFilterState</a> &amp; plcopen::core::exec::MasterTrackingFilter::state </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00185">185</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a6be6cf9d5ece21983908e891fd036cfa" name="a6be6cf9d5ece21983908e891fd036cfa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6be6cf9d5ece21983908e891fd036cfa">&#9670;&#160;</a></span>update()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a> plcopen::core::exec::MasterTrackingFilter::update </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>measured_position</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1exec_1_1MasterFilterState.html">MasterFilterState</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00265">265</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">类成员变量说明</h2>
+<a id="a6470f0f68f0f1041c000e39480e829a4" name="a6470f0f68f0f1041c000e39480e829a4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6470f0f68f0f1041c000e39480e829a4">&#9670;&#160;</a></span>MaxLeadCycles</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::exec::MasterTrackingFilter::MaxLeadCycles = 16.0</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00078">78</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a71dce19104fd57d06912ca03b2175925" name="a71dce19104fd57d06912ca03b2175925"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a71dce19104fd57d06912ca03b2175925">&#9670;&#160;</a></span>MaxModuloTurns</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::exec::MasterTrackingFilter::MaxModuloTurns = 1.0e12</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00079">79</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a976b4f5670151d4defb69ab6e75a8fb4" name="a976b4f5670151d4defb69ab6e75a8fb4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a976b4f5670151d4defb69ab6e75a8fb4">&#9670;&#160;</a></span>MaxModuloTurnsInt</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::int64_t plcopen::core::exec::MasterTrackingFilter::MaxModuloTurnsInt = 1000000000000LL</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00080">80</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a18f77b71996bf18d3ae34c83a35a0214" name="a18f77b71996bf18d3ae34c83a35a0214"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a18f77b71996bf18d3ae34c83a35a0214">&#9670;&#160;</a></span>MaxPoleRadius</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::exec::MasterTrackingFilter::MaxPoleRadius = 0.9999</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00077">77</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a60ee45b48ef95c928aedd544aa8cf43f" name="a60ee45b48ef95c928aedd544aa8cf43f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a60ee45b48ef95c928aedd544aa8cf43f">&#9670;&#160;</a></span>MinModuloPeriod</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double plcopen::core::exec::MasterTrackingFilter::MinModuloPeriod = 2.0 * std::numeric_limits&lt;double&gt;::min()</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="master__filter_8h_source.html">master_filter.h</a> 第 <a class="el" href="master__filter_8h_source.html#l00081">81</a> 行定义.</p>
+
+</div>
+</div>
+<hr/>该类的文档由以下文件生成:<ul>
+<li>core/exec/<a class="el" href="master__filter_8h_source.html">master_filter.h</a></li>
+</ul>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="namespaceplcopen.html">plcopen</a></li><li class="navelem"><a href="namespaceplcopen_1_1core.html">core</a></li><li class="navelem"><a href="namespaceplcopen_1_1core_1_1exec.html">exec</a></li><li class="navelem"><a href="classplcopen_1_1core_1_1exec_1_1MasterTrackingFilter.html">MasterTrackingFilter</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0 </li>
+  </ul>
+</div>
+</body>
+</html>

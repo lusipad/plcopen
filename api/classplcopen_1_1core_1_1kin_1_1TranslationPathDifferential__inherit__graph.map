@@ -1,0 +1,7 @@
+<map id="plcopen::core::kin::TranslationPathDifferential" name="plcopen::core::kin::TranslationPathDifferential">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,40,207,85"/>
+<area shape="rect" id="Node000002" href="$classplcopen_1_1core_1_1kin_1_1CartesianGantryDifferential.html" title=" " alt="" coords="255,5,463,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="222,44,257,41,251,43,223,49"/>
+<area shape="rect" id="Node000003" href="$classplcopen_1_1core_1_1kin_1_1ScaraDifferential.html" title=" " alt="" coords="290,75,428,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="222,76,292,87,287,88,222,81"/>
+</map>

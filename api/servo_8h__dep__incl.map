@@ -1,0 +1,11 @@
+<map id="core/adapters/servo.h" name="core/adapters/servo.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="318,5,480,33"/>
+<area shape="rect" id="Node000002" href="$feedback__guard_8h.html" title=" " alt="" coords="5,81,180,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="333,38,175,83,173,78,338,37"/>
+<area shape="rect" id="Node000003" href="$feetech_8h.html" title=" " alt="" coords="204,90,379,117"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="372,42,310,91,307,87,367,43"/>
+<area shape="rect" id="Node000004" href="$ipc__transport_8h.html" title=" " alt="" coords="403,90,614,117"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="430,40,494,89,488,89,428,45"/>
+<area shape="rect" id="Node000005" href="$mode__manager_8h.html" title=" " alt="" coords="638,81,790,126"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="464,35,640,82,635,82,464,40"/>
+</map>

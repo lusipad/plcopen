@@ -1,0 +1,5 @@
+<map id="plcopen::core::axis::CartesianTakeoverStopPlan" name="plcopen::core::axis::CartesianTakeoverStopPlan">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,123,212,168"/>
+<area shape="rect" id="Node000002" href="$classplcopen_1_1core_1_1otg_1_1Profile1D.html" title=" " alt="" coords="40,5,177,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="110,64,111,123,106,122,107,68"/>
+</map>

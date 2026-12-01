@@ -1,0 +1,271 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.15.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>plcopen: core/kin/kinematics.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">plcopen<span id="projectnumber">&#160;0.22.0</span>
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.15.0 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<script type="text/javascript">
+$(function() {
+  initMenu('',true,false,'search.php','搜索',true);
+  $(function() { init_search(); });
+});
+</script>
+<div id="main-nav"></div>
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" style="-moz-user-select:none;" 
+       class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+$(function(){initNavTree('kinematics_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">kinematics.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+<div class="textblock"><code>#include &lt;cstddef&gt;</code><br />
+<code>#include &quot;<a class="el" href="geometry_8h_source.html">geom/geometry.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="error_8h_source.html">rt/error.h</a>&quot;</code><br />
+</div><div class="textblock"><div class="dynheader">
+kinematics.h 的引用(Include)关系图:</div>
+<div class="dyncontent">
+<div class="center"><img src="kinematics_8h__incl.png" border="0" usemap="#acore_2kin_2kinematics_8h" loading="lazy" alt=""/></div>
+<map name="acore_2kin_2kinematics_8h" id="acore_2kin_2kinematics_8h">
+<area shape="rect" title=" " alt="" coords="194,5,355,33"/>
+<area shape="rect" title=" " alt="" coords="5,232,75,260"/>
+<area shape="poly" title=" " alt="" coords="225,35,182,53,131,79,84,114,63,134,46,158,37,187,37,217,32,216,32,186,42,155,59,131,80,110,129,74,180,49,229,32"/>
+<area shape="rect" href="geometry_8h.html" title=" " alt="" coords="207,81,342,109"/>
+<area shape="poly" title=" " alt="" coords="276,31,277,66,272,64,273,36"/>
+<area shape="rect" href="error_8h.html" title=" " alt="" coords="401,232,479,260"/>
+<area shape="poly" title=" " alt="" coords="303,31,339,50,379,78,416,113,444,156,451,187,448,219,444,216,445,188,439,158,412,116,375,82,336,55,303,36"/>
+<area shape="poly" title=" " alt="" coords="204,101,171,108,134,119,98,135,67,159,57,171,51,186,44,218,39,216,46,185,53,169,63,155,95,130,132,114,170,103,209,98"/>
+<area shape="rect" title=" " alt="" coords="232,157,317,184"/>
+<area shape="poly" title=" " alt="" coords="276,107,277,142,272,140,273,111"/>
+<area shape="rect" title=" " alt="" coords="341,157,403,184"/>
+<area shape="poly" title=" " alt="" coords="293,107,346,147,340,147,291,112"/>
+<area shape="poly" title=" " alt="" coords="334,107,378,125,399,138,417,155,433,185,440,218,436,216,428,187,413,158,396,143,376,130,334,112"/>
+<area shape="rect" href="static__vector_8h.html" title=" " alt="" coords="78,157,208,184"/>
+<area shape="poly" title=" " alt="" coords="249,111,181,151,178,147,253,108"/>
+<area shape="poly" title=" " alt="" coords="127,184,72,225,69,221,122,186"/>
+<area shape="poly" title=" " alt="" coords="197,182,388,230,384,233,196,188"/>
+<area shape="rect" title=" " alt="" coords="107,232,162,260"/>
+<area shape="poly" title=" " alt="" coords="143,183,140,218,135,215,139,187"/>
+<area shape="rect" title=" " alt="" coords="186,232,278,260"/>
+<area shape="poly" title=" " alt="" coords="160,182,207,222,202,222,158,187"/>
+</map>
+</div>
+</div><div class="textblock"><div class="dynheader">
+此图展示该文件被哪些文件直接或间接地引用了:</div>
+<div class="dyncontent">
+<div class="center"><img src="kinematics_8h__dep__incl.png" border="0" usemap="#acore_2kin_2kinematics_8hdep" loading="lazy" alt=""/></div>
+<map name="acore_2kin_2kinematics_8hdep" id="acore_2kin_2kinematics_8hdep">
+<area shape="rect" title=" " alt="" coords="912,5,1074,33"/>
+<area shape="rect" href="cartesian__takeover__planner_8h.html" title=" " alt="" coords="834,81,986,126"/>
+<area shape="poly" title=" " alt="" coords="967,46,934,82,930,78,971,42"/>
+<area shape="rect" href="group__pose__frames_8h.html" title=" " alt="" coords="784,174,943,218"/>
+<area shape="poly" title=" " alt="" coords="895,34,857,53,839,66,825,82,817,104,821,128,833,151,847,174,842,173,828,154,816,130,812,104,820,80,836,62,854,49,899,31"/>
+<area shape="rect" href="axis_2group_8h.html" title=" " alt="" coords="738,266,872,294"/>
+<area shape="poly" title=" " alt="" coords="895,37,852,55,811,83,784,114,770,144,767,177,774,218,784,243,798,266,793,265,780,245,769,219,762,177,765,142,779,111,807,79,849,51,899,34"/>
+<area shape="rect" href="gantry_8h.html" title=" " alt="" coords="1011,90,1140,117"/>
+<area shape="poly" title=" " alt="" coords="1017,41,1065,89,1060,89,1017,47"/>
+<area shape="rect" href="scara_8h.html" title=" " alt="" coords="1164,90,1288,117"/>
+<area shape="poly" title=" " alt="" coords="1044,36,1192,88,1186,90,1045,41"/>
+<area shape="rect" href="verify_8h.html" title=" " alt="" coords="1312,90,1436,117"/>
+<area shape="poly" title=" " alt="" coords="1084,34,1302,78,1333,88,1328,89,1300,84,1085,39"/>
+<area shape="poly" title=" " alt="" coords="894,137,877,175,872,172,891,141"/>
+<area shape="poly" title=" " alt="" coords="841,229,816,267,812,264,838,233"/>
+<area shape="rect" href="fb_2group_8h.html" title=" " alt="" coords="5,418,125,445"/>
+<area shape="poly" title=" " alt="" coords="721,296,450,345,267,384,119,419,116,415,266,379,448,339,725,292"/>
+<area shape="rect" href="management_8h.html" title=" " alt="" coords="308,418,478,445"/>
+<area shape="poly" title=" " alt="" coords="753,302,430,420,428,415,756,298"/>
+<area shape="rect" href="motion_8h.html" title=" " alt="" coords="741,342,869,370"/>
+<area shape="poly" title=" " alt="" coords="806,307,807,343,803,340,804,312"/>
+<area shape="rect" href="binding__storage_8h.html" title=" " alt="" coords="1407,502,1592,530"/>
+<area shape="poly" title=" " alt="" coords="887,280,1062,289,1167,297,1274,310,1377,327,1468,350,1542,379,1570,397,1591,416,1598,429,1598,442,1583,466,1557,487,1528,504,1526,499,1554,483,1579,463,1593,441,1593,430,1587,419,1567,401,1540,384,1467,355,1376,332,1273,315,1166,302,1061,294,888,286"/>
+<area shape="rect" href="path__table_8h.html" title=" " alt="" coords="1425,418,1577,445"/>
+<area shape="poly" title=" " alt="" coords="883,295,1095,339,1444,416,1439,418,1094,345,883,300"/>
+<area shape="rect" href="fb_2sync_8h.html" title=" " alt="" coords="1289,418,1401,445"/>
+<area shape="poly" title=" " alt="" coords="867,296,1300,416,1295,418,867,301"/>
+<area shape="rect" href="tracking_8h.html" title=" " alt="" coords="149,418,285,445"/>
+<area shape="poly" title=" " alt="" coords="733,300,558,345,268,419,265,415,556,339,738,297"/>
+<area shape="rect" href="st__binding__native_8h.html" title=" " alt="" coords="731,493,882,538"/>
+<area shape="poly" title=" " alt="" coords="139,443,473,482,733,507,728,510,473,487,140,448"/>
+<area shape="rect" href="pins_8h.html" title=" " alt="" coords="755,586,863,614"/>
+<area shape="poly" title=" " alt="" coords="809,551,811,587,806,584,806,556"/>
+<area shape="rect" href="bind_8h.html" title=" " alt="" coords="756,662,865,689"/>
+<area shape="poly" title=" " alt="" coords="811,627,812,663,808,660,808,632"/>
+<area shape="rect" href="binding__manifest_8h.html" title=" " alt="" coords="618,822,813,849"/>
+<area shape="poly" title=" " alt="" coords="779,622,761,642,746,663,729,706,721,751,717,822,713,820,716,750,724,704,741,660,757,639,775,625"/>
+<area shape="rect" href="sema_8h.html" title=" " alt="" coords="889,662,1006,689"/>
+<area shape="poly" title=" " alt="" coords="847,619,926,661,920,661,847,624"/>
+<area shape="rect" href="binding__registry_8h.html" title=" " alt="" coords="758,906,942,933"/>
+<area shape="poly" title=" " alt="" coords="817,703,851,906,846,904,813,707"/>
+<area shape="rect" href="vm_8h.html" title=" " alt="" coords="1314,737,1416,765"/>
+<area shape="poly" title=" " alt="" coords="880,687,1127,721,1316,744,1311,745,1126,726,881,692"/>
+<area shape="rect" href="st_8h.html" title=" " alt="" coords="1156,981,1249,1009"/>
+<area shape="poly" title=" " alt="" coords="929,934,1158,984,1153,984,928,940"/>
+<area shape="poly" title=" " alt="" coords="1397,772,1415,791,1427,812,1441,846,1447,876,1444,904,1427,935,1415,945,1398,955,1352,970,1250,990,1249,985,1351,965,1396,950,1412,941,1423,932,1439,903,1442,876,1436,847,1423,814,1410,794,1395,777"/>
+<area shape="rect" href="configuration__runtime_8h.html" title=" " alt="" coords="1258,813,1413,858"/>
+<area shape="poly" title=" " alt="" coords="1357,778,1345,814,1342,810,1353,781"/>
+<area shape="poly" title=" " alt="" coords="1311,868,1215,983,1212,978,1306,870"/>
+<area shape="rect" href="debug_8h.html" title=" " alt="" coords="1291,906,1412,933"/>
+<area shape="poly" title=" " alt="" coords="1344,871,1351,907,1347,903,1341,875"/>
+<area shape="poly" title=" " alt="" coords="1314,940,1230,983,1228,978,1309,941"/>
+<area shape="poly" title=" " alt="" coords="751,855,831,905,826,905,750,860"/>
+<area shape="poly" title=" " alt="" coords="718,863,727,900,736,917,748,931,778,948,822,962,935,980,1056,988,1158,994,1153,994,1056,994,934,985,821,967,776,953,745,935,731,920,722,902,715,867"/>
+<area shape="rect" href="language_8h.html" title=" " alt="" coords="973,906,1114,933"/>
+<area shape="poly" title=" " alt="" coords="783,851,994,905,988,905,783,856"/>
+<area shape="poly" title=" " alt="" coords="1086,938,1177,981,1172,980,1085,943"/>
+<area shape="rect" href="codegen_8h.html" title=" " alt="" coords="921,737,1057,765"/>
+<area shape="poly" title=" " alt="" coords="964,701,984,738,979,736,962,706"/>
+<area shape="rect" href="compile_8h.html" title=" " alt="" coords="1002,822,1136,849"/>
+<area shape="poly" title=" " alt="" coords="927,699,909,733,906,749,911,764,929,784,952,800,1004,823,999,823,949,805,926,788,907,766,901,749,904,731,922,703"/>
+<area shape="poly" title=" " alt="" coords="1013,774,1059,822,1054,821,1012,779"/>
+<area shape="poly" title=" " alt="" coords="1091,859,1194,982,1189,980,1088,863"/>
+<area shape="poly" title=" " alt="" coords="1063,862,1049,907,1046,903,1058,866"/>
+<area shape="poly" title=" " alt="" coords="474,446,733,498,728,501,475,452"/>
+<area shape="poly" title=" " alt="" coords="723,364,464,385,137,420,127,421,123,417,137,415,463,380,727,361"/>
+<area shape="poly" title=" " alt="" coords="807,383,809,494,804,492,804,387"/>
+<area shape="poly" title=" " alt="" coords="723,373,468,419,466,415,727,370"/>
+<area shape="rect" href="homing_8h.html" title=" " alt="" coords="842,418,973,445"/>
+<area shape="poly" title=" " alt="" coords="836,376,892,417,887,417,836,382"/>
+<area shape="rect" href="io_8h.html" title=" " alt="" coords="1170,418,1264,445"/>
+<area shape="poly" title=" " alt="" coords="884,367,1159,415,1172,420,1167,420,1158,420,885,372"/>
+<area shape="rect" href="parameter_8h.html" title=" " alt="" coords="997,418,1146,445"/>
+<area shape="poly" title=" " alt="" coords="867,371,1027,416,1021,418,867,377"/>
+<area shape="poly" title=" " alt="" coords="884,361,1122,383,1413,415,1427,419,1422,419,1413,420,1121,389,885,367"/>
+<area shape="rect" href="probe_8h.html" title=" " alt="" coords="501,418,621,445"/>
+<area shape="poly" title=" " alt="" coords="745,376,606,419,603,415,749,373"/>
+<area shape="rect" href="profile_8h.html" title=" " alt="" coords="645,418,768,445"/>
+<area shape="poly" title=" " alt="" coords="773,381,725,419,722,415,777,377"/>
+<area shape="poly" title=" " alt="" coords="884,364,1064,385,1276,415,1291,419,1286,420,1275,420,1063,391,885,369"/>
+<area shape="poly" title=" " alt="" coords="723,367,530,391,296,420,287,421,284,417,295,415,529,385,728,364"/>
+<area shape="poly" title=" " alt="" coords="882,454,835,495,832,491,877,457"/>
+<area shape="poly" title=" " alt="" coords="1152,447,883,502,882,497,1157,445"/>
+<area shape="poly" title=" " alt="" coords="1277,447,1457,501,1452,502,1277,453"/>
+<area shape="poly" title=" " alt="" coords="1487,541,1374,739,1371,735,1483,544"/>
+<area shape="rect" href="bytecode_8h.html" title=" " alt="" coords="1138,586,1280,614"/>
+<area shape="poly" title=" " alt="" coords="1436,535,1256,588,1255,583,1441,533"/>
+<area shape="poly" title=" " alt="" coords="1295,610,1340,628,1359,642,1375,660,1383,680,1383,701,1373,739,1369,735,1378,701,1378,681,1371,663,1356,646,1337,633,1295,615"/>
+<area shape="poly" title=" " alt="" coords="1145,619,995,664,994,659,1150,617"/>
+<area shape="poly" title=" " alt="" coords="1159,619,1117,640,1077,664,1033,703,1000,739,998,735,1029,699,1074,660,1115,636,1154,621"/>
+<area shape="poly" title=" " alt="" coords="1191,625,1165,663,1112,753,1077,823,1073,819,1107,750,1160,660,1186,628"/>
+<area shape="rect" href="process__image_8h.html" title=" " alt="" coords="1182,662,1361,689"/>
+<area shape="poly" title=" " alt="" coords="1231,623,1263,662,1258,661,1229,628"/>
+<area shape="rect" href="sfc_8h.html" title=" " alt="" coords="1132,737,1232,765"/>
+<area shape="poly" title=" " alt="" coords="1191,624,1173,662,1170,682,1171,702,1180,738,1175,736,1166,703,1165,682,1168,661,1186,628"/>
+<area shape="rect" href="wcet_8h.html" title=" " alt="" coords="1444,737,1556,765"/>
+<area shape="poly" title=" " alt="" coords="1284,616,1341,634,1397,659,1451,698,1491,738,1485,737,1447,702,1394,664,1339,639,1284,621"/>
+<area shape="poly" title=" " alt="" coords="1268,703,1207,983,1203,979,1263,706"/>
+<area shape="poly" title=" " alt="" coords="1301,697,1351,737,1346,736,1300,702"/>
+<area shape="poly" title=" " alt="" coords="1155,773,1088,823,1086,819,1150,775"/>
+<area shape="poly" title=" " alt="" coords="1502,779,1501,816,1494,857,1479,899,1453,935,1418,955,1364,971,1250,991,1249,986,1363,965,1416,950,1450,931,1474,897,1489,856,1496,815,1499,782"/>
+<area shape="poly" title=" " alt="" coords="1012,451,878,495,876,490,1017,449"/>
+<area shape="poly" title=" " alt="" coords="1408,447,883,509,882,504,1412,444"/>
+<area shape="poly" title=" " alt="" coords="1502,459,1502,503,1498,500,1499,463"/>
+<area shape="poly" title=" " alt="" coords="614,448,744,492,739,493,615,453"/>
+<area shape="poly" title=" " alt="" coords="734,453,782,493,777,493,734,458"/>
+<area shape="poly" title=" " alt="" coords="1271,447,883,506,882,501,1276,445"/>
+<area shape="poly" title=" " alt="" coords="300,443,732,503,728,507,300,449"/>
+</map>
+</div>
+</div>
+<p><a href="kinematics_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+类</h2></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Akin_3A_3AKinematics" id="r_plcopen_3A_3Acore_3A_3Akin_3A_3AKinematics"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplcopen_1_1core_1_1kin_1_1Kinematics.html">plcopen::core::kin::Kinematics</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
+命名空间</h2></td></tr>
+<tr class="memitem:plcopen" id="r_plcopen"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen.html">plcopen</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore" id="r_plcopen_3A_3Acore"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core.html">plcopen::core</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Akin" id="r_plcopen_3A_3Acore_3A_3Akin"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1kin.html">plcopen::core::kin</a></td></tr>
+</table>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_4270bfced15e0e73154b13468c7c9ad9.html">core</a></li><li class="navelem"><a href="dir_b4427dcb03b3017093e6d5e0336f7606.html">kin</a></li><li class="navelem"><a href="kinematics_8h.html">kinematics.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0 </li>
+  </ul>
+</div>
+</body>
+</html>

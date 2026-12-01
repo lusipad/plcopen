@@ -1,0 +1,11 @@
+<map id="plcopen::core::axis::CartesianSegment" name="plcopen::core::axis::CartesianSegment">
+<area shape="rect" id="Node000001" title=" " alt="" coords="523,230,672,275"/>
+<area shape="rect" id="Node000002" href="$structplcopen_1_1core_1_1geom_1_1ArcSegment.html" title=" " alt="" coords="264,230,418,275"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="433,250,525,252,520,253,433,255"/>
+<area shape="rect" id="Node000003" href="$structplcopen_1_1core_1_1geom_1_1Vec3.html" title=" " alt="" coords="5,230,159,275"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="96,214,110,187,128,159,152,132,181,111,195,106,207,106,232,111,324,134,413,165,492,198,555,230,550,230,490,203,411,170,323,139,231,116,206,111,196,112,184,116,156,136,133,162,114,190,100,217"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="174,250,266,251,262,254,175,255"/>
+<area shape="rect" id="Node000004" href="$structplcopen_1_1core_1_1geom_1_1QuinticBlendSegment.html" title=" " alt="" coords="256,349,426,393"/>
+<area shape="poly" id="edge5_Node000004_Node000003" title=" " alt="" coords="98,287,114,316,132,345,156,372,184,392,209,400,235,402,262,398,285,394,290,394,263,403,235,407,208,406,181,397,152,376,128,348,109,319,97,292"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="404,339,545,276,550,275,406,344"/>
+</map>

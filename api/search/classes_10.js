@@ -1,0 +1,22 @@
+var searchData=
+[
+  ['ramptiming_0',['RampTiming',['../structplcopen_1_1core_1_1otg_1_1detail_1_1RampTiming.html',1,'plcopen::core::otg::detail']]],
+  ['readinfolatch_1',['ReadInfoLatch',['../classplcopen_1_1core_1_1fb_1_1ReadInfoLatch.html',1,'plcopen::core::fb']]],
+  ['refdesc_2',['RefDesc',['../structplcopen_1_1core_1_1st_1_1RefDesc.html',1,'plcopen::core::st']]],
+  ['referencesignalref_3',['ReferenceSignalRef',['../structplcopen_1_1core_1_1axis_1_1ReferenceSignalRef.html',1,'plcopen::core::axis']]],
+  ['residualcache_4',['ResidualCache',['../structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1ResidualCache.html',1,'plcopen::core::axis::CartesianTakeoverPlanner']]],
+  ['residualcacheentry_5',['ResidualCacheEntry',['../structplcopen_1_1core_1_1axis_1_1CartesianTakeoverPlanner_1_1ResidualCacheEntry.html',1,'plcopen::core::axis::CartesianTakeoverPlanner']]],
+  ['resourceinfo_6',['ResourceInfo',['../structplcopen_1_1core_1_1st_1_1ResourceInfo.html',1,'plcopen::core::st']]],
+  ['resourceruntimestorage_7',['ResourceRuntimeStorage',['../structplcopen_1_1core_1_1st_1_1ResourceRuntimeStorage.html',1,'plcopen::core::st']]],
+  ['resourcestatus_8',['ResourceStatus',['../structplcopen_1_1core_1_1st_1_1ResourceStatus.html',1,'plcopen::core::st']]],
+  ['result_9',['Result',['../classplcopen_1_1core_1_1rt_1_1Result.html',1,'plcopen::core::rt']]],
+  ['revolutebody_10',['RevoluteBody',['../structplcopen_1_1core_1_1dyn_1_1RevoluteBody.html',1,'plcopen::core::dyn']]],
+  ['rigidbodydynamic_11',['RigidBodyDynamic',['../structplcopen_1_1core_1_1axis_1_1RigidBodyDynamic.html',1,'plcopen::core::axis']]],
+  ['rigidbodydynamics_12',['RigidBodyDynamics',['../structplcopen_1_1core_1_1axis_1_1RigidBodyDynamics.html',1,'plcopen::core::axis']]],
+  ['rigidframe_13',['RigidFrame',['../structplcopen_1_1core_1_1geom_1_1RigidFrame.html',1,'plcopen::core::geom']]],
+  ['rigidtransform_14',['RigidTransform',['../structplcopen_1_1core_1_1geom_1_1RigidTransform.html',1,'plcopen::core::geom']]],
+  ['rs_15',['RS',['../structplcopen_1_1core_1_1fb_1_1RS.html',1,'plcopen::core::fb']]],
+  ['rtc_16',['RTC',['../structplcopen_1_1core_1_1fb_1_1RTC.html',1,'plcopen::core::fb']]],
+  ['rtrig_17',['RTrig',['../structplcopen_1_1core_1_1fb_1_1RTrig.html',1,'plcopen::core::fb']]],
+  ['runtimedebughooks_18',['RuntimeDebugHooks',['../classplcopen_1_1core_1_1st_1_1RuntimeDebugHooks.html',1,'plcopen::core::st']]]
+];

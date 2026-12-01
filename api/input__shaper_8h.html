@@ -1,0 +1,184 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.15.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>plcopen: core/stream/input_shaper.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">plcopen<span id="projectnumber">&#160;0.22.0</span>
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.15.0 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<script type="text/javascript">
+$(function() {
+  initMenu('',true,false,'search.php','搜索',true);
+  $(function() { init_search(); });
+});
+</script>
+<div id="main-nav"></div>
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" style="-moz-user-select:none;" 
+       class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+$(function(){initNavTree('input__shaper_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">input_shaper.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+<div class="textblock"><code>#include &lt;cmath&gt;</code><br />
+<code>#include &lt;cstddef&gt;</code><br />
+<code>#include &lt;cstdint&gt;</code><br />
+<code>#include &lt;limits&gt;</code><br />
+<code>#include &quot;<a class="el" href="profile1d_8h_source.html">otg/profile1d.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="error_8h_source.html">rt/error.h</a>&quot;</code><br />
+</div><div class="textblock"><div class="dynheader">
+input_shaper.h 的引用(Include)关系图:</div>
+<div class="dyncontent">
+<div class="center"><img src="input__shaper_8h__incl.png" border="0" usemap="#acore_2stream_2input__shaper_8h" loading="lazy" alt=""/></div>
+<map name="acore_2stream_2input__shaper_8h" id="acore_2stream_2input__shaper_8h">
+<area shape="rect" title=" " alt="" coords="308,5,506,33"/>
+<area shape="rect" title=" " alt="" coords="22,157,85,184"/>
+<area shape="poly" title=" " alt="" coords="350,35,284,56,210,83,144,117,88,150,85,146,141,112,208,79,283,51,355,32"/>
+<area shape="rect" title=" " alt="" coords="392,232,461,260"/>
+<area shape="poly" title=" " alt="" coords="410,32,427,218,422,216,406,35"/>
+<area shape="rect" title=" " alt="" coords="107,232,173,260"/>
+<area shape="poly" title=" " alt="" coords="305,23,229,34,187,43,146,57,106,74,70,96,39,124,13,158,8,171,10,182,17,192,27,202,58,219,95,232,90,235,56,224,24,207,13,196,5,184,3,170,8,155,35,121,67,92,104,69,144,52,186,38,228,29,309,20"/>
+<area shape="rect" title=" " alt="" coords="572,81,631,109"/>
+<area shape="poly" title=" " alt="" coords="442,31,560,77,555,78,441,36"/>
+<area shape="rect" href="profile1d_8h.html" title=" " alt="" coords="221,81,336,109"/>
+<area shape="poly" title=" " alt="" coords="382,35,316,75,313,71,386,32"/>
+<area shape="rect" href="error_8h.html" title=" " alt="" coords="485,232,563,260"/>
+<area shape="poly" title=" " alt="" coords="415,31,513,219,508,218,412,35"/>
+<area shape="poly" title=" " alt="" coords="238,112,100,157,98,152,239,107"/>
+<area shape="poly" title=" " alt="" coords="270,108,203,186,166,224,163,219,199,183,266,110"/>
+<area shape="rect" href="cycle_8h.html" title=" " alt="" coords="109,157,190,184"/>
+<area shape="poly" title=" " alt="" coords="253,111,187,151,184,147,258,108"/>
+<area shape="poly" title=" " alt="" coords="312,107,359,128,409,154,458,188,500,223,495,222,455,192,407,159,357,132,311,112"/>
+<area shape="rect" href="static__vector_8h.html" title=" " alt="" coords="266,157,396,184"/>
+<area shape="poly" title=" " alt="" coords="289,107,315,144,310,144,287,112"/>
+<area shape="poly" title=" " alt="" coords="150,183,146,218,141,216,146,187"/>
+<area shape="poly" title=" " alt="" coords="349,182,400,223,395,222,347,187"/>
+<area shape="poly" title=" " alt="" coords="366,182,478,227,473,227,365,188"/>
+<area shape="rect" title=" " alt="" coords="312,232,368,260"/>
+<area shape="poly" title=" " alt="" coords="334,183,339,218,334,216,331,187"/>
+<area shape="rect" title=" " alt="" coords="197,232,288,260"/>
+<area shape="poly" title=" " alt="" coords="317,184,271,225,269,220,312,186"/>
+</map>
+</div>
+</div>
+<p><a href="input__shaper_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+类</h2></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Astream_3A_3AShaperModeConfig" id="r_plcopen_3A_3Acore_3A_3Astream_3A_3AShaperModeConfig"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1stream_1_1ShaperModeConfig.html">plcopen::core::stream::ShaperModeConfig</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Astream_3A_3AInputShaperConfig" id="r_plcopen_3A_3Acore_3A_3Astream_3A_3AInputShaperConfig"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1stream_1_1InputShaperConfig.html">plcopen::core::stream::InputShaperConfig</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Astream_3A_3AShaperTap" id="r_plcopen_3A_3Acore_3A_3Astream_3A_3AShaperTap"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1stream_1_1ShaperTap.html">plcopen::core::stream::ShaperTap</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Astream_3A_3AInputShaper1D" id="r_plcopen_3A_3Acore_3A_3Astream_3A_3AInputShaper1D"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplcopen_1_1core_1_1stream_1_1InputShaper1D.html">plcopen::core::stream::InputShaper1D</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
+命名空间</h2></td></tr>
+<tr class="memitem:plcopen" id="r_plcopen"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen.html">plcopen</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore" id="r_plcopen_3A_3Acore"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core.html">plcopen::core</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Astream" id="r_plcopen_3A_3Acore_3A_3Astream"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1stream.html">plcopen::core::stream</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
+枚举</h2></td></tr>
+<tr class="memitem:ad085244e9f15d9c711866e15fadaeffb" id="r_ad085244e9f15d9c711866e15fadaeffb"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1stream.html#ad085244e9f15d9c711866e15fadaeffb">plcopen::core::stream::InputShaperType</a> { <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1stream.html#ad085244e9f15d9c711866e15fadaeffbade918f6ea2e9479ed9d81a8147dbae3d">plcopen::core::stream::bypass</a> = 0
+, <a class="el" href="namespaceplcopen_1_1core_1_1stream.html#ad085244e9f15d9c711866e15fadaeffba1202c3368211b76b7ed0894740f39068">plcopen::core::stream::zv</a> = 1
+, <a class="el" href="namespaceplcopen_1_1core_1_1stream.html#ad085244e9f15d9c711866e15fadaeffba71f944285d848caf7ec13f88b8a2c141">plcopen::core::stream::zvd</a> = 2
+, <a class="el" href="namespaceplcopen_1_1core_1_1stream.html#ad085244e9f15d9c711866e15fadaeffba77742ec5777945848b04dde15e09bc1f">plcopen::core::stream::zvdd</a> = 3
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1stream.html#ad085244e9f15d9c711866e15fadaeffba1ee2225a0118c6a8ff464cf2926cf352">plcopen::core::stream::ei</a> = 4
+<br />
+ }</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:af55546e47b0aba974fb670e593e55e33" id="r_af55546e47b0aba974fb670e593e55e33"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; double &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1stream.html#af55546e47b0aba974fb670e593e55e33">plcopen::core::stream::freq_cycles_from_hz</a> (double freq_hz, double sample_rate_hz)</td></tr>
+</table>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_4270bfced15e0e73154b13468c7c9ad9.html">core</a></li><li class="navelem"><a href="dir_970c3e38a8f01d1f791870e7f41bfac6.html">stream</a></li><li class="navelem"><a href="input__shaper_8h.html">input_shaper.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0 </li>
+  </ul>
+</div>
+</body>
+</html>
