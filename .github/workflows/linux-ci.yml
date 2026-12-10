@@ -142,8 +142,28 @@ jobs:
       - name: Install Doxygen
         if: matrix.compiler == 'gcc'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y doxygen graphviz
+          install_doc_tools() {
+            sudo apt-get -o Acquire::Retries=3 "$@" update &&
+              sudo apt-get -o Acquire::Retries=3 "$@" install -y doxygen graphviz
+          }
+
+          if ! install_doc_tools; then
+            echo "::warning::Default APT sources could not install the documentation tools. Trying the signed Ubuntu archive."
+            . /etc/os-release
+            codename="${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}"
+            if [[ ${ID:-} != ubuntu || ! $codename =~ ^[a-z]+$ ]]; then
+              echo "::error::Unable to identify the runner's Ubuntu release."
+              exit 1
+            fi
+            sources_file="$(mktemp --suffix=.list)"
+            trap 'rm -f -- "$sources_file"' EXIT
+            printf 'deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu %s main universe\n' \
+              "$codename" "${codename}-updates" "${codename}-security" > "$sources_file"
+            chmod 0644 "$sources_file"
+            install_doc_tools -o "Dir::Etc::sourcelist=$sources_file" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0
+          fi
+
+          doxygen --version
           dot -V
 
       - name: Generate API documentation
