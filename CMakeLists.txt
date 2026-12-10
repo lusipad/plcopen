@@ -25,6 +25,8 @@ if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
 endif()
 
 option(PLCOPEN_BUILD_DEMOS "Build plcopen demo executables" ${PLCOPEN_IS_TOP_LEVEL})
+option(PLCOPEN_BUILD_OFFLINE_WORKBENCH
+       "Build the single-file browser workbench with Emscripten" OFF)
 option(PLCOPEN_BUILD_CORE "Build plcopen rewrite core targets" ON)
 option(PLCOPEN_BUILD_LEGACY "Build legacy v0.x src targets" OFF)
 option(PLCOPEN_BUILD_DOCS "Build plcopen API docs with Doxygen" OFF)
@@ -39,6 +41,10 @@ if(PLCOPEN_IS_TOP_LEVEL)
 endif()
 option(PLCOPEN_BUILD_TESTS "Build plcopen tests" ${PLCOPEN_DEFAULT_BUILD_TESTS})
 unset(PLCOPEN_DEFAULT_BUILD_TESTS)
+
+if(PLCOPEN_BUILD_OFFLINE_WORKBENCH AND (NOT EMSCRIPTEN OR NOT PLCOPEN_BUILD_CORE))
+  message(FATAL_ERROR "The offline workbench requires the Emscripten toolchain and PLCOPEN_BUILD_CORE")
+endif()
 
 if(PLCOPEN_BUILD_CORE)
   add_subdirectory(core)

@@ -598,6 +598,16 @@ if(PLCOPEN_BUILD_DEMOS)
     add_executable(plcopen_core_st_motion demo/st_motion.cpp)
     target_link_libraries(plcopen_core_st_motion PRIVATE plcopen::plcopen)
 
+    if(NOT EMSCRIPTEN)
+        add_executable(plcopen_st_workbench_runner ../tools/st_workbench/runner.cpp)
+        target_link_libraries(plcopen_st_workbench_runner PRIVATE plcopen::plcopen)
+        if(MSVC)
+            target_compile_options(plcopen_st_workbench_runner PRIVATE /utf-8)
+        elseif(MINGW)
+            target_link_options(plcopen_st_workbench_runner PRIVATE -municode)
+        endif()
+    endif()
+
     if(BUILD_TESTING)
         add_test(NAME plcopen_core_basic_fb_cycle_smoke COMMAND plcopen_core_basic_fb_cycle)
         add_test(NAME plcopen_core_group_linear_move_smoke COMMAND plcopen_core_group_linear_move)
@@ -621,6 +631,47 @@ if(PLCOPEN_BUILD_DEMOS)
                 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
         endif()
     endif()
+endif()
+
+if(PLCOPEN_BUILD_OFFLINE_WORKBENCH)
+    find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    set(workbench_dir "${CMAKE_CURRENT_SOURCE_DIR}/../tools/st_workbench")
+    add_executable(plcopen_st_workbench_wasm "${workbench_dir}/runner.cpp")
+    target_link_libraries(plcopen_st_workbench_wasm PRIVATE plcopen::plcopen)
+    set_target_properties(plcopen_st_workbench_wasm PROPERTIES SUFFIX ".js")
+    target_link_options(plcopen_st_workbench_wasm PRIVATE
+        --no-entry
+        "-sMODULARIZE=1"
+        "-sEXPORT_NAME=createPlcopenModule"
+        "-sENVIRONMENT=worker"
+        "-sEXPORTED_RUNTIME_METHODS=HEAPU8,UTF8ToString"
+        "-sALLOW_MEMORY_GROWTH=1"
+        "-sINITIAL_MEMORY=33554432"
+        "-sMAXIMUM_MEMORY=268435456"
+        "-sSTACK_SIZE=8388608"
+        "-sFILESYSTEM=0")
+
+    set(workbench_html "${CMAKE_BINARY_DIR}/plcopen-gantry-offline.html")
+    add_custom_command(
+        OUTPUT "${workbench_html}"
+        COMMAND "${Python3_EXECUTABLE}" "${workbench_dir}/build_offline.py"
+            --glue "$<TARGET_FILE:plcopen_st_workbench_wasm>"
+            --wasm "$<TARGET_FILE_DIR:plcopen_st_workbench_wasm>/plcopen_st_workbench_wasm.wasm"
+            --output "${workbench_html}"
+        DEPENDS plcopen_st_workbench_wasm
+            "${workbench_dir}/build_offline.py"
+            "${workbench_dir}/offline_runtime.js"
+            "${workbench_dir}/offline_worker.js"
+            "${workbench_dir}/demo.html"
+            "${workbench_dir}/demo.css"
+            "${workbench_dir}/demo.js"
+            "${workbench_dir}/demo_view.js"
+            "${workbench_dir}/demo_sample.st"
+            "${workbench_dir}/projects/normal-machining.plcopen.json"
+            "${workbench_dir}/projects/clamp-timeout.plcopen.json"
+            "${workbench_dir}/projects/travel-limit.plcopen.json"
+        VERBATIM)
+    add_custom_target(plcopen_st_workbench_offline ALL DEPENDS "${workbench_html}")
 endif()
 
 # DoD §5.3 evidence tool: legacy-vs-core cycle cost on an equivalent workload.

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PLCopen · ST 调试台</title>
+  <link rel="stylesheet" href="demo.css">
+  <script type="module" src="demo.js"></script>
+</head>
+<body>
+  <!-- Working prototype of the PLCopen edit, debug and virtual motion workflow. -->
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div><h1>PLCopen <span> / </span> ST 调试台</h1><p>虚拟三轴龙门</p></div>
+    </div>
+    <div class="toolbar" aria-label="仿真控制">
+      <button id="run" class="primary" type="button" title="F5"><span aria-hidden="true">▶</span> 运行</button>
+      <button id="step" type="button" title="F10">语句单步</button>
+      <button id="cycle" type="button" title="F11">周期单步</button>
+      <button id="reset" type="button">复位</button>
+    </div>
+    <div class="files">
+      <button id="machine-config" type="button" disabled>机床配置</button>
+      <button id="open-model" type="button" disabled>设备建模</button>
+      <button id="open-examples" type="button" disabled>示例工程</button>
+      <button id="open-project" type="button" disabled>打开工程</button>
+      <button id="save-project" type="button" disabled>保存工程</button>
+      <button id="open" type="button">打开 ST</button>
+      <button id="save" type="button">保存 ST</button>
+      <button id="export" type="button" disabled>导出 CSV</button>
+      <input hidden id="file" type="file" accept=".st,text/plain">
+      <input hidden id="project-file" type="file" accept=".json,application/json">
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="panel source-panel" aria-labelledby="source-title">
+      <header class="panel-head source-head">
+        <div><h2 id="source-title">ST 程序</h2><p id="filename" class="file-name">龙门轮廓.st</p></div>
+        <button id="compile" type="button" title="F7">编译 <kbd>F7</kbd></button>
+      </header>
+      <div class="editor" id="editor">
+        <div id="gutter" class="gutter" aria-label="源码行断点"></div>
+        <div class="code-area">
+          <pre id="highlight" aria-hidden="true"></pre>
+          <textarea id="source" aria-label="ST 源码" spellcheck="false" wrap="off" autocapitalize="none" autocomplete="off"></textarea>
+        </div>
+      </div>
+      <footer class="panel-foot source-foot">
+        <span id="line-position" class="mono">行 1 · 列 1</span>
+        <button id="break" type="button" class="text-button" title="F9">切换断点 <kbd>F9</kbd></button>
+        <button id="restore" type="button" class="text-button">恢复示例</button>
+      </footer>
+    </section>
+
+    <section class="panel scene-panel" aria-labelledby="scene-title">
+      <header class="panel-head compact">
+        <div><h2 id="scene-title">设备视图</h2><p id="machine-travel" class="file-name"></p></div>
+        <div class="view-buttons" aria-label="坐标视图">
+          <button type="button" data-view="xyz" aria-pressed="true">三维 XYZ</button>
+          <button type="button" data-view="xy" aria-pressed="false">俯视 XY</button>
+          <button type="button" id="camera">复位视角</button>
+        </div>
+      </header>
+      <div class="stage">
+        <canvas id="gantry" aria-label="三轴龙门和逐周期指令轨迹"></canvas>
+        <div class="stage-info"><i></i>指令轨迹 <span id="view-help">拖动旋转 · 滚轮缩放</span></div>
+      </div>
+      <div class="fault-strip" id="fault-controls" aria-label="故障注入">
+        <span>故障注入</span>
+        <button id="fault-jam" type="button" disabled>夹紧不到位</button>
+        <button id="fault-drop" type="button" disabled>夹紧反馈丢失</button>
+        <button id="fault-clear" type="button" disabled>解除注入</button>
+        <span id="fault-state" class="fault-state">正常</span>
+      </div>
+      <div class="transport">
+        <label for="seek">回放</label><input type="range" id="seek" min="0" max="0" value="0" disabled>
+        <output class="mono" for="seek" id="cursor">0 / 0</output>
+        <button id="latest" type="button" class="text-button">回到最新</button>
+      </div>
+    </section>
+
+    <aside class="panel status-panel" aria-labelledby="status-title">
+      <header class="panel-head compact"><h2 id="status-title">仿真状态</h2><i class="status-dot" id="state-dot"></i></header>
+      <div class="status-body">
+        <section id="cell-controls" class="cell-controls">
+          <h3>操作面板</h3>
+          <div class="cell-buttons">
+            <button id="cell-trial" type="button" class="primary" disabled>一键试跑</button>
+            <button id="cell-start" type="button" class="cell-start" disabled>启动循环</button>
+            <button id="cell-stop" type="button" class="cell-stop" disabled>停止循环</button>
+            <button id="cell-part" type="button" disabled>放入工件</button>
+            <button id="alarm-reset" type="button" disabled>报警复位</button>
+          </div>
+        </section>
+        <div class="status-block" role="status">
+          <strong id="status">载入示例</strong>
+          <p id="detail">正在连接本机运行器</p>
+        </div>
+        <div class="alarm-readout" id="alarm-readout" hidden>
+          <span id="alarm-caption"></span>
+          <button id="alarm-locate" type="button">定位时序</button>
+        </div>
+        <dl class="counts">
+          <div><dt>扫描周期</dt><dd id="tick">0</dd></div>
+          <div><dt>仿真时间</dt><dd id="sim-time">0.000 <small>s</small></dd></div>
+        </dl>
+        <section class="readout">
+          <h3>指令位置 <small>长度单位</small></h3>
+          <dl id="coords">
+            <div><dt>X</dt><dd id="coord-x">0.000</dd></div>
+            <div><dt>Y</dt><dd id="coord-y">0.000</dd></div>
+            <div><dt>Z</dt><dd id="coord-z">0.000</dd></div>
+          </dl>
+        </section>
+        <section id="job" class="job">
+          <h3>工件循环</h3>
+          <ol>
+            <li data-phase="10"><span>01</span>工件到位</li>
+            <li data-phase="20"><span>02</span>夹紧</li>
+            <li data-phase="30"><span>03</span>走轮廓</li>
+            <li data-phase="40"><span>04</span>松开</li>
+          </ol>
+        </section>
+        <label class="rate" for="rate">仿真推进速度
+          <select id="rate"><option value="4">慢速</option><option value="12" selected>标准</option><option value="32">快速</option></select>
+        </label>
+      </div>
+    </aside>
+
+    <section class="panel inspector" aria-label="运行检查">
+      <div class="inspector-head" role="tablist" aria-label="运行检查视图">
+        <button type="button" id="tab-io" role="tab" aria-controls="io" aria-selected="true">I/O 监视</button>
+        <button type="button" id="tab-signals" role="tab" aria-controls="signals-panel" aria-selected="false">信号时序</button>
+        <button type="button" id="tab-watch" role="tab" aria-controls="watch" aria-selected="false">变量监视</button>
+        <button type="button" id="tab-scope" role="tab" aria-controls="scope-panel" aria-selected="false">坐标时序</button>
+        <button type="button" id="tab-log" role="tab" aria-controls="log" aria-selected="false">事件日志</button>
+        <button type="button" id="tab-diagnostics" role="tab" aria-controls="diagnostics" aria-selected="false">编译与诊断</button>
+        <span class="mono" id="inspect-info">周期 0</span>
+      </div>
+      <div id="io" role="tabpanel" aria-labelledby="tab-io"><div id="io-signals" class="io-signals"></div></div>
+      <div id="signals-panel" role="tabpanel" aria-labelledby="tab-signals" hidden>
+        <canvas id="signals" aria-label="虚拟工件循环输入和输出时序"></canvas>
+      </div>
+      <div id="watch" role="tabpanel" aria-labelledby="tab-watch" hidden>
+        <table><thead><tr><th scope="col">变量</th><th scope="col">当前值</th></tr></thead><tbody id="variables"></tbody></table>
+      </div>
+      <div id="scope-panel" role="tabpanel" aria-labelledby="tab-scope" hidden><canvas id="scope" aria-label="X、Y、Z 指令位置随周期变化的曲线"></canvas></div>
+      <div id="log" role="tabpanel" aria-labelledby="tab-log" hidden><ul id="events"></ul></div>
+      <div id="diagnostics" role="tabpanel" aria-labelledby="tab-diagnostics" hidden><ul id="issues"></ul></div>
+    </section>
+  </main>
+  <dialog class="machine-dialog model-dialog" id="model-dialog" aria-labelledby="model-title">
+    <form id="model-form">
+      <header class="panel-head">
+        <div><h2 id="model-title">设备建模</h2><p>在平面中摆放设备，选择与 ST 对接的 I/O 地址。</p></div>
+        <button id="close-model" type="button">关闭</button>
+      </header>
+      <div class="model-layout">
+        <div class="model-preview">
+          <label for="model-placement">点击平面摆放</label>
+          <select id="model-placement">
+            <option value="part">工件</option><option value="fixture">成对夹具</option>
+            <option value="partSensor">工件到位传感器</option>
+            <option value="closedSensor">夹紧到位传感器</option>
+            <option value="openSensor">松开到位传感器</option>
+          </select>
+          <div class="model-canvas"><canvas id="model-canvas" aria-label="设备摆放的 XY 平面"></canvas></div>
+          <p>也可在右侧输入坐标。S1 检测工件，S2 和 S3 应位于对应夹具底座内。</p>
+        </div>
+        <div class="machine-fields model-fields">
+          <fieldset>
+            <legend>工件与夹具</legend>
+            <div class="model-row">
+              <label>工件中心 X<input name="partX" type="number" min="0" max="300" step="1" required></label>
+              <label>工件中心 Y<input name="partY" type="number" min="0" max="300" step="1" required></label>
+            </div>
+            <div class="model-row">
+              <label>左爪开位 X<input name="left" type="number" min="0" max="300" step="1" required></label>
+              <label>右爪开位 X<input name="right" type="number" min="0" max="300" step="1" required></label>
+              <label>夹具中心 Y<input name="fixtureY" type="number" min="0" max="300" step="1" required></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>传感器与 ST 输入</legend>
+            <div class="model-row" data-sensor="part">
+              <label>S1 工件传感器 X<input name="partSensorX" type="number" min="0" max="300" step="1" required></label>
+              <label>S1 Y<input name="partSensorY" type="number" min="0" max="300" step="1" required></label>
+              <label>PartPresent<select name="partBit"></select></label>
+            </div>
+            <div class="model-row" data-sensor="closed">
+              <label>S2 夹紧传感器 X<input name="closedSensorX" type="number" min="0" max="300" step="1" required></label>
+              <label>S2 Y<input name="closedSensorY" type="number" min="0" max="300" step="1" required></label>
+              <label>ClampClosed<select name="closedBit"></select></label>
+            </div>
+            <div class="model-row" data-sensor="open">
+              <label>S3 松开传感器 X<input name="openSensorX" type="number" min="0" max="300" step="1" required></label>
+              <label>S3 Y<input name="openSensorY" type="number" min="0" max="300" step="1" required></label>
+              <label>ClampOpened<select name="openBit"></select></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>夹具执行器与 ST 输出</legend>
+            <div class="model-row">
+              <label>ClampCmd<select name="clampBit"></select></label>
+            </div>
+            <p>应用时同步更新 ST 中同名 BOOL 变量的 AT 地址。</p>
+          </fieldset>
+          <p id="model-error" class="model-error" role="alert" hidden></p>
+        </div>
+      </div>
+      <footer class="panel-foot machine-actions">
+        <button id="model-default" type="button" class="text-button">恢复默认布局</button>
+        <button id="model-apply" type="submit" value="apply">应用模型</button>
+        <button id="model-run" type="submit" value="run" class="primary">应用并试跑</button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog class="machine-dialog" id="example-dialog" aria-labelledby="example-title">
+    <header class="panel-head">
+      <div><h2 id="example-title">示例工程</h2><p>选择工程后点「一键试跑」，查看三维轨迹与信号时序。</p></div>
+      <button id="close-examples" type="button">关闭</button>
+    </header>
+    <div class="example-list">
+      <button type="button" data-example="normal-machining"><strong>正常加工</strong><span>夹紧后走完整轮廓、抬升和松开</span></button>
+      <button type="button" data-example="clamp-timeout"><strong>夹具错位</strong><span>夹紧反馈一直为 0，触发报警 101</span></button>
+      <button type="button" data-example="travel-limit"><strong>行程不足</strong><span>X=92 超出 60 的行程限制，内核拒绝目标</span></button>
+    </div>
+  </dialog>
+  <dialog class="machine-dialog" id="machine-dialog" aria-labelledby="machine-title">
+    <form id="machine-form">
+      <header class="panel-head">
+        <div><h2 id="machine-title">机床配置</h2><p>长度单位与 ST 程序一致</p></div>
+        <button id="machine-cancel" type="button">关闭</button>
+      </header>
+      <div class="machine-fields">
+        <fieldset>
+          <legend>三轴行程</legend>
+          <div class="machine-grid">
+            <label>X 行程<input name="x" type="number" min="1" max="300" step="1" required></label>
+            <label>Y 行程<input name="y" type="number" min="1" max="300" step="1" required></label>
+            <label>Z 行程<input name="z" type="number" min="1" max="300" step="1" required></label>
+          </div>
+          <p>各轴从 0 起算，PLCopen 按设置的上限检查目标。</p>
+        </fieldset>
+        <fieldset>
+          <legend>工件尺寸</legend>
+          <div class="machine-grid">
+            <label>工件宽度 X<input name="width" type="number" min="1" max="300" step="1" required></label>
+            <label>工件深度 Y<input name="depth" type="number" min="1" max="300" step="1" required></label>
+          </div>
+          <p>工件中心固定在 (57, 37)。轮廓目标由当前 ST 程序决定。</p>
+        </fieldset>
+        <fieldset>
+          <legend>夹具位置</legend>
+          <div class="machine-grid">
+            <label>左爪开位 X<input name="left" type="number" min="0" max="56" step="1" required></label>
+            <label>右爪开位 X<input name="right" type="number" min="58" max="300" step="1" required></label>
+            <label>夹具中心 Y<input name="fixtureY" type="number" min="0" max="300" step="1" required></label>
+          </div>
+          <p>开位 X 指夹爪内侧。每爪可向工件移动 7 个长度单位。</p>
+        </fieldset>
+      </div>
+      <footer class="panel-foot machine-actions">
+        <button id="machine-default" type="button" class="text-button">恢复默认值</button>
+        <button id="machine-apply" type="submit" value="apply">应用</button>
+        <button id="machine-run" type="submit" value="run" class="primary">应用并运行</button>
+      </footer>
+    </form>
+  </dialog>
+  <footer class="app-footer"><span>本地仿真 · 1 ms 虚拟周期</span><span>工作台演示</span></footer>
+</body>
+</html>

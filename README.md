@@ -99,6 +99,8 @@ ctest --test-dir build --build-config Release --output-on-failure
 最简单轴示例与组/圆弧/blending 示例见 `core/demo/`；下游 CMake 消费
 （`find_package` / `FetchContent`）见 [BUILD_README.md](BUILD_README.md)。
 
+要直接写 ST 并观察运动，打开[本地 ST 仿真工作台](docs.zh/getting-started/st.md#本地-st-仿真工作台)。可以在源码行设置断点、逐语句调试，并查看虚拟轴的 XY 和三维 XYZ 指令轨迹。
+
 ### 十分钟上手：Python 驱动一条关节目标流（B9）
 
 机器人模式最小闭环——上层 100Hz 发目标，库内在线滤波升频到周期级，
