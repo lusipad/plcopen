@@ -36,6 +36,15 @@ setpoint changes.
 - The default window capacity is 64 segments. Before reducing it with
   `set_window_depth()`, establish the maximum number of consecutive segments.
 
+To compare a stop and a continuous turn at the same 30° corner, build the
+`plcopen_core_group_path_motion` demo target, run it with `--corner-json`,
+and save stdout as `corner-traces.json`. The `path` field contains the
+programmed polyline and `tolerance` gives the corner tolerance. The `buffered`
+and `blending` arrays contain one commanded sample per cycle for Buffered and
+BlendingHigh, respectively. Each row is `[cycle, x, y, vx, vy]`. Positions
+use the example's length unit and velocities use that unit per cycle in machine
+coordinates. Compare `hypot(vx, vy)` to see the path speed through the turn.
+
 ## Synchronization and streams
 
 Prefer the C2 `spline` interpolation for cam tables. A cyclic table must have

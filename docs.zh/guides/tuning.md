@@ -27,6 +27,13 @@ override/前瞻。先建立能回放的基线，再改一个变量。
   停车基线时会显式降级，并可通过 `last_blend_degraded_command()` 查询。
 - 窗口默认容量为 64 段；用 `set_window_depth()` 缩小它前先确认最大连续段数。
 
+要比较同一处 30° 拐角的停车和连续过弯，构建示例目标
+`plcopen_core_group_path_motion`，运行它并传入 `--corner-json`，将标准输出保存为
+`corner-traces.json`。`path` 给出编程折线，`tolerance` 为过渡公差。
+`buffered` 和 `blending` 分别记录 Buffered 和 BlendingHigh 的逐周期指令。
+每行为 `[周期, x, y, vx, vy]`，位置使用示例长度单位，速度为机床坐标系下每周期
+的指令速度。取 `hypot(vx, vy)` 即可对比两组的路径速度。
+
 ## 同步和流
 
 cam 表优先使用 C2 `spline` 插值；周期表首尾 slave 必须一致。换表时必须
