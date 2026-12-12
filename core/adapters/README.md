@@ -35,3 +35,22 @@ T28 反馈通道毒性防线（KB-105，`servo.h` + `feedback_guard.h`）：`bri
 与速度/加速度/扭矩包络检查、可配连续容错次数 $K \in [1, 16]$、达限调用
 `set_power_feedback(false)` 触发 `ErrorStop` 且锁存不自愈、`reanchor()` 支持合法
 坐标重映射），规格见 `doc/compliance/feedback-toxicity-semantics.md`。
+
+### F2 虚拟 CiA402 从站
+
+`plcopen_core_cia402_pdo_tests` 在进程内交换两个固定的 6 字节 PDO。收发方向以从站为准，
+字节偏移从每个 PDO 的起点计算。所有字段使用小端序，位置单位为编码器计数。
+
+| 方向 | 字节 0–1（UINT16） | 字节 2–5（INT32） |
+|------|-------------------|-------------------|
+| RxPDO，主站写入 | `0x6040:00` 控制字 | `0x607A:00` 目标位置 |
+| TxPDO，主站读回 | `0x6041:00` 状态字 | `0x6064:00` 实际位置 |
+
+测试夹具先把控制字的状态机位交给 `Cia402Machine`。当拍进入或保持
+`operation_enabled` 时，`ServoSim` 接受目标并在读回时报告该位置；其余状态保持上次接受的计数。
+状态字只填状态机位。初始化、故障反应完成和快速停止完成由测试显式触发，
+故障复位取控制字 bit 7 上升沿。控制字及状态字位型见
+[驱动状态机表](https://doc.synapticon.com/circulo/system_integration/status_and_controlword.html)。
+
+这是默认 CTest 的固定位置映射。在线 PDO 配置、驱动方言、EtherCAT 主站和物理停车留给后续总线与台架验证。
+单独运行用 `ctest --test-dir build-sync -C Debug -R plcopen_core_cia402_pdo_tests --no-tests=error --output-on-failure`。

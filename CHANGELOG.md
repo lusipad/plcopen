@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - 新增 SIM-1 单轴伺服[离线对照工具](tools/twin/README.md)（KB-110）。可导出 45 组直接下发与 ZVD 输入整形的停稳时间、过冲和逐拍位置，无需连接设备。
+- 新增 F2 虚拟 CiA402 从站 CTest，逐字节验证控制字和目标位置下发、状态字和实际位置回读，覆盖快速停止和故障复位。
 
 ## [0.22.0] - 2026-12-02
 
