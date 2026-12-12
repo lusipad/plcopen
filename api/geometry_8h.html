@@ -1,0 +1,421 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.15.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>plcopen: core/geom/geometry.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">plcopen<span id="projectnumber">&#160;0.22.0</span>
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.15.0 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<script type="text/javascript">
+$(function() {
+  initMenu('',true,false,'search.php','搜索',true);
+  $(function() { init_search(); });
+});
+</script>
+<div id="main-nav"></div>
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" style="-moz-user-select:none;" 
+       class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+$(function(){initNavTree('geometry_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">geometry.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+<div class="textblock"><code>#include &lt;algorithm&gt;</code><br />
+<code>#include &lt;cmath&gt;</code><br />
+<code>#include &lt;cstddef&gt;</code><br />
+<code>#include &quot;<a class="el" href="error_8h_source.html">rt/error.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="static__vector_8h_source.html">rt/static_vector.h</a>&quot;</code><br />
+</div><div class="textblock"><div class="dynheader">
+geometry.h 的引用(Include)关系图:</div>
+<div class="dyncontent">
+<div class="center"><img src="geometry_8h__incl.png" border="0" usemap="#acore_2geom_2geometry_8h" loading="lazy" alt=""/></div>
+<map name="acore_2geom_2geometry_8h" id="acore_2geom_2geometry_8h">
+<area shape="rect" title=" " alt="" coords="129,5,296,33"/>
+<area shape="rect" title=" " alt="" coords="5,81,90,109"/>
+<area shape="poly" title=" " alt="" coords="182,36,92,77,89,72,185,31"/>
+<area shape="rect" title=" " alt="" coords="114,81,176,109"/>
+<area shape="poly" title=" " alt="" coords="203,32,169,71,165,68,199,35"/>
+<area shape="rect" title=" " alt="" coords="161,157,230,184"/>
+<area shape="poly" title=" " alt="" coords="214,32,201,142,196,140,209,35"/>
+<area shape="rect" href="error_8h.html" title=" " alt="" coords="254,157,332,184"/>
+<area shape="poly" title=" " alt="" coords="221,31,281,143,276,143,218,35"/>
+<area shape="rect" href="static__vector_8h.html" title=" " alt="" coords="301,81,431,109"/>
+<area shape="poly" title=" " alt="" coords="241,31,328,73,323,75,240,36"/>
+<area shape="poly" title=" " alt="" coords="338,109,241,153,239,148,333,110"/>
+<area shape="poly" title=" " alt="" coords="356,108,318,148,315,143,351,110"/>
+<area shape="rect" title=" " alt="" coords="356,157,411,184"/>
+<area shape="poly" title=" " alt="" coords="371,107,379,143,375,140,368,111"/>
+<area shape="rect" title=" " alt="" coords="435,157,526,184"/>
+<area shape="poly" title=" " alt="" coords="387,107,450,148,445,148,386,112"/>
+</map>
+</div>
+</div><div class="textblock"><div class="dynheader">
+此图展示该文件被哪些文件直接或间接地引用了:</div>
+<div class="dyncontent">
+<div class="center"><img src="geometry_8h__dep__incl.png" border="0" usemap="#acore_2geom_2geometry_8hdep" loading="lazy" alt=""/></div>
+<map name="acore_2geom_2geometry_8hdep" id="acore_2geom_2geometry_8hdep">
+<area shape="rect" title=" " alt="" coords="1833,5,2000,33"/>
+<area shape="rect" href="cartesian__takeover__planner_8h.html" title=" " alt="" coords="1947,249,2099,294"/>
+<area shape="poly" title=" " alt="" coords="1929,45,2016,250,2011,248,1927,50"/>
+<area shape="rect" href="axis_2group_8h.html" title=" " alt="" coords="1376,443,1510,471"/>
+<area shape="poly" title=" " alt="" coords="1906,46,1890,80,1868,110,1825,154,1785,186,1710,232,1633,276,1591,305,1545,344,1493,398,1455,445,1451,440,1489,395,1541,340,1588,301,1631,272,1708,228,1782,182,1821,150,1864,107,1886,77,1903,49"/>
+<area shape="rect" href="group__cartesian_8h.html" title=" " alt="" coords="1555,350,1755,378"/>
+<area shape="poly" title=" " alt="" coords="1815,37,1741,57,1711,69,1692,83,1670,115,1656,152,1647,190,1644,230,1647,301,1655,352,1650,349,1642,302,1639,229,1642,190,1650,150,1665,113,1688,79,1708,65,1739,52,1820,35"/>
+<area shape="rect" href="group__takeover__connector_8h.html" title=" " alt="" coords="1193,157,1378,201"/>
+<area shape="poly" title=" " alt="" coords="1815,24,1666,31,1496,42,1352,59,1304,70,1278,83,1270,99,1268,118,1278,157,1273,155,1263,118,1265,97,1274,79,1302,65,1351,53,1496,36,1666,26,1820,22"/>
+<area shape="rect" href="group__window_8h.html" title=" " alt="" coords="1438,81,1627,109"/>
+<area shape="poly" title=" " alt="" coords="1830,38,1602,83,1601,78,1835,35"/>
+<area shape="rect" href="sampler_8h.html" title=" " alt="" coords="1702,81,1853,109"/>
+<area shape="poly" title=" " alt="" coords="1876,42,1804,83,1801,78,1880,39"/>
+<area shape="rect" href="exec_2sync_8h.html" title=" " alt="" coords="948,81,1077,109"/>
+<area shape="poly" title=" " alt="" coords="1815,30,1078,91,1077,86,1819,27"/>
+<area shape="rect" href="frame_8h.html" title=" " alt="" coords="1777,258,1922,286"/>
+<area shape="poly" title=" " alt="" coords="1918,46,1912,109,1885,195,1858,259,1854,255,1880,193,1907,108,1915,50"/>
+<area shape="rect" href="differential_8h.html" title=" " alt="" coords="2046,165,2206,193"/>
+<area shape="poly" title=" " alt="" coords="1954,38,2018,79,2073,124,2115,165,2110,165,2069,128,2015,83,1954,44"/>
+<area shape="rect" href="kinematics_8h.html" title=" " alt="" coords="2256,165,2417,193"/>
+<area shape="poly" title=" " alt="" coords="1965,36,2304,164,2299,165,1965,42"/>
+<area shape="rect" href="path_8h.html" title=" " alt="" coords="1288,81,1414,109"/>
+<area shape="poly" title=" " alt="" coords="1815,33,1426,84,1416,85,1414,80,1425,78,1820,30"/>
+<area shape="rect" href="topp_8h.html" title=" " alt="" coords="2458,81,2585,109"/>
+<area shape="poly" title=" " alt="" coords="2015,30,2461,85,2455,86,2016,35"/>
+<area shape="rect" href="topp__executor_8h.html" title=" " alt="" coords="2726,258,2914,286"/>
+<area shape="poly" title=" " alt="" coords="2015,20,2167,25,2343,35,2508,52,2576,64,2627,79,2661,95,2692,116,2747,167,2789,218,2815,258,2810,257,2785,221,2743,170,2689,120,2658,99,2625,83,2574,69,2508,58,2343,41,2167,30,2016,25"/>
+<area shape="rect" href="topp__jerk_8h.html" title=" " alt="" coords="2558,165,2717,193"/>
+<area shape="poly" title=" " alt="" coords="2015,21,2175,28,2355,40,2512,56,2566,67,2598,79,2616,98,2628,121,2639,166,2634,164,2623,123,2612,101,2595,83,2565,72,2511,62,2355,45,2175,33,2016,26"/>
+<area shape="rect" href="group__pose__frames_8h.html" title=" " alt="" coords="2195,342,2355,387"/>
+<area shape="poly" title=" " alt="" coords="2098,297,2217,341,2212,342,2098,302"/>
+<area shape="poly" title=" " alt="" coords="2177,388,1986,416,1798,435,1511,455,1510,450,1797,429,1986,410,2183,386"/>
+<area shape="rect" href="fb_2group_8h.html" title=" " alt="" coords="1122,603,1241,631"/>
+<area shape="poly" title=" " alt="" coords="1410,478,1205,605,1202,600,1406,481"/>
+<area shape="rect" href="management_8h.html" title=" " alt="" coords="929,603,1098,631"/>
+<area shape="poly" title=" " alt="" coords="1390,478,1050,605,1048,600,1395,476"/>
+<area shape="rect" href="motion_8h.html" title=" " alt="" coords="795,527,923,555"/>
+<area shape="poly" title=" " alt="" coords="1359,471,924,533,923,528,1364,469"/>
+<area shape="rect" href="binding__storage_8h.html" title=" " alt="" coords="1465,687,1650,715"/>
+<area shape="poly" title=" " alt="" coords="1518,473,1567,491,1616,518,1659,554,1675,577,1687,602,1691,617,1687,632,1671,652,1651,668,1608,689,1606,684,1648,663,1667,648,1682,629,1686,617,1682,604,1670,580,1655,558,1613,522,1565,496,1518,478"/>
+<area shape="rect" href="path__table_8h.html" title=" " alt="" coords="1426,603,1577,631"/>
+<area shape="poly" title=" " alt="" coords="1454,483,1499,603,1494,602,1452,488"/>
+<area shape="rect" href="fb_2sync_8h.html" title=" " alt="" coords="160,603,272,631"/>
+<area shape="poly" title=" " alt="" coords="1358,467,1103,493,783,530,534,565,285,606,275,607,272,603,284,600,533,559,783,525,1103,488,1363,465"/>
+<area shape="rect" href="tracking_8h.html" title=" " alt="" coords="1266,603,1401,631"/>
+<area shape="poly" title=" " alt="" coords="1428,482,1344,604,1341,600,1423,485"/>
+<area shape="rect" href="st__binding__native_8h.html" title=" " alt="" coords="739,679,891,723"/>
+<area shape="poly" title=" " alt="" coords="1106,635,892,685,890,680,1111,634"/>
+<area shape="rect" href="pins_8h.html" title=" " alt="" coords="849,771,957,799"/>
+<area shape="poly" title=" " alt="" coords="850,731,891,771,886,770,849,737"/>
+<area shape="rect" href="sema_8h.html" title=" " alt="" coords="907,847,1024,875"/>
+<area shape="poly" title=" " alt="" coords="925,808,957,847,952,846,923,814"/>
+<area shape="rect" href="codegen_8h.html" title=" " alt="" coords="974,923,1110,950"/>
+<area shape="poly" title=" " alt="" coords="991,883,1031,923,1026,922,989,888"/>
+<area shape="rect" href="compile_8h.html" title=" " alt="" coords="1048,1007,1182,1034"/>
+<area shape="poly" title=" " alt="" coords="959,887,956,920,958,935,964,949,981,968,1001,984,1051,1007,1045,1006,999,988,977,972,959,952,953,937,951,920,955,891"/>
+<area shape="poly" title=" " alt="" coords="1065,960,1106,1007,1101,1006,1063,965"/>
+<area shape="rect" href="st_8h.html" title=" " alt="" coords="1351,1091,1444,1119"/>
+<area shape="poly" title=" " alt="" coords="1175,1037,1355,1091,1350,1090,1175,1042"/>
+<area shape="poly" title=" " alt="" coords="965,638,869,680,867,676,970,636"/>
+<area shape="poly" title=" " alt="" coords="932,556,1126,602,1121,603,932,562"/>
+<area shape="poly" title=" " alt="" coords="830,563,814,584,801,604,797,623,798,642,807,679,802,677,793,643,792,622,797,602,809,581,826,567"/>
+<area shape="poly" title=" " alt="" coords="900,559,989,602,984,603,900,565"/>
+<area shape="rect" href="homing_8h.html" title=" " alt="" coords="5,603,137,631"/>
+<area shape="poly" title=" " alt="" coords="778,549,501,570,149,606,139,606,135,602,148,600,500,565,782,546"/>
+<area shape="rect" href="io_8h.html" title=" " alt="" coords="810,603,905,631"/>
+<area shape="poly" title=" " alt="" coords="860,569,860,604,856,601,857,573"/>
+<area shape="rect" href="parameter_8h.html" title=" " alt="" coords="440,603,590,631"/>
+<area shape="poly" title=" " alt="" coords="780,560,578,605,576,600,785,557"/>
+<area shape="poly" title=" " alt="" coords="939,548,1414,600,1428,604,1423,605,1413,606,939,553"/>
+<area shape="rect" href="probe_8h.html" title=" " alt="" coords="297,603,416,631"/>
+<area shape="poly" title=" " alt="" coords="777,555,429,606,418,607,415,603,428,600,781,551"/>
+<area shape="rect" href="profile_8h.html" title=" " alt="" coords="613,603,737,631"/>
+<area shape="poly" title=" " alt="" coords="810,563,709,605,706,600,814,560"/>
+<area shape="poly" title=" " alt="" coords="778,552,517,579,285,606,275,607,272,603,284,600,516,574,782,549"/>
+<area shape="poly" title=" " alt="" coords="938,552,1254,600,1268,605,1263,605,1253,606,939,557"/>
+<area shape="poly" title=" " alt="" coords="152,628,483,666,741,692,737,695,483,672,153,634"/>
+<area shape="poly" title=" " alt="" coords="846,643,828,680,824,676,842,647"/>
+<area shape="poly" title=" " alt="" coords="920,628,1073,650,1222,667,1467,692,1462,693,1222,673,1072,655,920,634"/>
+<area shape="rect" href="bytecode_8h.html" title=" " alt="" coords="1158,771,1299,799"/>
+<area shape="poly" title=" " alt="" coords="1487,720,1282,773,1280,768,1493,718"/>
+<area shape="rect" href="vm_8h.html" title=" " alt="" coords="1309,923,1412,950"/>
+<area shape="poly" title=" " alt="" coords="1554,728,1531,802,1510,841,1484,877,1445,906,1404,925,1402,920,1443,901,1480,873,1506,838,1526,800,1550,732"/>
+<area shape="poly" title=" " alt="" coords="1169,803,1013,849,1012,844,1164,804"/>
+<area shape="poly" title=" " alt="" coords="1192,806,1130,849,1087,889,1054,924,1051,920,1083,885,1127,845,1187,808"/>
+<area shape="poly" title=" " alt="" coords="1218,812,1123,1008,1120,1004,1213,814"/>
+<area shape="rect" href="process__image_8h.html" title=" " alt="" coords="1291,847,1470,875"/>
+<area shape="poly" title=" " alt="" coords="1269,803,1356,847,1351,846,1269,809"/>
+<area shape="poly" title=" " alt="" coords="1241,811,1259,843,1281,873,1310,899,1341,923,1335,922,1307,904,1277,876,1255,846,1239,816"/>
+<area shape="rect" href="sfc_8h.html" title=" " alt="" coords="1185,923,1285,950"/>
+<area shape="poly" title=" " alt="" coords="1231,812,1237,924,1232,921,1228,816"/>
+<area shape="rect" href="wcet_8h.html" title=" " alt="" coords="1486,1007,1598,1034"/>
+<area shape="poly" title=" " alt="" coords="1315,795,1413,815,1455,829,1483,845,1500,863,1513,884,1531,930,1540,973,1543,1008,1539,1005,1535,974,1526,932,1509,887,1496,867,1480,849,1453,834,1412,821,1315,801"/>
+<area shape="poly" title=" " alt="" coords="1404,884,1417,902,1426,922,1432,970,1428,1018,1417,1061,1405,1093,1402,1088,1412,1059,1422,1018,1427,970,1420,923,1412,905,1402,889"/>
+<area shape="poly" title=" " alt="" coords="1375,888,1366,924,1362,920,1371,891"/>
+<area shape="poly" title=" " alt="" coords="1368,963,1397,1092,1393,1089,1365,967"/>
+<area shape="rect" href="configuration__runtime_8h.html" title=" " alt="" coords="1206,998,1360,1043"/>
+<area shape="poly" title=" " alt="" coords="1340,961,1305,1000,1302,995,1335,963"/>
+<area shape="poly" title=" " alt="" coords="1326,1050,1382,1091,1377,1090,1325,1055"/>
+<area shape="poly" title=" " alt="" coords="1206,959,1135,1009,1133,1004,1201,960"/>
+<area shape="poly" title=" " alt="" coords="1508,1042,1422,1093,1420,1088,1503,1043"/>
+<area shape="poly" title=" " alt="" coords="578,633,741,678,736,680,578,638"/>
+<area shape="poly" title=" " alt="" coords="1408,632,892,694,891,689,1413,630"/>
+<area shape="poly" title=" " alt="" coords="1520,641,1551,688,1546,686,1518,646"/>
+<area shape="poly" title=" " alt="" coords="431,629,741,685,737,688,431,634"/>
+<area shape="poly" title=" " alt="" coords="711,636,780,678,775,678,711,642"/>
+<area shape="poly" title=" " alt="" coords="287,628,539,664,741,690,736,692,539,669,288,634"/>
+<area shape="poly" title=" " alt="" coords="1249,632,892,690,891,685,1254,630"/>
+<area shape="poly" title=" " alt="" coords="1608,386,1475,445,1473,440,1613,383"/>
+<area shape="poly" title=" " alt="" coords="1311,211,1336,248,1356,286,1368,317,1400,385,1436,443,1431,442,1395,388,1364,319,1351,288,1331,251,1310,216"/>
+<area shape="poly" title=" " alt="" coords="1527,122,1448,444,1444,441,1524,125"/>
+<area shape="poly" title=" " alt="" coords="1038,117,1101,175,1173,248,1226,314,1263,371,1302,424,1330,450,1366,477,1403,497,1439,510,1506,523,1537,531,1565,545,1591,567,1613,602,1617,627,1608,651,1592,672,1575,689,1572,684,1588,668,1604,648,1612,626,1609,604,1587,571,1562,549,1535,536,1505,528,1437,515,1401,502,1363,482,1326,454,1298,427,1258,374,1222,317,1169,251,1098,179,1038,122"/>
+<area shape="poly" title=" " alt="" coords="930,98,735,108,617,118,499,133,390,155,342,169,301,185,267,203,241,223,225,246,219,271,219,458,219,603,214,602,214,458,214,270,220,243,237,219,264,198,299,180,341,164,389,150,498,128,617,112,735,102,934,95"/>
+<area shape="rect" href="state_8h.html" title=" " alt="" coords="870,165,1000,193"/>
+<area shape="poly" title=" " alt="" coords="992,118,949,167,945,163,988,122"/>
+<area shape="poly" title=" " alt="" coords="1014,185,1181,199,1393,210,1559,213,1724,222,1935,247,1949,251,1944,252,1935,252,1724,227,1559,219,1393,215,1180,204,1016,190"/>
+<area shape="poly" title=" " alt="" coords="1014,184,1066,192,1122,204,1180,222,1234,247,1279,278,1309,309,1336,344,1373,385,1432,443,1426,442,1369,389,1332,347,1305,313,1276,282,1231,252,1178,227,1121,210,1065,197,1016,189"/>
+<area shape="poly" title=" " alt="" coords="971,199,1011,227,1050,264,1068,286,1081,310,1090,336,1094,363,1094,458,1096,480,1102,502,1122,543,1147,576,1171,603,1165,602,1143,580,1118,545,1097,504,1091,481,1088,458,1088,363,1085,337,1076,312,1063,289,1047,268,1008,231,972,204"/>
+<area shape="poly" title=" " alt="" coords="954,203,975,235,994,273,1009,317,1015,363,1015,458,1016,604,1011,601,1010,458,1010,363,1004,318,989,275,970,237,953,208"/>
+<area shape="poly" title=" " alt="" coords="931,206,864,528,859,526,927,210"/>
+<area shape="poly" title=" " alt="" coords="853,190,694,215,620,232,568,252,547,267,532,282,512,315,493,351,480,369,461,389,414,426,364,462,263,524,171,573,103,604,99,601,168,568,260,519,361,457,411,422,457,385,476,366,489,348,508,313,528,279,544,263,566,247,618,227,693,210,857,187"/>
+<area shape="poly" title=" " alt="" coords="942,205,956,278,963,363,963,458,959,510,952,532,937,557,912,584,883,605,880,600,908,580,933,553,947,529,954,509,958,458,958,363,951,278,940,210"/>
+<area shape="poly" title=" " alt="" coords="1013,195,1073,216,1130,247,1164,276,1189,305,1222,362,1254,419,1277,448,1310,477,1349,502,1388,515,1462,527,1497,533,1531,545,1562,566,1592,602,1599,625,1594,649,1583,671,1570,689,1567,685,1578,668,1589,647,1593,625,1587,604,1559,570,1528,550,1496,538,1461,532,1387,521,1347,506,1307,481,1274,452,1250,422,1217,364,1184,308,1160,280,1127,252,1071,221,1014,200"/>
+<area shape="poly" title=" " alt="" coords="853,198,791,221,758,236,727,254,700,276,678,301,664,330,659,363,659,458,658,488,654,511,644,533,626,557,592,586,555,605,552,600,589,581,622,553,639,530,649,510,653,487,654,458,654,363,659,328,674,298,696,272,724,250,755,231,789,216,858,195"/>
+<area shape="poly" title=" " alt="" coords="991,196,1046,221,1100,256,1123,278,1142,303,1154,332,1159,363,1159,458,1161,469,1167,480,1190,502,1224,523,1266,542,1361,576,1449,602,1444,603,1359,581,1264,547,1221,527,1186,506,1163,483,1156,471,1154,459,1154,363,1149,333,1137,306,1119,282,1097,260,1043,225,991,201"/>
+<area shape="poly" title=" " alt="" coords="852,187,811,196,765,208,719,226,677,252,646,276,625,299,612,326,608,363,608,458,608,488,605,513,595,535,575,557,549,573,508,587,418,608,415,603,507,582,546,568,572,553,590,532,599,511,603,488,603,458,603,363,607,325,620,296,642,272,673,247,716,222,763,203,810,191,857,185"/>
+<area shape="poly" title=" " alt="" coords="891,202,851,229,807,265,789,287,774,310,764,336,760,363,760,459,753,503,734,544,710,579,689,604,686,601,706,576,729,542,747,502,755,458,755,363,759,334,769,308,785,283,804,261,848,225,895,199"/>
+<area shape="poly" title=" " alt="" coords="852,182,799,188,738,200,677,220,622,252,592,275,572,299,561,326,558,363,558,459,549,483,526,506,491,527,449,547,356,581,271,605,268,600,354,576,447,542,489,522,522,501,544,480,552,458,552,363,556,325,568,296,588,272,619,247,675,216,737,195,799,183,857,179"/>
+<area shape="rect" href="feedback__guard_8h.html" title=" " alt="" coords="273,342,448,387"/>
+<area shape="poly" title=" " alt="" coords="852,184,703,193,526,206,373,225,321,237,294,251,288,261,286,272,294,296,312,319,335,341,329,342,308,323,289,298,281,273,283,260,291,247,319,232,372,220,526,201,703,188,857,182"/>
+<area shape="rect" href="servo_8h.html" title=" " alt="" coords="304,258,467,286"/>
+<area shape="poly" title=" " alt="" coords="852,193,685,219,486,252,447,259,444,255,485,247,684,214,857,190"/>
+<area shape="poly" title=" " alt="" coords="379,298,369,342,364,341,377,303"/>
+<area shape="poly" title=" " alt="" coords="1916,287,1936,291,2059,316,2184,339,2197,344,2192,345,2182,345,2058,321,1934,297,1916,292"/>
+<area shape="poly" title=" " alt="" coords="1839,298,1812,347,1792,370,1768,389,1704,421,1636,441,1569,453,1510,458,1509,453,1568,447,1634,436,1703,416,1766,384,1788,366,1807,344,1835,301"/>
+<area shape="poly" title=" " alt="" coords="1810,291,1684,352,1682,347,1805,293"/>
+<area shape="rect" href="fixed__base__chain_8h.html" title=" " alt="" coords="1829,342,1980,387"/>
+<area shape="poly" title=" " alt="" coords="1866,296,1894,342,1889,341,1864,301"/>
+<area shape="rect" href="serial__chain_8h.html" title=" " alt="" coords="2003,350,2171,378"/>
+<area shape="poly" title=" " alt="" coords="1898,289,2055,350,2050,350,1898,294"/>
+<area shape="rect" href="dynamics__fixture_8h.html" title=" " alt="" coords="1789,435,1990,479"/>
+<area shape="poly" title=" " alt="" coords="1900,400,1895,436,1891,433,1897,404"/>
+<area shape="rect" href="serial__chain__fixture_8h.html" title=" " alt="" coords="2014,435,2189,479"/>
+<area shape="poly" title=" " alt="" coords="2093,391,2100,435,2096,433,2090,396"/>
+<area shape="poly" title=" " alt="" coords="2102,202,2049,251,2046,247,2097,204"/>
+<area shape="poly" title=" " alt="" coords="2130,206,2142,250,2151,272,2164,292,2192,319,2226,342,2221,341,2189,323,2160,296,2146,275,2137,252,2128,211"/>
+<area shape="rect" href="verify_8h.html" title=" " alt="" coords="2174,258,2298,286"/>
+<area shape="poly" title=" " alt="" coords="2153,200,2223,257,2218,257,2152,205"/>
+<area shape="poly" title=" " alt="" coords="2274,198,2099,251,2097,246,2279,197"/>
+<area shape="poly" title=" " alt="" coords="2334,206,2327,250,2313,295,2290,344,2286,340,2309,293,2321,249,2330,210"/>
+<area shape="poly" title=" " alt="" coords="2353,203,2373,244,2388,293,2391,319,2390,344,2383,367,2368,389,2260,401,2015,419,1510,454,1510,449,2015,414,2259,395,2366,384,2378,365,2385,343,2386,319,2383,294,2368,246,2351,208"/>
+<area shape="poly" title=" " alt="" coords="2313,202,2252,260,2249,255,2309,204"/>
+<area shape="rect" href="gantry_8h.html" title=" " alt="" coords="2425,258,2554,286"/>
+<area shape="poly" title=" " alt="" coords="2372,198,2470,257,2465,257,2371,204"/>
+<area shape="rect" href="scara_8h.html" title=" " alt="" coords="2578,258,2702,286"/>
+<area shape="poly" title=" " alt="" coords="2395,195,2599,257,2593,257,2395,200"/>
+<area shape="poly" title=" " alt="" coords="1371,119,1392,156,1418,239,1433,323,1445,444,1440,441,1428,323,1412,240,1387,158,1370,124"/>
+<area shape="poly" title=" " alt="" coords="2522,122,2529,163,2537,183,2549,199,2576,212,2628,226,2756,257,2751,257,2627,232,2574,217,2545,203,2532,185,2524,165,2520,127"/>
+<area shape="poly" title=" " alt="" coords="2553,115,2622,165,2616,164,2552,121"/>
+<area shape="poly" title=" " alt="" coords="2678,197,2796,257,2791,257,2678,203"/>
+</map>
+</div>
+</div>
+<p><a href="geometry_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+类</h2></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Ageom_3A_3AVec3" id="r_plcopen_3A_3Acore_3A_3Ageom_3A_3AVec3"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">plcopen::core::geom::Vec3</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Ageom_3A_3ALineSegment" id="r_plcopen_3A_3Acore_3A_3Ageom_3A_3ALineSegment"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1geom_1_1LineSegment.html">plcopen::core::geom::LineSegment</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Ageom_3A_3AArcSegment" id="r_plcopen_3A_3Acore_3A_3Ageom_3A_3AArcSegment"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1geom_1_1ArcSegment.html">plcopen::core::geom::ArcSegment</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Ageom_3A_3ACubicBezierSegment" id="r_plcopen_3A_3Acore_3A_3Ageom_3A_3ACubicBezierSegment"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1geom_1_1CubicBezierSegment.html">plcopen::core::geom::CubicBezierSegment</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Ageom_3A_3AQuadraticBlendSegment" id="r_plcopen_3A_3Acore_3A_3Ageom_3A_3AQuadraticBlendSegment"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1geom_1_1QuadraticBlendSegment.html">plcopen::core::geom::QuadraticBlendSegment</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Ageom_3A_3AQuinticBlendSegment" id="r_plcopen_3A_3Acore_3A_3Ageom_3A_3AQuinticBlendSegment"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1geom_1_1QuinticBlendSegment.html">plcopen::core::geom::QuinticBlendSegment</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Ageom_3A_3APathSegment" id="r_plcopen_3A_3Acore_3A_3Ageom_3A_3APathSegment"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1geom_1_1PathSegment.html">plcopen::core::geom::PathSegment</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Ageom_3A_3AArcLengthTable_3C_20Capacity_20_3E" id="r_plcopen_3A_3Acore_3A_3Ageom_3A_3AArcLengthTable_3C_20Capacity_20_3E"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplcopen_1_1core_1_1geom_1_1ArcLengthTable.html">plcopen::core::geom::ArcLengthTable&lt; Capacity &gt;</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
+命名空间</h2></td></tr>
+<tr class="memitem:plcopen" id="r_plcopen"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen.html">plcopen</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore" id="r_plcopen_3A_3Acore"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core.html">plcopen::core</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Ageom" id="r_plcopen_3A_3Acore_3A_3Ageom"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html">plcopen::core::geom</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Ageom_3A_3Adetail" id="r_plcopen_3A_3Acore_3A_3Ageom_3A_3Adetail"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom_1_1detail.html">plcopen::core::geom::detail</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
+枚举</h2></td></tr>
+<tr class="memitem:a202eeab8253e4d5d80b4e2e6b4c7b707" id="r_a202eeab8253e4d5d80b4e2e6b4c7b707"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a202eeab8253e4d5d80b4e2e6b4c7b707">plcopen::core::geom::SegmentKind</a> { <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a202eeab8253e4d5d80b4e2e6b4c7b707a6438c669e0d0de98e6929c2cc0fac474">plcopen::core::geom::line</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a202eeab8253e4d5d80b4e2e6b4c7b707a909ba4ad2bda46b10aac3c5b7f01abd5">plcopen::core::geom::arc</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a202eeab8253e4d5d80b4e2e6b4c7b707ad266eafdff0806ce9165586251424e1a">plcopen::core::geom::cubic_bezier</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a202eeab8253e4d5d80b4e2e6b4c7b707a765bd10abd4cdfcc7ec114f3cf3d523e">plcopen::core::geom::quadratic_blend</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a202eeab8253e4d5d80b4e2e6b4c7b707a6f6c001e26aed486ee33adfcad00e861">plcopen::core::geom::quintic_blend</a>
+<br />
+ }</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a1b3bfc3eaca6ea3be35eb454b5716866" id="r_a1b3bfc3eaca6ea3be35eb454b5716866"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a1b3bfc3eaca6ea3be35eb454b5716866">plcopen::core::geom::operator+</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> lhs, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> rhs)</td></tr>
+<tr class="memitem:a382690ed65cf14701acdbbb68dbe6e6b" id="r_a382690ed65cf14701acdbbb68dbe6e6b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a382690ed65cf14701acdbbb68dbe6e6b">plcopen::core::geom::operator-</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> lhs, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> rhs)</td></tr>
+<tr class="memitem:a838eb058561685c894d403498ae1e09e" id="r_a838eb058561685c894d403498ae1e09e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a838eb058561685c894d403498ae1e09e">plcopen::core::geom::operator*</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> value, double scale)</td></tr>
+<tr class="memitem:aa634e342c55912a110b86844315cf52e" id="r_aa634e342c55912a110b86844315cf52e"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#aa634e342c55912a110b86844315cf52e">plcopen::core::geom::dot</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> lhs, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> rhs)</td></tr>
+<tr class="memitem:a824c1c8d6bba482e85c05cc0b63f14c4" id="r_a824c1c8d6bba482e85c05cc0b63f14c4"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a824c1c8d6bba482e85c05cc0b63f14c4">plcopen::core::geom::cross</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> lhs, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> rhs)</td></tr>
+<tr class="memitem:aa56a7ca635367a9758396d594e230bff" id="r_aa56a7ca635367a9758396d594e230bff"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#aa56a7ca635367a9758396d594e230bff">plcopen::core::geom::norm</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> value)</td></tr>
+<tr class="memitem:ae3322904f443e45cc8eba823728dc60b" id="r_ae3322904f443e45cc8eba823728dc60b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#ae3322904f443e45cc8eba823728dc60b">plcopen::core::geom::normalize</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> value)</td></tr>
+<tr class="memitem:accaf88ab6c4732d76ba8aa59be765d39" id="r_accaf88ab6c4732d76ba8aa59be765d39"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#accaf88ab6c4732d76ba8aa59be765d39">plcopen::core::geom::clamp_arclength</a> (double value, double length)</td></tr>
+<tr class="memitem:abf5467b49a81a4e9a9e5e9e4252fed4b" id="r_abf5467b49a81a4e9a9e5e9e4252fed4b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="structplcopen_1_1core_1_1geom_1_1LineSegment.html">LineSegment</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#abf5467b49a81a4e9a9e5e9e4252fed4b">plcopen::core::geom::make_line</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> start, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> finish)</td></tr>
+<tr class="memitem:a8130bb41892da2d653fc4e9d6d41c3fc" id="r_a8130bb41892da2d653fc4e9d6d41c3fc"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a8130bb41892da2d653fc4e9d6d41c3fc">plcopen::core::geom::sample</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1LineSegment.html">LineSegment</a> line, double arclength)</td></tr>
+<tr class="memitem:aa50d828325cc744de2c4d698f8a76332" id="r_aa50d828325cc744de2c4d698f8a76332"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#aa50d828325cc744de2c4d698f8a76332">plcopen::core::geom::tangent</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1LineSegment.html">LineSegment</a> line)</td></tr>
+<tr class="memitem:a6f06382329cec6df30b1d0d9d8596e2c" id="r_a6f06382329cec6df30b1d0d9d8596e2c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a6f06382329cec6df30b1d0d9d8596e2c">plcopen::core::geom::path_derivative</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1LineSegment.html">LineSegment</a> line)</td></tr>
+<tr class="memitem:ac0627600a20c97f86705b656e5232f2c" id="r_ac0627600a20c97f86705b656e5232f2c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#ac0627600a20c97f86705b656e5232f2c">plcopen::core::geom::path_second_derivative</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1LineSegment.html">LineSegment</a>)</td></tr>
+<tr class="memitem:ade09cc78fdf2e4fc148abffcd6ab1025" id="r_ade09cc78fdf2e4fc148abffcd6ab1025"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#ade09cc78fdf2e4fc148abffcd6ab1025">plcopen::core::geom::path_third_derivative</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1LineSegment.html">LineSegment</a>)</td></tr>
+<tr class="memitem:ac410fd2ce704b444063dcbd9fe8c9981" id="r_ac410fd2ce704b444063dcbd9fe8c9981"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#ac410fd2ce704b444063dcbd9fe8c9981">plcopen::core::geom::angle_of</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> point, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> center)</td></tr>
+<tr class="memitem:adbb995501392f924686891cbd359e439" id="r_adbb995501392f924686891cbd359e439"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#adbb995501392f924686891cbd359e439">plcopen::core::geom::normalize_sweep</a> (double sweep, double orientation)</td></tr>
+<tr class="memitem:aae4e5b94d5e39b3921f7ee4bac00a881" id="r_aae4e5b94d5e39b3921f7ee4bac00a881"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="structplcopen_1_1core_1_1geom_1_1ArcSegment.html">ArcSegment</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#aae4e5b94d5e39b3921f7ee4bac00a881">plcopen::core::geom::make_arc</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> start, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> via, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> finish)</td></tr>
+<tr class="memitem:a6607ca53cb907239facf5dff70d66c3f" id="r_a6607ca53cb907239facf5dff70d66c3f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a6607ca53cb907239facf5dff70d66c3f">plcopen::core::geom::sample</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1ArcSegment.html">ArcSegment</a> arc, double arclength)</td></tr>
+<tr class="memitem:a0cf61ab42e5a5b7bd1cffabe0e0b5ab6" id="r_a0cf61ab42e5a5b7bd1cffabe0e0b5ab6"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a0cf61ab42e5a5b7bd1cffabe0e0b5ab6">plcopen::core::geom::tangent</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1ArcSegment.html">ArcSegment</a> arc, double arclength)</td></tr>
+<tr class="memitem:a5906415956dc210f84d6b0879ac09c7c" id="r_a5906415956dc210f84d6b0879ac09c7c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a5906415956dc210f84d6b0879ac09c7c">plcopen::core::geom::path_derivative</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1ArcSegment.html">ArcSegment</a> arc, double arclength)</td></tr>
+<tr class="memitem:ac995eb27692d64902814f76b51f3334f" id="r_ac995eb27692d64902814f76b51f3334f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#ac995eb27692d64902814f76b51f3334f">plcopen::core::geom::path_second_derivative</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1ArcSegment.html">ArcSegment</a> arc, double arclength)</td></tr>
+<tr class="memitem:ae70360de5f01291ae223ba01565df6b2" id="r_ae70360de5f01291ae223ba01565df6b2"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#ae70360de5f01291ae223ba01565df6b2">plcopen::core::geom::path_third_derivative</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1ArcSegment.html">ArcSegment</a> arc, double arclength)</td></tr>
+<tr class="memitem:a2a91c79e3bb4b419338037476acc0215" id="r_a2a91c79e3bb4b419338037476acc0215"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="structplcopen_1_1core_1_1geom_1_1ArcSegment.html">ArcSegment</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a2a91c79e3bb4b419338037476acc0215">plcopen::core::geom::make_arc_center_xy</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> start, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> center, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> finish, bool counter_clockwise)</td></tr>
+<tr class="memitem:aae313c8d27cc4277ca04d5ff9ccc8832" id="r_aae313c8d27cc4277ca04d5ff9ccc8832"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="structplcopen_1_1core_1_1geom_1_1ArcSegment.html">ArcSegment</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#aae313c8d27cc4277ca04d5ff9ccc8832">plcopen::core::geom::make_arc_radius_xy</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> start, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> finish, double signed_radius, bool counter_clockwise)</td></tr>
+<tr class="memitem:ac2c45f4e5295bdbf586045181a47eee2" id="r_ac2c45f4e5295bdbf586045181a47eee2"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="structplcopen_1_1core_1_1geom_1_1ArcSegment.html">ArcSegment</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#ac2c45f4e5295bdbf586045181a47eee2">plcopen::core::geom::make_spatial_arc_border</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> start, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> via, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> finish, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> ref_normal, bool counter_clockwise)</td></tr>
+<tr class="memitem:aa2b6b916c60a26c64b522c30a308d03b" id="r_aa2b6b916c60a26c64b522c30a308d03b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="structplcopen_1_1core_1_1geom_1_1ArcSegment.html">ArcSegment</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#aa2b6b916c60a26c64b522c30a308d03b">plcopen::core::geom::make_spatial_arc_center</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> start, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> center, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> finish, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> plane_normal, bool counter_clockwise)</td></tr>
+<tr class="memitem:afea81f17d5a98305eb2baab69f9c11ff" id="r_afea81f17d5a98305eb2baab69f9c11ff"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="structplcopen_1_1core_1_1geom_1_1ArcSegment.html">ArcSegment</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#afea81f17d5a98305eb2baab69f9c11ff">plcopen::core::geom::make_spatial_arc_radius</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> start, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> finish, double signed_radius, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> plane_normal, bool counter_clockwise)</td></tr>
+<tr class="memitem:a3f5bbfd6e6e3ce9235c2cb5c6d21d152" id="r_a3f5bbfd6e6e3ce9235c2cb5c6d21d152"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom_1_1detail.html#a3f5bbfd6e6e3ce9235c2cb5c6d21d152">plcopen::core::geom::detail::finite_vec3</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> value)</td></tr>
+<tr class="memitem:a41bb6e36c6f8dd1a477aa0a918226698" id="r_a41bb6e36c6f8dd1a477aa0a918226698"><td class="memTemplParams" colspan="2">template&lt;typename DerivFn&gt; </td></tr>
+<tr class="memitem:a41bb6e36c6f8dd1a477aa0a918226698 template"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom_1_1detail.html#a41bb6e36c6f8dd1a477aa0a918226698">plcopen::core::geom::detail::gauss_legendre_5_arclength</a> (double u_a, double u_b, DerivFn deriv_fn)</td></tr>
+<tr class="memitem:a0952a064368b377d8745adde7c26b0f4" id="r_a0952a064368b377d8745adde7c26b0f4"><td class="memTemplParams" colspan="2">template&lt;std::size_t TableSize, typename DerivFn&gt; </td></tr>
+<tr class="memitem:a0952a064368b377d8745adde7c26b0f4 template"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom_1_1detail.html#a0952a064368b377d8745adde7c26b0f4">plcopen::core::geom::detail::build_arclength_table</a> (double(&amp;cumulative)[TableSize], DerivFn deriv_fn)</td></tr>
+<tr class="memitem:ac08a212d9e340fa481287294c4038ba2" id="r_ac08a212d9e340fa481287294c4038ba2"><td class="memTemplParams" colspan="2">template&lt;std::size_t TableSize, typename DerivFn&gt; </td></tr>
+<tr class="memitem:ac08a212d9e340fa481287294c4038ba2 template"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom_1_1detail.html#ac08a212d9e340fa481287294c4038ba2">plcopen::core::geom::detail::invert_arclength_table</a> (const double(&amp;cumulative)[TableSize], double total_length, double arclength, DerivFn deriv_fn)</td></tr>
+<tr class="memitem:aaadd154bebb8db90a6aaa8a5789e9317" id="r_aaadd154bebb8db90a6aaa8a5789e9317"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom_1_1detail.html#aaadd154bebb8db90a6aaa8a5789e9317">plcopen::core::geom::detail::quadratic_min_speed</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> start, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> control, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> finish)</td></tr>
+<tr class="memitem:a4998aa48ee065b5b9daab5a0fdc6c1b5" id="r_a4998aa48ee065b5b9daab5a0fdc6c1b5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom_1_1detail.html#a4998aa48ee065b5b9daab5a0fdc6c1b5">plcopen::core::geom::detail::sample_quadratic_roots_speed</a> (double a, double b, double c, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> c0, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> c1, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> c2, double &amp;min_speed)</td></tr>
+<tr class="memitem:a2adce8ed9fd6c68764be968fa44d0aa3" id="r_a2adce8ed9fd6c68764be968fa44d0aa3"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom_1_1detail.html#a2adce8ed9fd6c68764be968fa44d0aa3">plcopen::core::geom::detail::cubic_min_speed</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p0, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p1, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p2, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p3)</td></tr>
+<tr class="memitem:a06faec9a62f1b82d37819602fe7ad44a" id="r_a06faec9a62f1b82d37819602fe7ad44a"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom_1_1detail.html#a06faec9a62f1b82d37819602fe7ad44a">plcopen::core::geom::detail::arc_length_first_derivative</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> d1)</td></tr>
+<tr class="memitem:ab6dbd1dab31bd2789c055385b7b41759" id="r_ab6dbd1dab31bd2789c055385b7b41759"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom_1_1detail.html#ab6dbd1dab31bd2789c055385b7b41759">plcopen::core::geom::detail::arc_length_second_derivative</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> d1, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> d2)</td></tr>
+<tr class="memitem:ac3b09654044dd855ad1c7e0186d542eb" id="r_ac3b09654044dd855ad1c7e0186d542eb"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom_1_1detail.html#ac3b09654044dd855ad1c7e0186d542eb">plcopen::core::geom::detail::arc_length_third_derivative</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> d1, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> d2, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> d3)</td></tr>
+<tr class="memitem:a197cff4e71b1c4f18e6cc9bc691e989f" id="r_a197cff4e71b1c4f18e6cc9bc691e989f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a197cff4e71b1c4f18e6cc9bc691e989f">plcopen::core::geom::bezier_point</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p0, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p1, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p2, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p3, double u)</td></tr>
+<tr class="memitem:a62ac810e3d1d68bd3d71b18e91563c94" id="r_a62ac810e3d1d68bd3d71b18e91563c94"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a62ac810e3d1d68bd3d71b18e91563c94">plcopen::core::geom::bezier_derivative</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p0, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p1, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p2, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p3, double u)</td></tr>
+<tr class="memitem:a5ea4f124620482603ac09fe3cf39365a" id="r_a5ea4f124620482603ac09fe3cf39365a"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a5ea4f124620482603ac09fe3cf39365a">plcopen::core::geom::bezier_second_derivative</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p0, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p1, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p2, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p3, double u)</td></tr>
+<tr class="memitem:aefe006f891d95897672da834500d2d91" id="r_aefe006f891d95897672da834500d2d91"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#aefe006f891d95897672da834500d2d91">plcopen::core::geom::bezier_third_derivative</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p0, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p1, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p2, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p3)</td></tr>
+<tr class="memitem:a935d5620f1bd97a25438bba0e569b078" id="r_a935d5620f1bd97a25438bba0e569b078"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a935d5620f1bd97a25438bba0e569b078">plcopen::core::geom::quadratic_point</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p0, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p1, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p2, double u)</td></tr>
+<tr class="memitem:a84e747b6b641f7474e47f12d177b1fcf" id="r_a84e747b6b641f7474e47f12d177b1fcf"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a84e747b6b641f7474e47f12d177b1fcf">plcopen::core::geom::quadratic_derivative</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p0, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p1, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p2, double u)</td></tr>
+<tr class="memitem:afd26b1ec1976fa1918390baeb111a90c" id="r_afd26b1ec1976fa1918390baeb111a90c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#afd26b1ec1976fa1918390baeb111a90c">plcopen::core::geom::quadratic_second_derivative</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p0, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p1, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p2)</td></tr>
+<tr class="memitem:a54c1153f433a17ba6a478f26c21ab33c" id="r_a54c1153f433a17ba6a478f26c21ab33c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="structplcopen_1_1core_1_1geom_1_1CubicBezierSegment.html">CubicBezierSegment</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a54c1153f433a17ba6a478f26c21ab33c">plcopen::core::geom::make_cubic_bezier</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p0, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p1, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p2, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> p3)</td></tr>
+<tr class="memitem:acf155515b5953eb01acde387c3f268e6" id="r_acf155515b5953eb01acde387c3f268e6"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#acf155515b5953eb01acde387c3f268e6">plcopen::core::geom::cubic_parameter_at_length</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1CubicBezierSegment.html">CubicBezierSegment</a> &amp;curve, double arclength)</td></tr>
+<tr class="memitem:a6c9e98bf145490b22a26164e25f43068" id="r_a6c9e98bf145490b22a26164e25f43068"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a6c9e98bf145490b22a26164e25f43068">plcopen::core::geom::sample</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1CubicBezierSegment.html">CubicBezierSegment</a> &amp;curve, double arclength)</td></tr>
+<tr class="memitem:a6829a955f4c24dea261d2216ef0409f4" id="r_a6829a955f4c24dea261d2216ef0409f4"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a6829a955f4c24dea261d2216ef0409f4">plcopen::core::geom::tangent</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1CubicBezierSegment.html">CubicBezierSegment</a> &amp;curve, double arclength)</td></tr>
+<tr class="memitem:aa85846b5beddfd30b72ba85b70e52580" id="r_aa85846b5beddfd30b72ba85b70e52580"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#aa85846b5beddfd30b72ba85b70e52580">plcopen::core::geom::path_derivative</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1CubicBezierSegment.html">CubicBezierSegment</a> &amp;curve, double arclength)</td></tr>
+<tr class="memitem:ad68b5f8acedc022a00ab0646d2798bb8" id="r_ad68b5f8acedc022a00ab0646d2798bb8"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#ad68b5f8acedc022a00ab0646d2798bb8">plcopen::core::geom::path_second_derivative</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1CubicBezierSegment.html">CubicBezierSegment</a> &amp;curve, double arclength)</td></tr>
+<tr class="memitem:a6c60fdfef4e9218fbca479d96aefda10" id="r_a6c60fdfef4e9218fbca479d96aefda10"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a6c60fdfef4e9218fbca479d96aefda10">plcopen::core::geom::path_third_derivative</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1CubicBezierSegment.html">CubicBezierSegment</a> &amp;curve, double arclength)</td></tr>
+<tr class="memitem:ad42c5a0c355a2352c1539a07cc6be8c6" id="r_ad42c5a0c355a2352c1539a07cc6be8c6"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuadraticBlendSegment.html">QuadraticBlendSegment</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#ad42c5a0c355a2352c1539a07cc6be8c6">plcopen::core::geom::make_quadratic_blend</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> start, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> control, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> finish, double tolerance)</td></tr>
+<tr class="memitem:a53ced55c0397c6120d8797e9c131bf17" id="r_a53ced55c0397c6120d8797e9c131bf17"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a53ced55c0397c6120d8797e9c131bf17">plcopen::core::geom::quadratic_parameter_at_length</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuadraticBlendSegment.html">QuadraticBlendSegment</a> &amp;blend, double arclength)</td></tr>
+<tr class="memitem:a7f42934ff9eda4fe0683e1bead28bcd9" id="r_a7f42934ff9eda4fe0683e1bead28bcd9"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a7f42934ff9eda4fe0683e1bead28bcd9">plcopen::core::geom::sample</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuadraticBlendSegment.html">QuadraticBlendSegment</a> &amp;blend, double arclength)</td></tr>
+<tr class="memitem:ab6105a776dc00644624dab1ddf77a2ac" id="r_ab6105a776dc00644624dab1ddf77a2ac"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#ab6105a776dc00644624dab1ddf77a2ac">plcopen::core::geom::tangent</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuadraticBlendSegment.html">QuadraticBlendSegment</a> &amp;blend, double arclength)</td></tr>
+<tr class="memitem:a1fd9911289c27137aaccaccb3e0f0b68" id="r_a1fd9911289c27137aaccaccb3e0f0b68"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a1fd9911289c27137aaccaccb3e0f0b68">plcopen::core::geom::path_derivative</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuadraticBlendSegment.html">QuadraticBlendSegment</a> &amp;blend, double arclength)</td></tr>
+<tr class="memitem:a4599602a8fe1852c3ed681b2ad0acb1f" id="r_a4599602a8fe1852c3ed681b2ad0acb1f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a4599602a8fe1852c3ed681b2ad0acb1f">plcopen::core::geom::path_second_derivative</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuadraticBlendSegment.html">QuadraticBlendSegment</a> &amp;blend, double arclength)</td></tr>
+<tr class="memitem:a3cb45aab7ab5b37a80b309fb37cadec8" id="r_a3cb45aab7ab5b37a80b309fb37cadec8"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a3cb45aab7ab5b37a80b309fb37cadec8">plcopen::core::geom::path_third_derivative</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuadraticBlendSegment.html">QuadraticBlendSegment</a> &amp;blend, double arclength)</td></tr>
+<tr class="memitem:ad1b13eb05636e56e4f18db89bc68c2cd" id="r_ad1b13eb05636e56e4f18db89bc68c2cd"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#ad1b13eb05636e56e4f18db89bc68c2cd">plcopen::core::geom::quintic_point</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuinticBlendSegment.html">QuinticBlendSegment</a> &amp;blend, double u)</td></tr>
+<tr class="memitem:ae8b7af3c744d96c5bde3787635aa0418" id="r_ae8b7af3c744d96c5bde3787635aa0418"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#ae8b7af3c744d96c5bde3787635aa0418">plcopen::core::geom::quintic_derivative</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuinticBlendSegment.html">QuinticBlendSegment</a> &amp;blend, double u)</td></tr>
+<tr class="memitem:a3055d5edffec9a6cc42ff75dac539387" id="r_a3055d5edffec9a6cc42ff75dac539387"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a3055d5edffec9a6cc42ff75dac539387">plcopen::core::geom::quintic_second_derivative</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuinticBlendSegment.html">QuinticBlendSegment</a> &amp;blend, double u)</td></tr>
+<tr class="memitem:a293f0cf28c7aaad7c93e32bf628df045" id="r_a293f0cf28c7aaad7c93e32bf628df045"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a293f0cf28c7aaad7c93e32bf628df045">plcopen::core::geom::quintic_third_derivative</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuinticBlendSegment.html">QuinticBlendSegment</a> &amp;blend, double u)</td></tr>
+<tr class="memitem:af347c98ff8c08ad799bd35de75b844e1" id="r_af347c98ff8c08ad799bd35de75b844e1"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuinticBlendSegment.html">QuinticBlendSegment</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#af347c98ff8c08ad799bd35de75b844e1">plcopen::core::geom::make_quintic_blend</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> start, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> corner, <a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a> finish, double tolerance)</td></tr>
+<tr class="memitem:aa6264e4e539e67e49b1e47e30f8f7170" id="r_aa6264e4e539e67e49b1e47e30f8f7170"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#aa6264e4e539e67e49b1e47e30f8f7170">plcopen::core::geom::quintic_parameter_at_length</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuinticBlendSegment.html">QuinticBlendSegment</a> &amp;blend, double arclength)</td></tr>
+<tr class="memitem:a391b4fb23be08e254b8709a99b84de0b" id="r_a391b4fb23be08e254b8709a99b84de0b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a391b4fb23be08e254b8709a99b84de0b">plcopen::core::geom::sample</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuinticBlendSegment.html">QuinticBlendSegment</a> &amp;blend, double arclength)</td></tr>
+<tr class="memitem:a7c194f4d889589572ae703ff700d953d" id="r_a7c194f4d889589572ae703ff700d953d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a7c194f4d889589572ae703ff700d953d">plcopen::core::geom::tangent</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuinticBlendSegment.html">QuinticBlendSegment</a> &amp;blend, double arclength)</td></tr>
+<tr class="memitem:ab5efdcd584b659339e595fab4de0abcc" id="r_ab5efdcd584b659339e595fab4de0abcc"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#ab5efdcd584b659339e595fab4de0abcc">plcopen::core::geom::path_derivative</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuinticBlendSegment.html">QuinticBlendSegment</a> &amp;blend, double arclength)</td></tr>
+<tr class="memitem:a1299be0bf7fb2e2280a0e730915a3958" id="r_a1299be0bf7fb2e2280a0e730915a3958"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a1299be0bf7fb2e2280a0e730915a3958">plcopen::core::geom::path_second_derivative</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuinticBlendSegment.html">QuinticBlendSegment</a> &amp;blend, double arclength)</td></tr>
+<tr class="memitem:ac0e1e7f22fa462d30dacc5cff22ee6aa" id="r_ac0e1e7f22fa462d30dacc5cff22ee6aa"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1Vec3.html">Vec3</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#ac0e1e7f22fa462d30dacc5cff22ee6aa">plcopen::core::geom::path_third_derivative</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuinticBlendSegment.html">QuinticBlendSegment</a> &amp;blend, double arclength)</td></tr>
+<tr class="memitem:a7bd6ca7c4e6f7636df7d0e37707b24b7" id="r_a7bd6ca7c4e6f7636df7d0e37707b24b7"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1PathSegment.html">PathSegment</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a7bd6ca7c4e6f7636df7d0e37707b24b7">plcopen::core::geom::as_path_segment</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1LineSegment.html">LineSegment</a> line)</td></tr>
+<tr class="memitem:a0af6f850041a8baf590ffe42b9368a01" id="r_a0af6f850041a8baf590ffe42b9368a01"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1PathSegment.html">PathSegment</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a0af6f850041a8baf590ffe42b9368a01">plcopen::core::geom::as_path_segment</a> (<a class="el" href="structplcopen_1_1core_1_1geom_1_1ArcSegment.html">ArcSegment</a> arc)</td></tr>
+<tr class="memitem:a7140d0463690461b649ece0019b329f3" id="r_a7140d0463690461b649ece0019b329f3"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1PathSegment.html">PathSegment</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a7140d0463690461b649ece0019b329f3">plcopen::core::geom::as_path_segment</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1CubicBezierSegment.html">CubicBezierSegment</a> &amp;cubic)</td></tr>
+<tr class="memitem:ad39f4bdffca2732febbd308c8dfce108" id="r_ad39f4bdffca2732febbd308c8dfce108"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1PathSegment.html">PathSegment</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#ad39f4bdffca2732febbd308c8dfce108">plcopen::core::geom::as_path_segment</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuadraticBlendSegment.html">QuadraticBlendSegment</a> &amp;blend)</td></tr>
+<tr class="memitem:a02022a260f8c12eda06b7fd91e936715" id="r_a02022a260f8c12eda06b7fd91e936715"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1geom_1_1PathSegment.html">PathSegment</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1geom.html#a02022a260f8c12eda06b7fd91e936715">plcopen::core::geom::as_path_segment</a> (const <a class="el" href="structplcopen_1_1core_1_1geom_1_1QuinticBlendSegment.html">QuinticBlendSegment</a> &amp;blend)</td></tr>
+</table>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_4270bfced15e0e73154b13468c7c9ad9.html">core</a></li><li class="navelem"><a href="dir_c48d7276e7aa8f6753bb6241f22906fa.html">geom</a></li><li class="navelem"><a href="geometry_8h.html">geometry.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0 </li>
+  </ul>
+</div>
+</body>
+</html>

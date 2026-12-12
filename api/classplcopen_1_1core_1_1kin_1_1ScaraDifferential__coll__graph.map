@@ -1,0 +1,5 @@
+<map id="plcopen::core::kin::ScaraDifferential" name="plcopen::core::kin::ScaraDifferential">
+<area shape="rect" id="Node000001" title=" " alt="" coords="37,98,175,143"/>
+<area shape="rect" id="Node000002" href="$classplcopen_1_1core_1_1kin_1_1TranslationPathDifferential.html" title=" " alt="" coords="5,5,207,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="108,64,108,99,104,97,104,68"/>
+</map>

@@ -1,0 +1,24 @@
+<map id="core/kin/differential.h" name="core/kin/differential.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="74,5,234,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="21,157,84,184"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="143,36,113,83,71,145,67,142,109,79,146,31"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="86,232,155,260"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="129,36,102,56,68,83,36,118,12,158,8,171,12,183,24,198,38,210,73,229,69,232,35,215,20,202,7,186,3,171,7,156,32,114,65,79,99,51,132,32"/>
+<area shape="rect" id="Node000004" href="$geometry_8h.html" title=" " alt="" coords="123,81,259,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="161,31,180,67,175,67,160,36"/>
+<area shape="rect" id="Node000006" href="$error_8h.html" title=" " alt="" coords="396,232,474,260"/>
+<area shape="poly" id="edge13_Node000001_Node000006" title=" " alt="" coords="228,31,284,47,342,72,396,107,419,130,439,155,445,170,448,187,445,219,441,215,442,187,440,172,434,158,415,133,393,111,340,77,282,52,229,36"/>
+<area shape="poly" id="edge5_Node000004_Node000002" title=" " alt="" coords="165,111,92,151,89,147,168,107"/>
+<area shape="poly" id="edge6_Node000004_Node000003" title=" " alt="" coords="181,107,164,132,148,158,136,188,128,219,123,216,131,187,143,155,160,129,177,111"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="313,157,397,184"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="221,107,315,149,310,151,220,112"/>
+<area shape="poly" id="edge7_Node000004_Node000006" title=" " alt="" coords="259,95,298,101,339,112,378,129,412,155,422,169,429,185,436,218,432,216,424,186,418,171,408,159,375,134,337,117,297,106,260,101"/>
+<area shape="rect" id="Node000007" href="$static__vector_8h.html" title=" " alt="" coords="158,157,288,184"/>
+<area shape="poly" id="edge8_Node000004_Node000007" title=" " alt="" coords="198,107,214,143,209,142,196,112"/>
+<area shape="poly" id="edge10_Node000007_Node000003" title=" " alt="" coords="207,184,152,225,150,221,202,186"/>
+<area shape="poly" id="edge12_Node000007_Node000006" title=" " alt="" coords="261,182,385,226,380,227,260,188"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="187,232,243,260"/>
+<area shape="poly" id="edge9_Node000007_Node000008" title=" " alt="" coords="224,183,220,218,216,215,220,187"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="267,232,358,260"/>
+<area shape="poly" id="edge11_Node000007_Node000009" title=" " alt="" coords="240,182,287,223,282,222,238,187"/>
+</map>

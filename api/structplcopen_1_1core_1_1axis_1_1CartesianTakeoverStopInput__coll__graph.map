@@ -1,0 +1,11 @@
+<map id="plcopen::core::axis::CartesianTakeoverStopInput" name="plcopen::core::axis::CartesianTakeoverStopInput">
+<area shape="rect" id="Node000001" title=" " alt="" coords="325,140,536,185"/>
+<area shape="rect" id="Node000002" href="$classplcopen_1_1core_1_1kin_1_1Kinematics.html" title=" " alt="" coords="14,5,150,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="165,26,233,35,268,44,302,56,334,73,364,95,411,140,406,139,360,99,331,78,300,61,267,49,232,41,166,31"/>
+<area shape="rect" id="Node000003" href="$structplcopen_1_1core_1_1geom_1_1Vec3.html" title=" " alt="" coords="5,99,159,143"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="174,129,327,148,322,151,175,135"/>
+<area shape="rect" id="Node000004" href="$structplcopen_1_1core_1_1otg_1_1State1D.html" title=" " alt="" coords="13,168,151,213"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="166,187,300,179,327,179,321,180,301,185,167,192"/>
+<area shape="rect" id="Node000005" href="$structplcopen_1_1core_1_1otg_1_1Limits1D.html" title=" " alt="" coords="13,237,151,282"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="165,246,232,234,300,217,382,186,387,185,302,222,233,239,166,252"/>
+</map>

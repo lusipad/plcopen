@@ -1,0 +1,300 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.15.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>plcopen: core/adapters/ipc_transport.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">plcopen<span id="projectnumber">&#160;0.22.0</span>
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.15.0 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<script type="text/javascript">
+$(function() {
+  initMenu('',true,false,'search.php','搜索',true);
+  $(function() { init_search(); });
+});
+</script>
+<div id="main-nav"></div>
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" style="-moz-user-select:none;" 
+       class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+$(function(){initNavTree('ipc__transport_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">ipc_transport.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+<div class="textblock"><code>#include &lt;array&gt;</code><br />
+<code>#include &lt;atomic&gt;</code><br />
+<code>#include &lt;cmath&gt;</code><br />
+<code>#include &lt;cstddef&gt;</code><br />
+<code>#include &lt;cstdint&gt;</code><br />
+<code>#include &lt;type_traits&gt;</code><br />
+<code>#include &quot;<a class="el" href="servo_8h_source.html">adapters/servo.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="ipc__channel_8h_source.html">rt/ipc_channel.h</a>&quot;</code><br />
+</div><div class="textblock"><div class="dynheader">
+ipc_transport.h 的引用(Include)关系图:</div>
+<div class="dyncontent">
+<div class="center"><img src="ipc__transport_8h__incl.png" border="0" usemap="#acore_2adapters_2ipc__transport_8h" loading="lazy" alt=""/></div>
+<map name="acore_2adapters_2ipc__transport_8h" id="acore_2adapters_2ipc__transport_8h">
+<area shape="rect" title=" " alt="" coords="1642,5,1854,33"/>
+<area shape="rect" title=" " alt="" coords="2015,552,2070,580"/>
+<area shape="poly" title=" " alt="" coords="1854,23,1929,36,1967,48,2001,62,2032,81,2056,105,2072,134,2077,169,2077,416,2070,482,2054,539,2050,535,2064,481,2072,416,2072,169,2067,136,2051,108,2028,85,1999,67,1965,53,1928,42,1854,28"/>
+<area shape="rect" title=" " alt="" coords="1720,552,1786,580"/>
+<area shape="poly" title=" " alt="" coords="1751,31,1766,154,1773,240,1776,329,1776,416,1771,481,1761,539,1758,535,1766,481,1771,416,1771,329,1768,240,1761,154,1748,36"/>
+<area shape="rect" title=" " alt="" coords="1050,476,1112,504"/>
+<area shape="poly" title=" " alt="" coords="1722,32,1637,76,1517,138,1383,218,1316,263,1252,310,1207,350,1166,392,1102,466,1099,462,1162,389,1204,346,1249,306,1313,258,1380,214,1515,134,1634,71,1717,34"/>
+<area shape="rect" title=" " alt="" coords="1587,552,1656,580"/>
+<area shape="poly" title=" " alt="" coords="1748,31,1735,154,1728,240,1725,329,1725,416,1718,454,1700,490,1676,520,1651,544,1649,539,1672,516,1695,487,1713,453,1720,416,1720,329,1723,240,1730,154,1744,35"/>
+<area shape="rect" title=" " alt="" coords="327,552,393,580"/>
+<area shape="poly" title=" " alt="" coords="1640,25,1227,43,682,73,424,93,208,116,125,129,61,142,21,156,11,163,8,170,8,416,10,439,17,459,28,477,41,493,78,518,123,537,173,550,224,558,315,565,310,566,223,563,172,555,122,542,76,523,38,497,23,480,12,461,5,440,3,416,3,169,7,160,18,152,59,137,124,124,208,111,423,88,682,68,1227,38,1645,23"/>
+<area shape="rect" title=" " alt="" coords="1900,552,1991,580"/>
+<area shape="poly" title=" " alt="" coords="1811,31,1865,49,1919,76,1941,95,1960,116,1972,141,1976,169,1976,416,1969,482,1955,539,1952,535,1964,481,1971,416,1971,169,1967,142,1955,119,1938,99,1916,81,1863,54,1811,36"/>
+<area shape="rect" href="servo_8h.html" title=" " alt="" coords="1016,81,1146,109"/>
+<area shape="poly" title=" " alt="" coords="1640,32,1186,84,1163,86,1161,81,1185,78,1645,31"/>
+<area shape="rect" href="ipc__channel_8h.html" title=" " alt="" coords="1811,476,1936,504"/>
+<area shape="poly" title=" " alt="" coords="1772,31,1804,53,1839,84,1866,123,1874,146,1877,169,1877,332,1876,462,1872,459,1872,332,1872,169,1869,147,1861,126,1835,88,1801,58,1771,36"/>
+<area shape="poly" title=" " alt="" coords="1147,105,1294,136,1381,158,1468,185,1547,215,1613,249,1638,267,1658,287,1670,307,1675,329,1675,416,1671,450,1662,484,1638,540,1635,536,1657,482,1666,449,1669,416,1669,329,1665,309,1654,290,1635,272,1610,254,1545,220,1466,190,1380,163,1293,141,1147,110"/>
+<area shape="rect" href="state_8h.html" title=" " alt="" coords="1014,157,1111,184"/>
+<area shape="poly" title=" " alt="" coords="1080,107,1072,143,1068,140,1076,111"/>
+<area shape="rect" href="error_8h.html" title=" " alt="" coords="777,552,855,580"/>
+<area shape="poly" title=" " alt="" coords="1013,101,789,119,492,148,348,166,224,186,131,209,101,222,83,234,75,249,73,270,80,296,99,328,133,365,186,407,261,452,360,502,393,513,437,523,548,540,764,561,759,561,547,545,436,528,391,518,358,506,258,457,183,411,130,369,94,331,75,298,67,270,70,247,79,231,98,217,130,204,223,181,348,160,491,142,788,114,1018,99"/>
+<area shape="poly" title=" " alt="" coords="1112,182,1281,230,1474,285,1627,326,1698,350,1773,380,1856,420,1949,474,1991,506,2024,541,2019,539,1987,510,1947,479,1853,425,1771,385,1697,355,1625,331,1473,291,1279,235,1112,187"/>
+<area shape="poly" title=" " alt="" coords="1065,183,1082,462,1077,459,1061,186"/>
+<area shape="poly" title=" " alt="" coords="1100,182,1181,214,1288,261,1406,323,1463,359,1518,399,1563,432,1580,449,1598,475,1612,506,1619,538,1615,535,1607,508,1594,478,1576,453,1559,436,1514,403,1460,364,1403,328,1286,266,1179,218,1100,188"/>
+<area shape="poly" title=" " alt="" coords="1011,173,882,180,712,190,546,207,479,220,429,235,398,248,375,262,357,281,340,309,329,338,323,369,324,433,336,491,351,539,346,537,331,493,319,433,318,369,324,337,335,307,353,278,372,258,395,244,427,230,478,215,545,202,711,185,882,175,1016,172"/>
+<area shape="rect" href="exec_2sync_8h.html" title=" " alt="" coords="1262,316,1359,344"/>
+<area shape="poly" title=" " alt="" coords="1084,182,1280,308,1275,308,1083,188"/>
+<area shape="poly" title=" " alt="" coords="1011,174,861,184,764,193,663,205,565,223,478,245,409,274,384,291,366,310,347,347,341,370,339,395,342,421,350,448,365,475,387,502,413,519,452,533,500,543,555,551,667,559,765,565,759,565,667,565,554,556,500,548,451,538,411,524,384,506,360,478,345,450,337,422,334,395,336,369,342,345,362,306,381,287,407,270,476,240,564,217,662,200,764,187,861,179,1016,172"/>
+<area shape="rect" href="static__vector_8h.html" title=" " alt="" coords="1454,476,1584,504"/>
+<area shape="poly" title=" " alt="" coords="1101,182,1203,220,1331,274,1393,304,1448,336,1491,368,1518,399,1527,430,1526,463,1522,459,1522,431,1514,402,1488,372,1445,341,1390,309,1328,279,1201,225,1101,188"/>
+<area shape="rect" href="profile1d_8h.html" title=" " alt="" coords="853,401,968,428"/>
+<area shape="poly" title=" " alt="" coords="1057,184,929,389,925,385,1052,186"/>
+<area shape="rect" href="time__optimal_8h.html" title=" " alt="" coords="434,316,579,344"/>
+<area shape="poly" title=" " alt="" coords="1011,172,940,177,846,186,743,204,693,218,644,235,612,250,582,269,533,308,530,304,579,265,609,246,642,230,691,213,742,199,845,181,939,172,1016,171"/>
+<area shape="rect" href="units_8h.html" title=" " alt="" coords="94,232,173,260"/>
+<area shape="poly" title=" " alt="" coords="1011,174,670,190,433,208,192,235,190,235,187,231,192,230,433,202,670,185,1016,172"/>
+<area shape="rect" href="filter_8h.html" title=" " alt="" coords="654,232,767,260"/>
+<area shape="poly" title=" " alt="" coords="1011,183,783,233,781,227,1016,181"/>
+<area shape="poly" title=" " alt="" coords="1296,344,1178,431,1116,470,1115,465,1174,426,1291,346"/>
+<area shape="poly" title=" " alt="" coords="1360,341,1408,362,1429,379,1446,399,1452,414,1453,429,1444,454,1436,478,1437,490,1443,502,1470,528,1503,545,1538,555,1574,563,1569,563,1537,560,1501,550,1467,532,1439,506,1432,491,1431,477,1439,452,1447,428,1447,415,1442,402,1426,382,1405,367,1360,346"/>
+<area shape="rect" href="geometry_8h.html" title=" " alt="" coords="1296,401,1432,428"/>
+<area shape="poly" title=" " alt="" coords="1320,342,1350,389,1345,387,1318,347"/>
+<area shape="poly" title=" " alt="" coords="1303,343,1276,380,1236,424,1184,469,1125,506,1059,532,990,549,925,559,870,565,870,559,925,554,989,544,1058,527,1123,502,1181,465,1232,420,1272,376,1299,346"/>
+<area shape="poly" title=" " alt="" coords="1360,337,1427,357,1461,375,1490,399,1508,429,1517,462,1513,459,1504,431,1486,402,1458,380,1425,362,1360,342"/>
+<area shape="poly" title=" " alt="" coords="1316,428,1128,479,1127,474,1311,429"/>
+<area shape="poly" title=" " alt="" coords="1367,427,1376,465,1386,485,1399,502,1439,529,1484,546,1530,556,1573,564,1568,564,1529,562,1482,551,1436,533,1396,506,1381,488,1371,467,1364,431"/>
+<area shape="rect" title=" " alt="" coords="694,476,778,504"/>
+<area shape="poly" title=" " alt="" coords="1294,424,794,485,794,479,1299,423"/>
+<area shape="poly" title=" " alt="" coords="1358,428,1326,469,1304,490,1279,506,1245,519,1199,530,1087,547,968,558,870,564,870,559,968,553,1087,541,1198,524,1243,514,1276,502,1301,486,1322,466,1353,430"/>
+<area shape="poly" title=" " alt="" coords="1392,426,1480,470,1475,469,1391,431"/>
+<area shape="poly" title=" " alt="" coords="1584,493,1768,512,1882,528,2002,552,1997,552,1881,533,1767,517,1584,499"/>
+<area shape="poly" title=" " alt="" coords="1538,502,1593,543,1588,542,1536,507"/>
+<area shape="poly" title=" " alt="" coords="1584,499,1887,551,1882,551,1584,504"/>
+<area shape="poly" title=" " alt="" coords="1456,498,870,562,870,556,1451,498"/>
+<area shape="poly" title=" " alt="" coords="942,426,1040,470,1034,470,941,432"/>
+<area shape="poly" title=" " alt="" coords="900,428,854,469,824,490,792,506,741,524,688,539,582,557,484,566,409,568,408,563,484,560,581,552,687,533,739,519,790,502,822,485,851,465,895,430"/>
+<area shape="poly" title=" " alt="" coords="911,427,905,465,888,505,870,527,850,545,847,540,866,523,883,503,900,463,907,431"/>
+<area shape="poly" title=" " alt="" coords="969,420,1441,479,1436,480,969,425"/>
+<area shape="rect" href="cycle_8h.html" title=" " alt="" coords="398,476,479,504"/>
+<area shape="poly" title=" " alt="" coords="850,425,495,483,494,478,855,424"/>
+<area shape="poly" title=" " alt="" coords="427,504,386,544,384,539,422,506"/>
+<area shape="poly" title=" " alt="" coords="551,342,842,426,1038,478,1033,478,841,431,550,347"/>
+<area shape="poly" title=" " alt="" coords="495,343,442,400,413,437,388,478,375,508,367,539,363,535,370,506,383,475,409,434,438,397,490,346"/>
+<area shape="poly" title=" " alt="" coords="511,342,523,376,540,419,566,464,602,502,639,525,681,542,724,552,764,561,759,561,722,558,680,547,637,530,598,506,562,467,536,421,518,378,509,347"/>
+<area shape="poly" title=" " alt="" coords="572,342,840,398,835,399,571,347"/>
+<area shape="poly" title=" " alt="" coords="503,343,452,464,448,460,499,346"/>
+<area shape="poly" title=" " alt="" coords="130,258,119,306,109,370,109,405,113,440,123,473,141,502,151,512,167,520,212,535,314,558,309,559,210,540,165,525,148,516,137,506,118,475,108,441,104,405,104,369,114,305,128,263"/>
+<area shape="poly" title=" " alt="" coords="767,251,849,270,893,285,933,306,979,341,1017,383,1048,426,1070,464,1065,462,1043,429,1013,387,975,345,931,310,890,290,848,275,767,257"/>
+<area shape="poly" title=" " alt="" coords="652,252,586,260,510,271,443,287,418,298,401,310,381,335,368,363,359,394,354,426,352,487,357,538,352,535,347,487,348,426,353,393,363,361,377,332,397,306,415,293,441,282,509,266,585,255,657,250"/>
+<area shape="poly" title=" " alt="" coords="714,259,735,462,731,460,710,262"/>
+<area shape="poly" title=" " alt="" coords="706,259,687,305,668,368,663,403,663,438,669,471,684,503,699,521,719,534,765,555,760,555,716,539,696,524,679,505,664,473,658,438,658,402,663,367,682,303,702,262"/>
+<area shape="poly" title=" " alt="" coords="767,246,804,251,843,261,879,279,909,306,919,325,923,346,920,387,916,384,917,346,914,327,905,310,876,284,841,266,803,256,768,251"/>
+<area shape="poly" title=" " alt="" coords="651,252,590,260,520,271,460,288,438,298,423,310,413,327,407,346,406,387,415,427,428,463,423,461,410,429,401,387,402,345,408,325,419,306,435,293,458,283,519,266,589,255,656,250"/>
+<area shape="poly" title=" " alt="" coords="675,262,554,313,552,308,680,259"/>
+<area shape="rect" href="quintic__fast__path_8h.html" title=" " alt="" coords="748,308,895,353"/>
+<area shape="poly" title=" " alt="" coords="729,258,783,299,777,298,728,263"/>
+<area shape="poly" title=" " alt="" coords="883,351,933,372,981,398,1025,431,1061,466,1056,465,1021,435,979,403,930,377,882,356"/>
+<area shape="poly" title=" " alt="" coords="784,353,492,506,404,548,402,543,489,502,779,353"/>
+<area shape="poly" title=" " alt="" coords="812,351,752,464,749,460,808,354"/>
+<area shape="poly" title=" " alt="" coords="823,351,819,538,814,535,819,355"/>
+<area shape="poly" title=" " alt="" coords="846,351,888,390,882,389,844,356"/>
+<area shape="poly" title=" " alt="" coords="1904,502,2003,547,1998,546,1903,507"/>
+<area shape="poly" title=" " alt="" coords="1854,504,1788,546,1787,541,1849,505"/>
+<area shape="poly" title=" " alt="" coords="1831,504,1672,553,1671,547,1826,505"/>
+<area shape="poly" title=" " alt="" coords="1811,497,409,565,408,560,1811,492"/>
+<area shape="poly" title=" " alt="" coords="1887,502,1925,542,1920,540,1885,507"/>
+<area shape="rect" title=" " alt="" coords="1810,552,1875,580"/>
+<area shape="poly" title=" " alt="" coords="1870,503,1856,540,1852,535,1866,506"/>
+</map>
+</div>
+</div>
+<p><a href="ipc__transport_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+类</h2></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3AServoSetpointWire" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3AServoSetpointWire"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoSetpointWire.html">plcopen::core::adapters::ipc::ServoSetpointWire</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3AServoFeedbackWire" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3AServoFeedbackWire"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoFeedbackWire.html">plcopen::core::adapters::ipc::ServoFeedbackWire</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3AServoSetpointFrame" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3AServoSetpointFrame"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoSetpointFrame.html">plcopen::core::adapters::ipc::ServoSetpointFrame</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3AServoFeedbackFrame" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3AServoFeedbackFrame"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoFeedbackFrame.html">plcopen::core::adapters::ipc::ServoFeedbackFrame</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3ATransportStatusSnapshot" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3ATransportStatusSnapshot"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1TransportStatusSnapshot.html">plcopen::core::adapters::ipc::TransportStatusSnapshot</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3ATransportHeader" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3ATransportHeader"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1TransportHeader.html">plcopen::core::adapters::ipc::TransportHeader</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3AServoIpcRegion_3C_20Depth_20_3E" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3AServoIpcRegion_3C_20Depth_20_3E"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoIpcRegion.html">plcopen::core::adapters::ipc::ServoIpcRegion&lt; Depth &gt;</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
+命名空间</h2></td></tr>
+<tr class="memitem:plcopen" id="r_plcopen"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen.html">plcopen</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore" id="r_plcopen_3A_3Acore"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core.html">plcopen::core</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters" id="r_plcopen_3A_3Acore_3A_3Aadapters"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html">plcopen::core::adapters</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html">plcopen::core::adapters::ipc</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3Adetail" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3Aipc_3A_3Adetail"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html">plcopen::core::adapters::ipc::detail</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
+枚举</h2></td></tr>
+<tr class="memitem:a7542527903b27e7b78c051b4d3dc52f3" id="r_a7542527903b27e7b78c051b4d3dc52f3"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a7542527903b27e7b78c051b4d3dc52f3">plcopen::core::adapters::ipc::AttachStatus</a> : std::uint32_t { <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a7542527903b27e7b78c051b4d3dc52f3a444bcb3a3fcf8389296c49467f27e1d6">plcopen::core::adapters::ipc::ok</a> = 0
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a7542527903b27e7b78c051b4d3dc52f3a22cfe9abd8c119bb76a51d0fb2e8845f">plcopen::core::adapters::ipc::not_initialized</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a7542527903b27e7b78c051b4d3dc52f3a308e169af343fb76140f985e3897893c">plcopen::core::adapters::ipc::invalid_magic</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a7542527903b27e7b78c051b4d3dc52f3ad38e11e056acf4b000c0551047b7171a">plcopen::core::adapters::ipc::version_mismatch</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a7542527903b27e7b78c051b4d3dc52f3a2b65a2a34243483bf5c6380eed6a41cd">plcopen::core::adapters::ipc::layout_mismatch</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a7542527903b27e7b78c051b4d3dc52f3a10320ca69f675940c601ffe62d606757">plcopen::core::adapters::ipc::invalid_axis_count</a>
+<br />
+ }</td></tr>
+<tr class="memitem:ad756065f7bf12a3eeb882112e42a7eb6" id="r_ad756065f7bf12a3eeb882112e42a7eb6"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#ad756065f7bf12a3eeb882112e42a7eb6">plcopen::core::adapters::ipc::TransportState</a> : std::uint32_t { <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#ad756065f7bf12a3eeb882112e42a7eb6a42dd1a73d072bb6bf3f494f22b15db8e">plcopen::core::adapters::ipc::uninitialized</a> = 0
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#ad756065f7bf12a3eeb882112e42a7eb6aa3e2304d22f59d6319f6314a4a5130b8">plcopen::core::adapters::ipc::initializing</a> = 1
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#ad756065f7bf12a3eeb882112e42a7eb6af4f858ed3f1ca34c4beabce73dd6df29">plcopen::core::adapters::ipc::priming</a> = 2
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#ad756065f7bf12a3eeb882112e42a7eb6a75101dcdfc88455bcafc9e53e0b06689">plcopen::core::adapters::ipc::running</a> = 3
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#ad756065f7bf12a3eeb882112e42a7eb6a5591c55cc1f76766490b4d83ba657c95">plcopen::core::adapters::ipc::draining</a> = 4
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#ad756065f7bf12a3eeb882112e42a7eb6af0a0bfe6bc7d2c58d2989034f83183e0">plcopen::core::adapters::ipc::stopped</a> = 5
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#ad756065f7bf12a3eeb882112e42a7eb6abcc7a99c7dfeeea41c711951b43a1b70">plcopen::core::adapters::ipc::faulted</a> = 6
+<br />
+ }</td></tr>
+<tr class="memitem:a97e9fcae173e06af4bf24a4ba84e44aa" id="r_a97e9fcae173e06af4bf24a4ba84e44aa"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a97e9fcae173e06af4bf24a4ba84e44aa">plcopen::core::adapters::ipc::TransportError</a> : std::uint32_t { <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a97e9fcae173e06af4bf24a4ba84e44aaa334c4a4c42fdb79d7ebc3e73b517e6f8">plcopen::core::adapters::ipc::none</a> = 0
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a97e9fcae173e06af4bf24a4ba84e44aaae1feb531bdab2f90a62606dd52ea67c4">plcopen::core::adapters::ipc::incompatible_layout</a> = 1
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a97e9fcae173e06af4bf24a4ba84e44aaa733d6cfd1fbd56d15a4cd92847dc3b31">plcopen::core::adapters::ipc::peer_lost</a> = 2
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a97e9fcae173e06af4bf24a4ba84e44aaa7b6372430f83d557b92e0b98cbe67744">plcopen::core::adapters::ipc::setpoint_starvation</a> = 3
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a97e9fcae173e06af4bf24a4ba84e44aaa3620bc2ba6d9d05142051a1253151255">plcopen::core::adapters::ipc::feedback_overflow</a> = 4
+<br />
+ }</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:aae398645f5297935c77798433d6b57ae" id="r_aae398645f5297935c77798433d6b57ae"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#aae398645f5297935c77798433d6b57ae">plcopen::core::adapters::ipc::detail::valid_direction</a> (<a class="el" href="namespaceplcopen_1_1core_1_1axis.html#a6ee6be14ad50e9555ccbb523438084c5">axis::Direction</a> direction)</td></tr>
+<tr class="memitem:a9ea1c6c771a7baba7acb8bdcabbfafc6" id="r_a9ea1c6c771a7baba7acb8bdcabbfafc6"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#a9ea1c6c771a7baba7acb8bdcabbfafc6">plcopen::core::adapters::ipc::detail::valid_setpoint_wire</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoSetpointWire.html">ServoSetpointWire</a> &amp;wire)</td></tr>
+<tr class="memitem:a0e095b590218c0321ff96d61723be94b" id="r_a0e095b590218c0321ff96d61723be94b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#a0e095b590218c0321ff96d61723be94b">plcopen::core::adapters::ipc::detail::valid_feedback_wire</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoFeedbackWire.html">ServoFeedbackWire</a> &amp;wire)</td></tr>
+<tr class="memitem:ad0c98710baa54be953697a44bf779eed" id="r_ad0c98710baa54be953697a44bf779eed"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#ad0c98710baa54be953697a44bf779eed">plcopen::core::adapters::ipc::detail::valid_setpoint_source</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ServoSetpoints.html">ServoSetpoints</a> &amp;source)</td></tr>
+<tr class="memitem:ab7d8c5e97fc50ec0f70776c55a5f833f" id="r_ab7d8c5e97fc50ec0f70776c55a5f833f"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#ab7d8c5e97fc50ec0f70776c55a5f833f">plcopen::core::adapters::ipc::detail::valid_feedback_source</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ServoFeedback.html">ServoFeedback</a> &amp;source)</td></tr>
+<tr class="memitem:ad6256e67b43c664d8ed4261bdf0db005" id="r_ad6256e67b43c664d8ed4261bdf0db005"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoSetpointWire.html">ServoSetpointWire</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#ad6256e67b43c664d8ed4261bdf0db005">plcopen::core::adapters::ipc::detail::encode_setpoint</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ServoSetpoints.html">ServoSetpoints</a> &amp;source)</td></tr>
+<tr class="memitem:a8b772200cce42c7484cfd054941ba564" id="r_a8b772200cce42c7484cfd054941ba564"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#a8b772200cce42c7484cfd054941ba564">plcopen::core::adapters::ipc::detail::decode_setpoint</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoSetpointWire.html">ServoSetpointWire</a> &amp;wire, <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ServoSetpoints.html">ServoSetpoints</a> &amp;target)</td></tr>
+<tr class="memitem:afb085e5cab0734a7be2d011ee4d92cc8" id="r_afb085e5cab0734a7be2d011ee4d92cc8"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoFeedbackWire.html">ServoFeedbackWire</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#afb085e5cab0734a7be2d011ee4d92cc8">plcopen::core::adapters::ipc::detail::encode_feedback_value</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ServoFeedback.html">ServoFeedback</a> &amp;source)</td></tr>
+<tr class="memitem:a4cef3fc6ea8004c319d7163ea7bb1dc0" id="r_a4cef3fc6ea8004c319d7163ea7bb1dc0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#a4cef3fc6ea8004c319d7163ea7bb1dc0">plcopen::core::adapters::ipc::detail::decode_feedback_value</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoFeedbackWire.html">ServoFeedbackWire</a> &amp;wire, <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ServoFeedback.html">ServoFeedback</a> &amp;target)</td></tr>
+<tr class="memitem:a18f478fbeb920bd1ca263d0511f01145" id="r_a18f478fbeb920bd1ca263d0511f01145"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a18f478fbeb920bd1ca263d0511f01145">plcopen::core::adapters::ipc::encode_setpoints</a> (std::uint64_t tick, const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ServoSetpoints.html">ServoSetpoints</a> *values, std::size_t count, <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoSetpointFrame.html">ServoSetpointFrame</a> &amp;frame)</td></tr>
+<tr class="memitem:af9d0589bfbd98b16085458c20808a36b" id="r_af9d0589bfbd98b16085458c20808a36b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#af9d0589bfbd98b16085458c20808a36b">plcopen::core::adapters::ipc::decode_setpoints</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoSetpointFrame.html">ServoSetpointFrame</a> &amp;frame, <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ServoSetpoints.html">ServoSetpoints</a> *values, std::size_t count, std::uint64_t &amp;tick)</td></tr>
+<tr class="memitem:a2264d571db0727fc0c6552684a03afba" id="r_a2264d571db0727fc0c6552684a03afba"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a2264d571db0727fc0c6552684a03afba">plcopen::core::adapters::ipc::encode_feedback</a> (std::uint64_t tick, const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ServoFeedback.html">ServoFeedback</a> *values, std::size_t count, <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoFeedbackFrame.html">ServoFeedbackFrame</a> &amp;frame)</td></tr>
+<tr class="memitem:a1f61e4eb3cd575c31c65e2bc409c2474" id="r_a1f61e4eb3cd575c31c65e2bc409c2474"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a1f61e4eb3cd575c31c65e2bc409c2474">plcopen::core::adapters::ipc::decode_feedback</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoFeedbackFrame.html">ServoFeedbackFrame</a> &amp;frame, <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ServoFeedback.html">ServoFeedback</a> *values, std::size_t count, std::uint64_t &amp;tick)</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+变量</h2></td></tr>
+<tr class="memitem:af0c9d1c91c782230001e1c7ec29089be" id="r_af0c9d1c91c782230001e1c7ec29089be"><td class="memItemLeft" align="right" valign="top">constexpr std::uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#af0c9d1c91c782230001e1c7ec29089be">plcopen::core::adapters::ipc::TransportMagic</a> = 0x49355850U</td></tr>
+<tr class="memitem:a747e18c2c55b38232d360a8d44bc04ea" id="r_a747e18c2c55b38232d360a8d44bc04ea"><td class="memItemLeft" align="right" valign="top">constexpr std::uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#a747e18c2c55b38232d360a8d44bc04ea">plcopen::core::adapters::ipc::TransportAbiVersion</a> = 1</td></tr>
+<tr class="memitem:ae848af1a56e215d94c867a2e709b3665" id="r_ae848af1a56e215d94c867a2e709b3665"><td class="memItemLeft" align="right" valign="top">constexpr std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc.html#ae848af1a56e215d94c867a2e709b3665">plcopen::core::adapters::ipc::MaxAxes</a> = 8</td></tr>
+<tr class="memitem:a0d92a6e3f8fd04188c05150140216184" id="r_a0d92a6e3f8fd04188c05150140216184"><td class="memItemLeft" align="right" valign="top">constexpr std::uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#a0d92a6e3f8fd04188c05150140216184">plcopen::core::adapters::ipc::detail::CommunicationReady</a> = 1U &lt;&lt; 0U</td></tr>
+<tr class="memitem:a60279371f0f94f417ff149883ffd6990" id="r_a60279371f0f94f417ff149883ffd6990"><td class="memItemLeft" align="right" valign="top">constexpr std::uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#a60279371f0f94f417ff149883ffd6990">plcopen::core::adapters::ipc::detail::ReadyForPowerOn</a> = 1U &lt;&lt; 1U</td></tr>
+<tr class="memitem:afe3e75c63cffa980f39a7c83dc741794" id="r_afe3e75c63cffa980f39a7c83dc741794"><td class="memItemLeft" align="right" valign="top">constexpr std::uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#afe3e75c63cffa980f39a7c83dc741794">plcopen::core::adapters::ipc::detail::HomeAbsSwitch</a> = 1U &lt;&lt; 2U</td></tr>
+<tr class="memitem:a8556a18804a44374a6b82c2a72044546" id="r_a8556a18804a44374a6b82c2a72044546"><td class="memItemLeft" align="right" valign="top">constexpr std::uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#a8556a18804a44374a6b82c2a72044546">plcopen::core::adapters::ipc::detail::LimitSwitchPos</a> = 1U &lt;&lt; 3U</td></tr>
+<tr class="memitem:a047335de676c8207dc69e90977b67c4e" id="r_a047335de676c8207dc69e90977b67c4e"><td class="memItemLeft" align="right" valign="top">constexpr std::uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#a047335de676c8207dc69e90977b67c4e">plcopen::core::adapters::ipc::detail::LimitSwitchNeg</a> = 1U &lt;&lt; 4U</td></tr>
+<tr class="memitem:ac669618378d46789e5d20a91ac9f3be5" id="r_ac669618378d46789e5d20a91ac9f3be5"><td class="memItemLeft" align="right" valign="top">constexpr std::uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#ac669618378d46789e5d20a91ac9f3be5">plcopen::core::adapters::ipc::detail::Warning</a> = 1U &lt;&lt; 5U</td></tr>
+<tr class="memitem:a9756c829e6e516b6c64770dafd375fe9" id="r_a9756c829e6e516b6c64770dafd375fe9"><td class="memItemLeft" align="right" valign="top">constexpr std::uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#a9756c829e6e516b6c64770dafd375fe9">plcopen::core::adapters::ipc::detail::AxisInfoMask</a></td></tr>
+<tr class="memitem:a4f2bf405170295f4fe591683862cafea" id="r_a4f2bf405170295f4fe591683862cafea"><td class="memItemLeft" align="right" valign="top">constexpr std::uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1ipc_1_1detail.html#a4f2bf405170295f4fe591683862cafea">plcopen::core::adapters::ipc::detail::DigitalInputMask</a> = (1U &lt;&lt; <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ServoFeedback.html#a9e0e00559b9ba000b94a3ac6f7388377">ServoFeedback::DigitalInputCount</a>) - 1U</td></tr>
+</table>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_4270bfced15e0e73154b13468c7c9ad9.html">core</a></li><li class="navelem"><a href="dir_2de2c6b291aafe16d0a7cd4acdaee2ee.html">adapters</a></li><li class="navelem"><a href="ipc__transport_8h.html">ipc_transport.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0 </li>
+  </ul>
+</div>
+</body>
+</html>
