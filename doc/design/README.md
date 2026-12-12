@@ -15,6 +15,7 @@
 | [core/stream-fastpath-design.md](core/stream-fastpath-design.md) | T24 流式快路径设计（定时五次快解 + 包络校验落全解，宇树级卡点的解） |
 | [core/otg-oracle-design.md](core/otg-oracle-design.md) | Y0 最优性 oracle 方法学（切换结构打靶 + 值迭代双 oracle，excess_cycles 指标） |
 | [benchmark-trend-pipeline.md](benchmark-trend-pipeline.md) | E5 同机 base/head 基准趋势观测（四类指标、阈值、历史与安全边界） |
+| [SO-ARM101 关节目标回放实验](so101-joint-replay-experiment.md) | R2 真机对照设计，比较同一遥操作记录的到位过冲、延迟与断流停车位移 |
 | [decisions/](decisions/) | ADR：0001 许可证策略 · 0002 C++17 · 0003 Ruckig oracle 边界 · 0004 Servo 适配器（Accepted）· 0005 人形多链模型（Accepted）· 0006 fieldbus 进程模型（Accepted，GPL 分发口径待人核验）· 0007 executor 承诺轨迹（Accepted；X5 IPC 后续见[合同](../compliance/executor-ipc-semantics.md)） |
 
 已归档（v0.x 基线参考）：`design_doc.md`、`buffer-mode-blending-{design,plan}.md`、

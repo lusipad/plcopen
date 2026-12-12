@@ -1,16 +1,18 @@
 #include <cstdint>
 #include <cstdio>
 
-#include "posix_serial.h"
+#include "serial_port.h"
 
 namespace
 {
 
+using plcopen::tools::so101::DefaultSerialDeviceExample;
+using plcopen::tools::so101::NativeSerial;
 using plcopen::tools::so101::ProbeResult;
 
 int usage(const char *program)
 {
-    std::fprintf(stderr, "usage: %s /dev/ttyACM0\n", program);
+    std::fprintf(stderr, "usage: %s %s\n", program, DefaultSerialDeviceExample);
     return 64;
 }
 
@@ -20,7 +22,7 @@ int main(int argc, char **argv)
 {
     if(argc != 2) return usage(argv[0]);
 
-    plcopen::tools::so101::PosixSerial serial;
+    NativeSerial serial;
     if(!serial.open_port(argv[1])) {
         std::fprintf(stderr, "SO101_DISCOVER ERROR open=%s reason=%s\n",
                      argv[1], serial.error_text());
