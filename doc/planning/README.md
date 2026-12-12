@@ -20,6 +20,7 @@
 | [v0.21.0-release-draft.md](v0.21.0-release-draft.md) | v0.21.0 版本判断、发布门禁与执行记录；面向用户的双语发布记录见 [`docs/releases/v0.21.0.md`](../../docs/releases/v0.21.0.md) / [`docs.zh/releases/v0.21.0.md`](../../docs.zh/releases/v0.21.0.md) | **已发布（2026-07-30）** |
 | [long-term-plan.md](long-term-plan.md) | 商业化战略：第 0 章 S0-S3 关键路径（现行）、商用级定义、收入模型、风险与 KPI、技术难点 T1-T12、算法权衡 | **第 7 稿（2026-07-06 重基线）**，季度复盘 KPI |
 | [phase-b-software-work-breakdown.md](phase-b-software-work-breakdown.md) | Phase B 纯软件拆解（BS1-BS6 已全部完成）+ 硬件延后清单与触发条件 | 已收口，留触发清单 |
+| [EtherCAT 跨平台接入计划](ethercat-igh-work-breakdown.md) | 汇川 CiA402、Windows / Linux 共用 SOEM、1 ms 周期目标、台架性能验收与闭源应用交付 | 方向已确认，真机待验证（2026-12-12） |
 | [robot-integration.md](robot-integration.md) | 机器人集成蓝图：形态可行性、参考架构、差距→计划映射 | 现行 |
 | [ai-collaboration.md](ai-collaboration.md) | AI-First 工程体系（战略部分；操作流程已迁入 `.claude/skills/`） | 现行 |
 | [v0.20.0-release-draft.md](v0.20.0-release-draft.md) | v0.20.0 发布形式、门禁证据与已执行检查单；面向用户的发布记录见 [`docs/releases/v0.20.0.md`](../../docs/releases/v0.20.0.md) | **已发布（2026-07-20）** |
@@ -55,4 +56,4 @@
 
 ---
 
-*本索引最后更新：2026-12-02（v0.22.0 正式发布，规划索引同步）*
+*本索引最后更新：2026-12-12（加入 EtherCAT 主站接入计划）*
