@@ -48,6 +48,9 @@ endif()
 
 if(PLCOPEN_BUILD_CORE)
   add_subdirectory(core)
+  if(NOT EMSCRIPTEN AND (PLCOPEN_BUILD_DEMOS OR (BUILD_TESTING AND PLCOPEN_BUILD_CORE_TESTS)))
+    add_subdirectory(tools/twin)
+  endif()
 endif()
 
 if(PLCOPEN_BUILD_SO101_TOOLS AND NOT PLCOPEN_BUILD_CORE)

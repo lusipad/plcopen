@@ -8,6 +8,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- 新增 SIM-1 单轴伺服[离线对照工具](tools/twin/README.md)（KB-110）。可导出 45 组直接下发与 ZVD 输入整形的停稳时间、过冲和逐拍位置，无需连接设备。
+
 ## [0.22.0] - 2026-12-02
 
 > 已作为 annotated tag `v0.22.0` 正式发布（object

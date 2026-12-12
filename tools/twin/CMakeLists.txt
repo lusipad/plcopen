@@ -1,0 +1,15 @@
+if(MSVC)
+  add_compile_options(/utf-8)
+endif()
+
+if(PLCOPEN_BUILD_DEMOS)
+  add_executable(plcopen_servo_compare servo_compare.cpp servo_response.cpp)
+  target_link_libraries(plcopen_servo_compare PRIVATE plcopen::core)
+endif()
+
+if(BUILD_TESTING AND PLCOPEN_BUILD_CORE_TESTS)
+  add_executable(plcopen_servo_response_tests servo_response_tests.cpp servo_response.cpp)
+  target_link_libraries(plcopen_servo_response_tests PRIVATE plcopen::core)
+  plcopen_core_rt_compile_options(plcopen_servo_response_tests)
+  add_test(NAME plcopen_servo_response_tests COMMAND plcopen_servo_response_tests)
+endif()
