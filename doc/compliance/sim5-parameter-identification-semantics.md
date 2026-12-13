@@ -1,6 +1,6 @@
 # SIM-5 离线伺服参数辨识与独立留出集复验语义矩阵
 
-> 状态：**草案，待维护者批准**。
+> 状态：**已批准（2026-12-14，维护者确认 D1～D5 并授权按跨平台接入计划全量推进纯软件阶段）**。
 > 接续 [SIM-1](sim1-servo-response-semantics.md)（`KB-110`）、[SIM-2](sim2-mechanical-load-semantics.md)（`KB-112`）、[SIM-3](sim3-feedback-semantics.md)（`KB-113`）与 [SIM-4](sim4-parameter-sweep-semantics.md)（`KB-114`），对应 [EtherCAT 接入计划 §8](../planning/ethercat-igh-work-breakdown.md)。
 > 目标是在真机台架（`S1a`）日志到位前，在 `tools/twin/` 固化按完整行程严格切分标定集与独立留出集的离线辨识与防过拟合复验管线：仅用标定集拟合整拍延迟、固有频率与阻尼比，冻结参数后在未参与拟合的留出集上核算跟随误差、过冲和停稳确认时间预测偏差，超差时显式降级为未验证/超差。**默认内置样本仍为离线合成夹具，仅验证辨识管线与防泄漏判据，不冒充汇川真机标定结果。**
 
