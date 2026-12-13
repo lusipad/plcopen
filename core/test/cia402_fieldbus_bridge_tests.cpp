@@ -1,0 +1,1279 @@
+#include "adapters/cia402_fieldbus_bridge.h"
+#include "virtual_cia402_slave.h"
+
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <limits>
+
+namespace
+{
+
+using namespace plcopen::core;
+using adapters::Cia402BridgeCommand;
+using adapters::Cia402BridgeRequest;
+using adapters::Cia402BridgeStepResult;
+using adapters::Cia402CoordinatorConfig;
+using adapters::Cia402CwDisableVoltage;
+using adapters::Cia402CwEnableOp;
+using adapters::Cia402CwFaultReset;
+using adapters::Cia402CwQuickStop;
+using adapters::Cia402CwShutdown;
+using adapters::Cia402CwSwitchOn;
+using adapters::Cia402ExchangeMeta;
+using adapters::Cia402FieldbusBridge;
+using adapters::Cia402FieldbusBridgeConfig;
+using adapters::Cia402IpcOwners;
+using adapters::Cia402ModeCsp;
+using adapters::Cia402ModeDisplaySource;
+using adapters::Cia402ObjActualPosition;
+using adapters::Cia402ObjControlword;
+using adapters::Cia402ObjModeDisplay;
+using adapters::Cia402ObjModeOperation;
+using adapters::Cia402ObjStatusword;
+using adapters::Cia402ObjTargetPosition;
+using adapters::Cia402ObjTouchProbeFunction;
+using adapters::Cia402ObjTouchProbePos1Neg;
+using adapters::Cia402ObjTouchProbePos1Pos;
+using adapters::Cia402ObjTouchProbeStatus;
+using adapters::Cia402PolarityPositionInvertBit;
+using adapters::Cia402PositionScale;
+using adapters::Cia402Probe1EnabledBit;
+using adapters::Cia402Probe1NegStoredBit;
+using adapters::Cia402Probe1PosStoredBit;
+using adapters::Cia402ProbeVerifyResult;
+using adapters::Cia402ProcessTraceRecord;
+using adapters::Cia402SlaveReadback;
+using adapters::Cia402State;
+using adapters::Cia402StaticDriveProfile;
+using adapters::Cia402StaticPdoMapper;
+using adapters::Cia402StepOutcome;
+using adapters::Cia402TouchProbeSample;
+using adapters::compare_pdo_traces;
+using adapters::compute_pdo_trace_digest;
+using adapters::read_pdo_i8;
+using adapters::read_pdo_le_i32;
+using adapters::read_pdo_le_u16;
+using adapters::unpack_touch_probe_tx;
+using adapters::verify_probe_latch_capture;
+using adapters::write_pdo_i8;
+using adapters::write_pdo_le_i32;
+using adapters::write_pdo_le_u16;
+
+static_assert(sizeof(adapters::ipc::TransportHeader) == 128U,
+              "X5 TransportHeader ABI must stay untouched");
+static_assert(sizeof(adapters::ipc::ServoIpcRegion<8>) == 9344U,
+              "X5 ServoIpcRegion<8> ABI must stay untouched");
+
+int fail(const char *reason)
+{
+    std::printf("FAIL KB-120 %s\n", reason);
+    return 1;
+}
+
+Cia402StaticDriveProfile make_f2_minimal_profile()
+{
+    Cia402StaticDriveProfile p{};
+    p.config_version = 1U;
+    p.vendor_id = 0x00000100U;
+    p.product_code = 0x00000402U;
+    p.min_revision = 0x00010000U;
+    p.max_revision = 0x00010000U;
+    p.expected_dc_cycle_ns = 1000000U;
+    p.reference_counts_per_motor_rev = 4096U;
+    p.gear_motor_revolutions = 1U;
+    p.gear_shaft_revolutions = 1U;
+    p.engineering_units_per_shaft_rev = 1024.0;
+    p.expected_polarity = 0U;
+    p.scale = {4.0, 0};
+    p.mode_display_source = Cia402ModeDisplaySource::verified_sdo;
+    p.assigned_rx_pdo = 0x1600U;
+    p.rx_byte_length = 6U;
+    p.rx_entry_count = 2U;
+    p.rx_entries[0] = {Cia402ObjControlword, 0x00U, 16U, 0U};
+    p.rx_entries[1] = {Cia402ObjTargetPosition, 0x00U, 32U, 2U};
+    p.assigned_tx_pdo = 0x1A00U;
+    p.tx_byte_length = 6U;
+    p.tx_entry_count = 2U;
+    p.tx_entries[0] = {Cia402ObjStatusword, 0x00U, 16U, 0U};
+    p.tx_entries[1] = {Cia402ObjActualPosition, 0x00U, 32U, 2U};
+    return p;
+}
+
+Cia402StaticDriveProfile make_sv660n_1702_1b02_profile()
+{
+    Cia402StaticDriveProfile p{};
+    p.config_version = 20261214U;
+    p.vendor_id = 0x00100000U;
+    p.product_code = 0x000C0108U;
+    p.min_revision = 0x00010000U;
+    p.max_revision = 0x0001FFFFU;
+    p.expected_dc_cycle_ns = 1000000U;
+    p.reference_counts_per_motor_rev = 131072U;
+    p.gear_motor_revolutions = 5U;
+    p.gear_shaft_revolutions = 1U;
+    p.engineering_units_per_shaft_rev = 10.0;
+    p.expected_polarity = Cia402PolarityPositionInvertBit;
+    p.scale = {-65536.0, 1000};
+    p.mode_display_source = Cia402ModeDisplaySource::tx_pdo;
+
+    p.assigned_rx_pdo = 0x1702U;
+    p.rx_byte_length = 19U;
+    p.rx_entry_count = 7U;
+    p.rx_entries[0] = {Cia402ObjControlword, 0x00U, 16U, 0U};
+    p.rx_entries[1] = {Cia402ObjTargetPosition, 0x00U, 32U, 2U};
+    p.rx_entries[2] = {0x60FFU, 0x00U, 32U, 6U};
+    p.rx_entries[3] = {0x6071U, 0x00U, 16U, 10U};
+    p.rx_entries[4] = {Cia402ObjModeOperation, 0x00U, 8U, 12U};
+    p.rx_entries[5] = {Cia402ObjTouchProbeFunction, 0x00U, 16U, 13U};
+    p.rx_entries[6] = {0x607FU, 0x00U, 32U, 15U};
+
+    p.assigned_tx_pdo = 0x1B02U;
+    p.tx_byte_length = 25U;
+    p.tx_entry_count = 9U;
+    p.tx_entries[0] = {0x603FU, 0x00U, 16U, 0U};
+    p.tx_entries[1] = {Cia402ObjStatusword, 0x00U, 16U, 2U};
+    p.tx_entries[2] = {Cia402ObjActualPosition, 0x00U, 32U, 4U};
+    p.tx_entries[3] = {0x6077U, 0x00U, 16U, 8U};
+    p.tx_entries[4] = {0x60F4U, 0x00U, 32U, 10U};
+    p.tx_entries[5] = {Cia402ObjModeDisplay, 0x00U, 8U, 14U};
+    p.tx_entries[6] = {Cia402ObjTouchProbeStatus, 0x00U, 16U, 15U};
+    p.tx_entries[7] = {Cia402ObjTouchProbePos1Pos, 0x00U, 32U, 17U};
+    p.tx_entries[8] = {0x60FDU, 0x00U, 32U, 21U};
+    return p;
+}
+
+Cia402SlaveReadback make_matching_readback(const Cia402StaticDriveProfile &p)
+{
+    Cia402SlaveReadback r{};
+    r.vendor_id = p.vendor_id;
+    r.product_code = p.product_code;
+    r.revision = p.min_revision;
+    r.dc_sync0_enabled = true;
+    r.dc_cycle_ns = p.expected_dc_cycle_ns;
+    r.reference_counts_per_motor_rev = p.reference_counts_per_motor_rev;
+    r.gear_motor_revolutions = p.gear_motor_revolutions;
+    r.gear_shaft_revolutions = p.gear_shaft_revolutions;
+    r.polarity = p.expected_polarity;
+    r.assigned_rx_pdo = p.assigned_rx_pdo;
+    r.rx_byte_length = p.rx_byte_length;
+    r.rx_entry_count = p.rx_entry_count;
+    std::memcpy(r.rx_entries, p.rx_entries, sizeof(p.rx_entries));
+    r.assigned_tx_pdo = p.assigned_tx_pdo;
+    r.tx_byte_length = p.tx_byte_length;
+    r.tx_entry_count = p.tx_entry_count;
+    std::memcpy(r.tx_entries, p.tx_entries, sizeof(p.tx_entries));
+    r.requested_mode_6060 = Cia402ModeCsp;
+    r.mode_display_valid = true;
+    r.mode_display_6061 = Cia402ModeCsp;
+    return r;
+}
+
+// Wraps VirtualCia402Slave (6B FSA + ServoSim core) into SV660N 19B Rx / 25B Tx
+// process data frames so VirtualCia402Slave executes all CiA 402 state transitions.
+struct VirtualSv660nSlave
+{
+    test::VirtualCia402Slave core{};
+    std::int32_t pre_enable_counts = 0;
+    bool seeded_operational_position = false;
+    std::int8_t mode_display_6061 = Cia402ModeCsp;
+    std::uint16_t probe_function_60b8 = 0U;
+    std::uint16_t probe_status_60b9 = 0U;
+    std::int32_t probe_latch_pos_60ba = 0;
+    std::uint16_t next_wkc = 2U;
+    std::uint64_t next_sequence = 100U;
+    bool stationary = true;
+    bool inject_glitch = false;
+    std::int32_t glitch_counts = 0;
+
+    void initialize(std::int32_t initial_counts)
+    {
+        core = test::VirtualCia402Slave{};
+        core.power.initialize(); // -> switch_on_disabled (0x40)
+        pre_enable_counts = initial_counts;
+        seeded_operational_position = false;
+        mode_display_6061 = Cia402ModeCsp;
+        probe_function_60b8 = 0U;
+        probe_status_60b9 = 0U;
+        probe_latch_pos_60ba = 0;
+        next_wkc = 2U;
+        next_sequence = 100U;
+        stationary = true;
+        inject_glitch = false;
+        glitch_counts = 0;
+    }
+
+    std::int32_t actual_counts()
+    {
+        if (seeded_operational_position)
+        {
+            return core.actual_position();
+        }
+        return pre_enable_counts;
+    }
+
+    void apply_rx_19b(const std::uint8_t *rx, std::uint8_t rx_len)
+    {
+        if (rx == nullptr || rx_len != 19U)
+        {
+            return;
+        }
+        const std::uint16_t cw = read_pdo_le_u16(rx, 19U, 0U).value();
+        const std::int32_t target = read_pdo_le_i32(rx, 19U, 2U).value();
+        probe_function_60b8 = read_pdo_le_u16(rx, 19U, 13U).value();
+
+        test::VirtualCia402Slave::Pdo f2_rx{};
+        (void)write_pdo_le_u16(f2_rx.data(), 6U, 0U, cw);
+        (void)write_pdo_le_i32(f2_rx.data(), 6U, 2U, target);
+        const std::int32_t prev_pos = actual_counts();
+        core.receive(f2_rx);
+        if (core.power.operational())
+        {
+            seeded_operational_position = true;
+            stationary = (core.actual_position() == prev_pos);
+        }
+        else
+        {
+            pre_enable_counts = actual_counts();
+            stationary = true;
+        }
+    }
+
+    void build_tx_25b(std::uint8_t *tx_out, std::uint8_t &tx_len_out)
+    {
+        const auto f2_tx = core.transmit();
+        std::uint16_t sw = read_pdo_le_u16(f2_tx.data(), 6U, 0U).value();
+        if (core.power.operational())
+        {
+            sw = static_cast<std::uint16_t>(sw | 0x1610U); // voltage + remote + target bits -> 0x1637
+        }
+        const std::int32_t pos = inject_glitch ? glitch_counts : actual_counts();
+        std::memset(tx_out, 0, 25U);
+        (void)write_pdo_le_u16(tx_out, 25U, 2U, sw);
+        (void)write_pdo_le_i32(tx_out, 25U, 4U, pos);
+        (void)write_pdo_i8(tx_out, 25U, 14U, mode_display_6061);
+        (void)write_pdo_le_u16(tx_out, 25U, 15U, probe_status_60b9);
+        (void)write_pdo_le_i32(tx_out, 25U, 17U, probe_latch_pos_60ba);
+        tx_len_out = 25U;
+    }
+
+    static rt::ErrorCode exchange_cb(void *ctx, const std::uint8_t *rx_bytes, std::uint8_t rx_len,
+                                     std::uint8_t *tx_out, std::uint8_t &tx_len_out,
+                                     std::uint16_t &wkc_out, Cia402ExchangeMeta &meta_out) noexcept
+    {
+        auto *self = static_cast<VirtualSv660nSlave *>(ctx);
+        if (self == nullptr || tx_out == nullptr)
+        {
+            return rt::ErrorCode::invalid_argument;
+        }
+        if (rx_bytes != nullptr && rx_len > 0U && self->next_wkc != 0U)
+        {
+            self->apply_rx_19b(rx_bytes, rx_len);
+        }
+        self->build_tx_25b(tx_out, tx_len_out);
+        wkc_out = self->next_wkc;
+        meta_out.has_sequence = true;
+        meta_out.sequence = self->next_sequence++;
+        meta_out.stationary = self->stationary;
+        meta_out.dc_valid = true;
+        meta_out.slave_dc_ns = static_cast<std::int64_t>(meta_out.sequence) * 1000000LL;
+        return rt::ErrorCode::ok;
+    }
+};
+
+int check_configure_rejections_and_preconditions()
+{
+    static axis::AxisModel axis_a;
+    static axis::AxisModel axis_b;
+    static adapters::ipc::ServoIpcRegion<8> region{};
+    (void)region.initialize(1U, 1000000ULL, 1ULL);
+    const Cia402IpcOwners owners{};
+    (void)Cia402FieldbusBridge::claim_ipc_bus_owners(region, owners);
+    (void)Cia402FieldbusBridge::claim_ipc_executor_owners(region, owners);
+    (void)region.transition(adapters::ipc::TransportState::priming,
+                            adapters::ipc::TransportState::running);
+
+    Cia402FieldbusBridge bridge;
+    Cia402BridgeStepResult res{};
+    if (bridge.configured() ||
+        bridge.step_direct(axis_a, {}, res) != rt::ErrorCode::precondition_failed ||
+        bridge.bus_publish_feedback_to_ipc(region, owners) != rt::ErrorCode::precondition_failed ||
+        bridge.bus_consume_setpoint_from_ipc(region, axis_b, Cia402BridgeRequest::none, res, 0U,
+                                             owners) != rt::ErrorCode::precondition_failed ||
+        bridge.step_ipc_lockstep(region, axis_a, axis_b, {}, res, owners) !=
+            rt::ErrorCode::precondition_failed)
+    {
+        return fail("unconfigured bridge must reject steps with precondition_failed");
+    }
+
+    const auto sv660 = make_sv660n_1702_1b02_profile();
+    Cia402StaticPdoMapper unadmitted_mapper;
+    Cia402StaticPdoMapper admitted_mapper;
+    if (admitted_mapper.admit(sv660, make_matching_readback(sv660)) != rt::ErrorCode::ok)
+    {
+        return fail("SV660N mapper admit");
+    }
+
+    VirtualSv660nSlave slave{};
+    slave.initialize(1000);
+
+    Cia402FieldbusBridgeConfig valid_cfg{};
+    valid_cfg.mapper = &admitted_mapper;
+    valid_cfg.profile = &sv660;
+    valid_cfg.coordinator.scale = sv660.scale;
+    valid_cfg.coordinator.guard.max_position_step = 5.0;
+    valid_cfg.coordinator.guard.max_consecutive_rejects = 2U;
+    valid_cfg.coordinator.confirm_timeout_cycles = 2U;
+    valid_cfg.exchange_fn = &VirtualSv660nSlave::exchange_cb;
+    valid_cfg.exchange_ctx = &slave;
+    valid_cfg.expected_wkc = 2U;
+    valid_cfg.max_ipc_starvation_cycles = 3U;
+
+    {
+        auto c = valid_cfg;
+        c.mapper = nullptr;
+        if (bridge.configure(c) != rt::ErrorCode::invalid_argument || bridge.configured())
+        {
+            return fail("null mapper must return invalid_argument");
+        }
+    }
+    {
+        auto c = valid_cfg;
+        c.mapper = &unadmitted_mapper;
+        if (bridge.configure(c) != rt::ErrorCode::invalid_argument || bridge.configured())
+        {
+            return fail("unadmitted mapper must return invalid_argument");
+        }
+    }
+    {
+        auto c = valid_cfg;
+        c.profile = nullptr;
+        if (bridge.configure(c) != rt::ErrorCode::invalid_argument || bridge.configured())
+        {
+            return fail("null profile must return invalid_argument");
+        }
+    }
+    {
+        auto mismatched_ver = sv660;
+        mismatched_ver.config_version += 1U;
+        auto c = valid_cfg;
+        c.profile = &mismatched_ver;
+        if (bridge.configure(c) != rt::ErrorCode::invalid_argument || bridge.configured())
+        {
+            return fail("mapper/profile version mismatch must return invalid_argument");
+        }
+    }
+    {
+        auto c = valid_cfg;
+        c.exchange_fn = nullptr;
+        if (bridge.configure(c) != rt::ErrorCode::invalid_argument || bridge.configured())
+        {
+            return fail("null exchange_fn must return invalid_argument");
+        }
+    }
+    {
+        auto c = valid_cfg;
+        c.expected_wkc = 0U;
+        if (bridge.configure(c) != rt::ErrorCode::invalid_argument || bridge.configured())
+        {
+            return fail("zero expected_wkc must return invalid_argument");
+        }
+    }
+    {
+        auto c = valid_cfg;
+        c.max_ipc_starvation_cycles = 0U;
+        if (bridge.configure(c) != rt::ErrorCode::invalid_argument || bridge.configured())
+        {
+            return fail("zero max_ipc_starvation_cycles must return invalid_argument");
+        }
+    }
+    {
+        auto c = valid_cfg;
+        c.coordinator.scale.counts_per_unit = 0.0;
+        if (bridge.configure(c) != rt::ErrorCode::invalid_argument || bridge.configured())
+        {
+            return fail("invalid coordinator scale must return invalid_argument");
+        }
+    }
+
+    if (bridge.configure(valid_cfg) != rt::ErrorCode::ok || !bridge.configured())
+    {
+        return fail("valid bridge configuration failed");
+    }
+
+    // Reconfiguring with bad arguments must clear readiness fail-closed.
+    {
+        auto bad = valid_cfg;
+        bad.expected_wkc = 0U;
+        if (bridge.configure(bad) != rt::ErrorCode::invalid_argument || bridge.configured() ||
+            bridge.step_direct(axis_a, {}, res) != rt::ErrorCode::precondition_failed)
+        {
+            return fail("failed reconfigure must leave bridge unready");
+        }
+    }
+    return 0;
+}
+
+int check_cia402_power_ladder_wkc_loss_and_fault_reset()
+{
+    const auto sv660 = make_sv660n_1702_1b02_profile();
+    Cia402StaticPdoMapper mapper;
+    if (mapper.admit(sv660, make_matching_readback(sv660)) != rt::ErrorCode::ok)
+    {
+        return fail("admit SV660N mapper for ladder test");
+    }
+
+    // Initial position +1.25 mm -> 1000 + round(1.25 * -65536.0) = 1000 - 81920 = -80920 counts.
+    constexpr std::int32_t InitCounts = -80920;
+    VirtualSv660nSlave slave{};
+    slave.initialize(InitCounts);
+
+    Cia402FieldbusBridgeConfig cfg{};
+    cfg.mapper = &mapper;
+    cfg.profile = &sv660;
+    cfg.coordinator.scale = sv660.scale;
+    cfg.coordinator.guard.max_position_step = 4.0;
+    cfg.coordinator.guard.max_consecutive_rejects = 2U;
+    cfg.coordinator.confirm_timeout_cycles = 2U;
+    cfg.exchange_fn = &VirtualSv660nSlave::exchange_cb;
+    cfg.exchange_ctx = &slave;
+    cfg.expected_wkc = 2U;
+    cfg.max_ipc_starvation_cycles = 3U;
+
+    Cia402FieldbusBridge bridge;
+    if (bridge.configure(cfg) != rt::ErrorCode::ok)
+    {
+        return fail("configure bridge for ladder test");
+    }
+
+    static axis::AxisModel axis;
+    axis.set_power_feedback(false);
+    Cia402BridgeStepResult res{};
+
+    // Cycle 0: passive none -> 0x0000 Disable Voltage, echoes actual -80920 into 0x607A.
+    if (bridge.step_direct(axis, {Cia402BridgeRequest::none}, res) != rt::ErrorCode::ok ||
+        res.controlword != Cia402CwDisableVoltage || res.target_counts != InitCounts ||
+        res.trace.outcome != Cia402StepOutcome::idle ||
+        read_pdo_le_u16(res.trace.rx_bytes, 19U, 0U).value() != Cia402CwDisableVoltage ||
+        read_pdo_le_i32(res.trace.rx_bytes, 19U, 2U).value() != InitCounts ||
+        read_pdo_i8(res.trace.rx_bytes, 19U, 12U).value() != Cia402ModeCsp)
+    {
+        return fail("cycle 0 passive pre-enable echo");
+    }
+
+    // Cycle 1: enable from Switch On Disabled (0x0040) -> emits 0x0006 Shutdown.
+    if (bridge.step_direct(axis, {Cia402BridgeRequest::enable}, res) != rt::ErrorCode::ok ||
+        res.controlword != Cia402CwShutdown || res.target_counts != InitCounts ||
+        res.trace.outcome != Cia402StepOutcome::waiting ||
+        axis.status() != axis::AxisStatus::disabled)
+    {
+        return fail("cycle 1 ladder 0x0006 Shutdown");
+    }
+
+    // Cycle 2: slave in Ready To Switch On (0x0021) -> emits 0x0007 Switch On.
+    if (bridge.step_direct(axis, {Cia402BridgeRequest::enable}, res) != rt::ErrorCode::ok ||
+        slave.core.power.state() != Cia402State::ready_to_switch_on ||
+        res.controlword != Cia402CwSwitchOn || res.target_counts != InitCounts ||
+        res.trace.outcome != Cia402StepOutcome::waiting)
+    {
+        return fail("cycle 2 ladder 0x0007 Switch On");
+    }
+
+    // Cycle 3: slave in Switched On (0x0023) -> emits 0x000F Enable Operation.
+    if (bridge.step_direct(axis, {Cia402BridgeRequest::enable}, res) != rt::ErrorCode::ok ||
+        slave.core.power.state() != Cia402State::switched_on ||
+        res.controlword != Cia402CwEnableOp || res.target_counts != InitCounts ||
+        res.trace.outcome != Cia402StepOutcome::waiting)
+    {
+        return fail("cycle 3 ladder 0x000F Enable Operation");
+    }
+
+    // Cycle 4: slave enters Operation Enabled (0x1637) -> zero-jump alignment!
+    if (bridge.step_direct(axis, {Cia402BridgeRequest::enable}, res) != rt::ErrorCode::ok ||
+        slave.core.power.state() != Cia402State::operation_enabled ||
+        res.controlword != Cia402CwEnableOp || res.target_counts != InitCounts ||
+        res.trace.outcome != Cia402StepOutcome::aligned || !axis.powered() ||
+        axis.status() != axis::AxisStatus::standstill ||
+        std::fabs(axis.snapshot().command_position - 1.25) > 1e-12 ||
+        std::fabs(axis.snapshot().actual_position - 1.25) > 1e-12)
+    {
+        return fail("cycle 4 zero-jump alignment in Operation Enabled");
+    }
+
+    // Cycle 5: move to +1.75 mm -> 1000 - 114688 = -113688 counts.
+    constexpr std::int32_t Counts175 = -113688;
+    if (bridge.step_direct(axis, {Cia402BridgeRequest::enable, true, 1.75, 0x0011U}, res) !=
+            rt::ErrorCode::ok ||
+        res.trace.outcome != Cia402StepOutcome::sent || res.target_counts != Counts175 ||
+        read_pdo_le_i32(res.trace.rx_bytes, 19U, 2U).value() != Counts175 ||
+        read_pdo_le_u16(res.trace.rx_bytes, 19U, 13U).value() != 0x0011U)
+    {
+        return fail("cycle 5 forward motion target and 0x60B8 packing");
+    }
+
+    // Cycle 6: slave now reports -113688 (+1.75 mm); command reverse to +0.50 mm (-31768 counts).
+    constexpr std::int32_t Counts050 = -31768;
+    if (bridge.step_direct(axis, {Cia402BridgeRequest::enable, true, 0.50, 0x0011U}, res) !=
+            rt::ErrorCode::ok ||
+        slave.actual_counts() != Counts175 || slave.probe_function_60b8 != 0x0011U ||
+        std::fabs(axis.snapshot().actual_position - 1.75) > 1e-12 ||
+        res.trace.outcome != Cia402StepOutcome::sent || res.target_counts != Counts050)
+    {
+        return fail("cycle 6 reverse motion target");
+    }
+
+    // Cycle 7: step once at +0.50 mm so slave latches Counts050, then queue active + buffered
+    // commands on AxisModel and inject WKC mismatch (wkc = 0 != 2) on Cycle 8!
+    if (bridge.step_direct(axis, {Cia402BridgeRequest::enable, false, 0.0}, res) !=
+            rt::ErrorCode::ok ||
+        slave.actual_counts() != Counts050 || res.trace.outcome != Cia402StepOutcome::idle ||
+        res.target_counts != Counts050)
+    {
+        return fail("cycle 7 hold at +0.50 mm");
+    }
+
+    axis::AxisCommand cmd1{};
+    cmd1.kind = axis::CommandKind::move_absolute;
+    cmd1.value = 10.0;
+    axis::AxisCommand cmd2 = cmd1;
+    cmd2.value = 20.0;
+    cmd2.buffer_mode = axis::BufferMode::buffered;
+    const auto id1 = axis.submit(cmd1);
+    const auto id2 = axis.submit(cmd2);
+    if (!id1 || !id2 || !axis.has_standalone_motion())
+    {
+        return fail("queue active + buffered commands before WKC drop");
+    }
+
+    slave.next_wkc = 0U;
+    if (bridge.step_direct(axis, {Cia402BridgeRequest::enable, true, 3.0}, res) !=
+            rt::ErrorCode::ok ||
+        res.wkc != 0U || res.trace.outcome != Cia402StepOutcome::transport_fault ||
+        res.trace.axis_status != axis::AxisStatus::errorstop ||
+        res.trace.error != rt::ErrorCode::precondition_failed || axis.powered() ||
+        axis.status() != axis::AxisStatus::errorstop || axis.has_standalone_motion() ||
+        bridge.coordinator().has_staged_target() || res.controlword != Cia402CwDisableVoltage ||
+        res.target_counts != Counts050)
+    {
+        return fail("WKC mismatch must latch ErrorStop, clear queue, and suppress +3.0 target");
+    }
+
+    // Drive enters Fault (0x0008) and communication recovers (wkc = 2).
+    slave.core.power.fault_event();
+    slave.core.power.fault_reaction_complete();
+    slave.next_wkc = 2U;
+    if (slave.core.power.state() != Cia402State::fault)
+    {
+        return fail("slave enter fault state");
+    }
+
+    // Fault reset cycle A: emits 0x0080 rising edge while drive reports 0x0008 (fault).
+    if (bridge.step_direct(axis, {Cia402BridgeRequest::fault_reset}, res) != rt::ErrorCode::ok ||
+        res.controlword != Cia402CwFaultReset ||
+        res.trace.outcome != Cia402StepOutcome::latched_fault)
+    {
+        return fail("fault_reset cycle A must emit 0x0080 rising edge");
+    }
+
+    // Fault reset cycle B: slave applied 0x0080 -> Switch On Disabled (0x0040) -> reset_complete!
+    if (bridge.step_direct(axis, {Cia402BridgeRequest::fault_reset}, res) != rt::ErrorCode::ok ||
+        slave.core.power.state() != Cia402State::switch_on_disabled ||
+        res.trace.outcome != Cia402StepOutcome::reset_complete ||
+        res.controlword != Cia402CwDisableVoltage || axis.snapshot().error ||
+        axis.status() != axis::AxisStatus::disabled)
+    {
+        return fail("fault_reset cycle B must complete reset and drop bit 7");
+    }
+
+    // Re-enable after fault reset: climbs 0x0006 -> 0x0007 -> 0x000F -> aligned at +0.50 mm
+    // without re-sending old +3.0 / 10.0 / 20.0 targets!
+    for (int step = 0; step < 4; ++step)
+    {
+        if (bridge.step_direct(axis, {Cia402BridgeRequest::enable}, res) != rt::ErrorCode::ok ||
+            res.target_counts != Counts050)
+        {
+            return fail("re-enable after fault_reset must never resend stale targets");
+        }
+    }
+    if (res.trace.outcome != Cia402StepOutcome::aligned || !axis.powered() ||
+        axis.status() != axis::AxisStatus::standstill ||
+        std::fabs(axis.snapshot().command_position - 0.50) > 1e-12)
+    {
+        return fail("re-enable alignment at +0.50 mm");
+    }
+
+    // Host quick_stop -> emits 0x0002, slave transitions to quick_stop_active on next exchange.
+    if (bridge.step_direct(axis, {Cia402BridgeRequest::quick_stop}, res) != rt::ErrorCode::ok ||
+        res.controlword != Cia402CwQuickStop || axis.powered() ||
+        axis.status() != axis::AxisStatus::disabled)
+    {
+        return fail("host quick_stop must emit 0x0002 and disable axis");
+    }
+    if (bridge.step_direct(axis, {Cia402BridgeRequest::disable}, res) != rt::ErrorCode::ok ||
+        slave.core.power.state() != Cia402State::quick_stop_active ||
+        res.controlword != Cia402CwDisableVoltage)
+    {
+        return fail("slave quick_stop_active and disable voltage transition");
+    }
+    return 0;
+}
+
+int check_direct_vs_x5_ipc_trace_equivalence_and_starvation()
+{
+    const auto sv660 = make_sv660n_1702_1b02_profile();
+    Cia402StaticPdoMapper mapper;
+    if (mapper.admit(sv660, make_matching_readback(sv660)) != rt::ErrorCode::ok)
+    {
+        return fail("admit SV660N mapper for IPC test");
+    }
+
+    // Check X5 IPC precondition rejections first (§3 row 2).
+    {
+        VirtualSv660nSlave dummy_slave{};
+        dummy_slave.initialize(0);
+        Cia402FieldbusBridge bridge;
+        Cia402FieldbusBridgeConfig cfg{};
+        cfg.mapper = &mapper;
+        cfg.profile = &sv660;
+        cfg.coordinator.scale = sv660.scale;
+        cfg.coordinator.guard.max_position_step = 4.0;
+        cfg.coordinator.guard.max_consecutive_rejects = 2U;
+        cfg.coordinator.confirm_timeout_cycles = 2U;
+        cfg.exchange_fn = &VirtualSv660nSlave::exchange_cb;
+        cfg.exchange_ctx = &dummy_slave;
+        cfg.expected_wkc = 2U;
+        cfg.max_ipc_starvation_cycles = 3U;
+        if (bridge.configure(cfg) != rt::ErrorCode::ok)
+        {
+            return fail("configure dummy IPC bridge");
+        }
+
+        static axis::AxisModel exec_ax;
+        static axis::AxisModel bus_ax;
+        static adapters::ipc::ServoIpcRegion<8> bad_region{};
+        Cia402BridgeStepResult out{};
+        const Cia402IpcOwners owners{};
+
+        // 1. Uninitialized region
+        if (bridge.bus_publish_feedback_to_ipc(bad_region, owners) !=
+                rt::ErrorCode::precondition_failed ||
+            Cia402FieldbusBridge::executor_step_via_ipc(bad_region, exec_ax, {}, owners) !=
+                rt::ErrorCode::precondition_failed)
+        {
+            return fail("uninitialized ServoIpcRegion must be rejected");
+        }
+
+        // 2. Priming state (not yet running)
+        if (!bad_region.initialize(1U, 1000000ULL, 7ULL) ||
+            !Cia402FieldbusBridge::claim_ipc_bus_owners(bad_region, owners) ||
+            !Cia402FieldbusBridge::claim_ipc_executor_owners(bad_region, owners))
+        {
+            return fail("initialize bad_region in priming");
+        }
+        if (bridge.bus_publish_feedback_to_ipc(bad_region, owners) !=
+            rt::ErrorCode::precondition_failed)
+        {
+            return fail("priming ServoIpcRegion must be rejected until running");
+        }
+
+        // 3. Corrupted magic & invalid axis_count while running
+        (void)bad_region.transition(adapters::ipc::TransportState::priming,
+                                    adapters::ipc::TransportState::running);
+        bad_region.header.magic = 0U;
+        if (bridge.bus_publish_feedback_to_ipc(bad_region, owners) !=
+            rt::ErrorCode::precondition_failed)
+        {
+            return fail("invalid magic must be rejected");
+        }
+        bad_region.header.magic = adapters::ipc::TransportMagic;
+        bad_region.header.axis_count = 0U;
+        if (bridge.bus_publish_feedback_to_ipc(bad_region, owners) !=
+            rt::ErrorCode::precondition_failed)
+        {
+            return fail("zero axis_count must be rejected");
+        }
+        bad_region.header.axis_count = 1U;
+        bad_region.set_error(adapters::ipc::TransportError::peer_lost);
+        if (bridge.step_ipc_lockstep(bad_region, exec_ax, bus_ax, {}, out, owners) !=
+            rt::ErrorCode::precondition_failed)
+        {
+            return fail("faulted ServoIpcRegion must be rejected");
+        }
+    }
+
+    // Run 12-cycle scenario (4 power-up/align cycles + 8 bidirectional motion & glitch cycles)
+    // in BOTH Direct mode and X5 ServoIpcRegion<8> two-side IPC mode!
+    constexpr std::size_t TraceLen = 12U;
+    constexpr std::int32_t StartCounts = 1000 - 65536; // +1.0 mm
+    const std::array<double, TraceLen> targets = {
+        1.0, 1.0, 1.0, 1.0, // cycles 0..3: 0x0006 -> 0x0007 -> 0x000F -> aligned at +1.0 mm
+        1.4, 1.9, 1.2, 0.3, -0.4, -0.9, -0.2, 0.0};
+
+    static std::array<Cia402ProcessTraceRecord, TraceLen> direct_trace{};
+    static std::array<Cia402ProcessTraceRecord, TraceLen> ipc_trace{};
+
+    // --- Direct mode run ---
+    {
+        VirtualSv660nSlave direct_slave{};
+        direct_slave.initialize(StartCounts);
+
+        Cia402FieldbusBridge direct_bridge;
+        Cia402FieldbusBridgeConfig cfg{};
+        cfg.mapper = &mapper;
+        cfg.profile = &sv660;
+        cfg.coordinator.scale = sv660.scale;
+        cfg.coordinator.guard.max_position_step = 2.0;
+        cfg.coordinator.guard.max_consecutive_rejects = 2U;
+        cfg.coordinator.confirm_timeout_cycles = 2U;
+        cfg.exchange_fn = &VirtualSv660nSlave::exchange_cb;
+        cfg.exchange_ctx = &direct_slave;
+        cfg.expected_wkc = 2U;
+        cfg.max_ipc_starvation_cycles = 3U;
+        if (direct_bridge.configure(cfg) != rt::ErrorCode::ok)
+        {
+            return fail("configure direct_bridge");
+        }
+
+        static axis::AxisModel direct_axis;
+        direct_axis.set_power_feedback(false);
+        for (std::size_t k = 0U; k < TraceLen; ++k)
+        {
+            // Inject a single-cycle encoder glitch on cycle 8 (+10.0 mm jump > 2.0 mm limit)
+            direct_slave.inject_glitch = (k == 8U);
+            direct_slave.glitch_counts = 1000 - (12 * 65536);
+
+            Cia402BridgeCommand cmd{};
+            cmd.request = Cia402BridgeRequest::enable;
+            cmd.has_target = (k >= 4U);
+            cmd.target_position = targets[k];
+
+            Cia402BridgeStepResult out{};
+            if (direct_bridge.step_direct(direct_axis, cmd, out) != rt::ErrorCode::ok)
+            {
+                return fail("direct_bridge step failed");
+            }
+            direct_trace[k] = out.trace;
+        }
+    }
+
+    // --- X5 ServoIpcRegion<8> two-side IPC run + starvation test ---
+    {
+        VirtualSv660nSlave ipc_slave{};
+        ipc_slave.initialize(StartCounts);
+
+        Cia402FieldbusBridge ipc_bridge;
+        Cia402FieldbusBridgeConfig cfg{};
+        cfg.mapper = &mapper;
+        cfg.profile = &sv660;
+        cfg.coordinator.scale = sv660.scale;
+        cfg.coordinator.guard.max_position_step = 2.0;
+        cfg.coordinator.guard.max_consecutive_rejects = 2U;
+        cfg.coordinator.confirm_timeout_cycles = 2U;
+        cfg.exchange_fn = &VirtualSv660nSlave::exchange_cb;
+        cfg.exchange_ctx = &ipc_slave;
+        cfg.expected_wkc = 2U;
+        cfg.max_ipc_starvation_cycles = 3U;
+        if (ipc_bridge.configure(cfg) != rt::ErrorCode::ok)
+        {
+            return fail("configure ipc_bridge");
+        }
+
+        static adapters::ipc::ServoIpcRegion<8> region{};
+        const Cia402IpcOwners owners{};
+        if (!region.initialize(1U, 1000000ULL, 42ULL) ||
+            !Cia402FieldbusBridge::claim_ipc_bus_owners(region, owners) ||
+            !Cia402FieldbusBridge::claim_ipc_executor_owners(region, owners) ||
+            !region.transition(adapters::ipc::TransportState::priming,
+                               adapters::ipc::TransportState::running))
+        {
+            return fail("initialize running ServoIpcRegion<8>");
+        }
+
+        static axis::AxisModel executor_axis;
+        static axis::AxisModel bus_axis;
+        executor_axis.set_power_feedback(false);
+        bus_axis.set_power_feedback(false);
+
+        for (std::size_t k = 0U; k < TraceLen; ++k)
+        {
+            ipc_slave.inject_glitch = (k == 8U);
+            ipc_slave.glitch_counts = 1000 - (12 * 65536);
+
+            Cia402BridgeCommand cmd{};
+            cmd.request = Cia402BridgeRequest::enable;
+            cmd.has_target = (k >= 4U);
+            cmd.target_position = targets[k];
+
+            Cia402BridgeStepResult out{};
+            // Exercise both explicit two-side bus/executor split and step_ipc_lockstep.
+            if ((k & 1U) == 0U)
+            {
+                if (ipc_bridge.bus_publish_feedback_to_ipc(region, owners) != rt::ErrorCode::ok ||
+                    Cia402FieldbusBridge::executor_step_via_ipc(region, executor_axis, cmd,
+                                                                owners) != rt::ErrorCode::ok ||
+                    ipc_bridge.bus_consume_setpoint_from_ipc(region, bus_axis, cmd.request, out,
+                                                             cmd.probe_function_60b8,
+                                                             owners) != rt::ErrorCode::ok)
+                {
+                    return fail("two-side IPC step failed");
+                }
+            }
+            else
+            {
+                if (ipc_bridge.step_ipc_lockstep(region, executor_axis, bus_axis, cmd, out,
+                                                 owners) != rt::ErrorCode::ok)
+                {
+                    return fail("lockstep IPC step failed");
+                }
+            }
+            ipc_trace[k] = out.trace;
+        }
+
+        const auto cmp = compare_pdo_traces(direct_trace.data(), direct_trace.size(),
+                                            ipc_trace.data(), ipc_trace.size());
+        if (!cmp.matched)
+        {
+            std::printf("trace mismatch at index=%zu field=%u byte=%zu\n", cmp.record_index,
+                        static_cast<unsigned>(cmp.field), cmp.byte_offset);
+            return fail("Direct vs X5 IPC PDO traces must match 100%");
+        }
+        const auto d_direct = compute_pdo_trace_digest(direct_trace.data(), direct_trace.size());
+        const auto d_ipc = compute_pdo_trace_digest(ipc_trace.data(), ipc_trace.size());
+        if (!d_direct || !d_ipc || d_direct.value() != d_ipc.value())
+        {
+            return fail("Direct vs X5 IPC trace digest mismatch");
+        }
+
+        // Verify phase_tick, heartbeats, and TransportStatusSnapshot after 12 lockstep cycles.
+        adapters::ipc::TransportStatusSnapshot snap{};
+        std::uint64_t snap_seq = 0U;
+        if (region.header.phase_tick.load(std::memory_order_acquire) != TraceLen ||
+            region.header.bus_heartbeat.load(std::memory_order_acquire) != TraceLen ||
+            region.header.executor_heartbeat.load(std::memory_order_acquire) != TraceLen ||
+            region.status.read(snap, snap_seq, 8U) != rt::IpcStatus::ok ||
+            snap.generation != 42ULL || snap.feedback_published != TraceLen ||
+            snap.feedback_consumed != TraceLen || snap.setpoints_published != TraceLen ||
+            snap.setpoints_consumed != TraceLen || snap.setpoint_starvation != 0U ||
+            snap.feedback_dropped != 0U)
+        {
+            return fail("X5 IPC header heartbeats or TransportStatusSnapshot counters");
+        }
+
+        // D5: Inject 3 consecutive IPC setpoint starvation cycles (executor stops pushing).
+        const std::int32_t safe_counts_before_starve = ipc_bridge.last_safe_target_counts();
+        ipc_slave.inject_glitch = false;
+        for (std::uint32_t s = 1U; s <= 3U; ++s)
+        {
+            Cia402BridgeStepResult starve_out{};
+            if (ipc_bridge.bus_publish_feedback_to_ipc(region, owners) != rt::ErrorCode::ok ||
+                ipc_bridge.bus_consume_setpoint_from_ipc(
+                    region, bus_axis, Cia402BridgeRequest::enable, starve_out, 0U, owners) !=
+                    rt::ErrorCode::ok)
+            {
+                return fail("IPC bus starvation cycle step");
+            }
+            if (!starve_out.starvation_detected || starve_out.starvation_streak != s ||
+                starve_out.target_counts != safe_counts_before_starve)
+            {
+                return fail("IPC starvation streak or held safe target counts");
+            }
+            if (s < 3U)
+            {
+                if (starve_out.controlword != Cia402CwEnableOp)
+                {
+                    return fail("below starvation threshold must hold 0x000F");
+                }
+            }
+            else
+            {
+                if (starve_out.controlword != Cia402CwQuickStop ||
+                    read_pdo_le_u16(starve_out.trace.rx_bytes, 19U, 0U).value() !=
+                        Cia402CwQuickStop ||
+                    starve_out.trace.outcome != Cia402StepOutcome::starved_fault ||
+                    bus_axis.status() != axis::AxisStatus::errorstop)
+                {
+                    return fail("reaching max_ipc_starvation_cycles must force 0x0002 quick stop");
+                }
+            }
+        }
+
+        if (region.status.read(snap, snap_seq, 8U) != rt::IpcStatus::ok ||
+            snap.setpoint_starvation != 3U || snap.feedback_published != (TraceLen + 3U) ||
+            snap.setpoints_consumed != TraceLen)
+        {
+            return fail("TransportStatusSnapshot setpoint_starvation counter");
+        }
+
+        // One more bus read confirms slave received 0x0002 and entered quick_stop_active.
+        if (ipc_bridge.bus_publish_feedback_to_ipc(region, owners) != rt::ErrorCode::ok ||
+            ipc_slave.core.power.state() != Cia402State::quick_stop_active)
+        {
+            return fail("slave must enter quick_stop_active after 0x0002 starvation quick-stop");
+        }
+    }
+    return 0;
+}
+
+int check_touch_probe_latch_unpack_and_verification()
+{
+    const auto f2 = make_f2_minimal_profile();
+    const auto sv660 = make_sv660n_1702_1b02_profile();
+
+    // 1. Profile without 0x60B9/0x60BA/0x60BB (F2 6/6) -> unsupported
+    {
+        const std::uint8_t f2_tx[6] = {};
+        Cia402TouchProbeSample sample{};
+        if (unpack_touch_probe_tx(f2, f2_tx, 6U, sample) != rt::ErrorCode::unsupported ||
+            sample.mapped_status || sample.pos_edge_latched || sample.neg_edge_latched)
+        {
+            return fail("F2 6/6 minimal profile must return unsupported for touch probe");
+        }
+    }
+
+    // 2. Null buffer & length mismatch bounds checks
+    {
+        const std::uint8_t sv_tx[25] = {};
+        Cia402TouchProbeSample sample{};
+        if (unpack_touch_probe_tx(sv660, nullptr, 25U, sample) != rt::ErrorCode::invalid_argument ||
+            unpack_touch_probe_tx(sv660, sv_tx, 24U, sample) != rt::ErrorCode::out_of_range ||
+            unpack_touch_probe_tx(sv660, sv_tx, 26U, sample) != rt::ErrorCode::out_of_range)
+        {
+            return fail("unpack_touch_probe_tx null or length mismatch checks");
+        }
+    }
+
+    // 3. SV660N 0x1B02 25B TxPDO positive edge latch extraction & rising-edge detection in bridge
+    {
+        // +2.0 mm under scale {-65536.0, 1000} -> 1000 - 131072 = -130072 counts
+        constexpr std::int32_t LatchCounts2Mm = -130072;
+        std::uint8_t tx[25] = {};
+        (void)write_pdo_le_u16(tx, 25U, 15U, Cia402Probe1EnabledBit);
+        (void)write_pdo_le_i32(tx, 25U, 17U, LatchCounts2Mm);
+
+        Cia402TouchProbeSample sample{};
+        if (unpack_touch_probe_tx(sv660, tx, 25U, sample) != rt::ErrorCode::ok ||
+            !sample.mapped_status || sample.status_60b9 != Cia402Probe1EnabledBit ||
+            sample.pos_edge_latched || sample.neg_edge_latched)
+        {
+            return fail("armed but unlatched 0x60B9 must not set pos_edge_latched");
+        }
+
+        (void)write_pdo_le_u16(
+            tx, 25U, 15U,
+            static_cast<std::uint16_t>(Cia402Probe1EnabledBit | Cia402Probe1PosStoredBit));
+        if (unpack_touch_probe_tx(sv660, tx, 25U, sample) != rt::ErrorCode::ok ||
+            !sample.mapped_status || !sample.pos_edge_latched ||
+            sample.pos_latch_60ba != LatchCounts2Mm || sample.neg_edge_latched)
+        {
+            return fail("SV660N 0x1B02 positive edge latch decode");
+        }
+
+        // Dual-edge profile mapping 0x60B9 + 0x60BA + 0x60BB (e.g. 0x1B01 with verified_sdo 0x6061)
+        auto dual_prof = sv660;
+        dual_prof.mode_display_source = Cia402ModeDisplaySource::verified_sdo;
+        dual_prof.assigned_tx_pdo = 0x1B01U;
+        dual_prof.tx_byte_length = 28U;
+        dual_prof.tx_entry_count = 9U;
+        dual_prof.tx_entries[0] = {0x603FU, 0x00U, 16U, 0U};
+        dual_prof.tx_entries[1] = {Cia402ObjStatusword, 0x00U, 16U, 2U};
+        dual_prof.tx_entries[2] = {Cia402ObjActualPosition, 0x00U, 32U, 4U};
+        dual_prof.tx_entries[3] = {0x6077U, 0x00U, 16U, 8U};
+        dual_prof.tx_entries[4] = {0x60F4U, 0x00U, 32U, 10U};
+        dual_prof.tx_entries[5] = {Cia402ObjTouchProbeStatus, 0x00U, 16U, 14U};
+        dual_prof.tx_entries[6] = {Cia402ObjTouchProbePos1Pos, 0x00U, 32U, 16U};
+        dual_prof.tx_entries[7] = {Cia402ObjTouchProbePos1Neg, 0x00U, 32U, 20U};
+        dual_prof.tx_entries[8] = {0x60FDU, 0x00U, 32U, 24U};
+
+        std::uint8_t dual_tx[28] = {};
+        (void)write_pdo_le_u16(
+            dual_tx, 28U, 14U,
+            static_cast<std::uint16_t>(Cia402Probe1EnabledBit | Cia402Probe1NegStoredBit));
+        (void)write_pdo_le_i32(dual_tx, 28U, 16U, 12345);
+        (void)write_pdo_le_i32(dual_tx, 28U, 20U, -64536);
+
+        Cia402TouchProbeSample dual_sample{};
+        if (unpack_touch_probe_tx(dual_prof, dual_tx, 28U, dual_sample) != rt::ErrorCode::ok ||
+            !dual_sample.mapped_status || dual_sample.pos_edge_latched ||
+            !dual_sample.neg_edge_latched || dual_sample.neg_latch_60bb != -64536)
+        {
+            return fail("dual-edge 0x60BB negative edge latch decode");
+        }
+    }
+
+    // 4. verify_probe_latch_capture tolerance pass, position fail, tick fail, and invalid arguments
+    {
+        const Cia402PositionScale scale{-65536.0, 1000};
+        constexpr std::int32_t LatchCounts2Mm = -130072; // exact +2.0 mm
+        Cia402ProbeVerifyResult ver{};
+
+        if (verify_probe_latch_capture(LatchCounts2Mm, 2.004, scale, 1, 0.01, 1, ver) !=
+                rt::ErrorCode::ok ||
+            !ver.within_tolerance || ver.out_of_tolerance ||
+            std::fabs(ver.hw_latch_position - 2.0) > 1e-12 ||
+            std::fabs(ver.abs_position_diff - 0.004) > 1e-12 || ver.abs_tick_delta != 1)
+        {
+            return fail("verify_probe_latch_capture within tolerance");
+        }
+
+        if (verify_probe_latch_capture(LatchCounts2Mm, 2.025, scale, 1, 0.01, 1, ver) !=
+                rt::ErrorCode::ok ||
+            ver.within_tolerance || !ver.out_of_tolerance)
+        {
+            return fail("verify_probe_latch_capture position out of tolerance");
+        }
+
+        if (verify_probe_latch_capture(LatchCounts2Mm, 2.001, scale, 2, 0.01, 1, ver) !=
+                rt::ErrorCode::ok ||
+            ver.within_tolerance || !ver.out_of_tolerance)
+        {
+            return fail("verify_probe_latch_capture tick delta out of tolerance");
+        }
+
+        const double nan = std::numeric_limits<double>::quiet_NaN();
+        const double inf = std::numeric_limits<double>::infinity();
+        if (verify_probe_latch_capture(LatchCounts2Mm, nan, scale, 0, 0.01, 1, ver) !=
+                rt::ErrorCode::invalid_argument ||
+            verify_probe_latch_capture(LatchCounts2Mm, inf, scale, 0, 0.01, 1, ver) !=
+                rt::ErrorCode::invalid_argument ||
+            verify_probe_latch_capture(LatchCounts2Mm, 2.0, {0.0, 0}, 0, 0.01, 1, ver) !=
+                rt::ErrorCode::invalid_argument ||
+            verify_probe_latch_capture(LatchCounts2Mm, 2.0, scale, -1, 0.01, 1, ver) !=
+                rt::ErrorCode::invalid_argument ||
+            verify_probe_latch_capture(LatchCounts2Mm, 2.0, scale, 0, -0.001, 1, ver) !=
+                rt::ErrorCode::invalid_argument ||
+            verify_probe_latch_capture(LatchCounts2Mm, 2.0, scale, 0, nan, 1, ver) !=
+                rt::ErrorCode::invalid_argument ||
+            verify_probe_latch_capture(LatchCounts2Mm, 2.0, scale, 0, 0.01, -1, ver) !=
+                rt::ErrorCode::invalid_argument)
+        {
+            return fail("verify_probe_latch_capture invalid argument rejections");
+        }
+    }
+    return 0;
+}
+
+struct F2MinimalExchangeCtx
+{
+    test::VirtualCia402Slave slave{};
+    std::uint64_t next_seq = 1U;
+    bool freeze_state = false;
+
+    static rt::ErrorCode exchange_cb(void *ctx, const std::uint8_t *rx_bytes, std::uint8_t rx_len,
+                                     std::uint8_t *tx_out, std::uint8_t &tx_len_out,
+                                     std::uint16_t &wkc_out, Cia402ExchangeMeta &meta_out) noexcept
+    {
+        auto *self = static_cast<F2MinimalExchangeCtx *>(ctx);
+        if (self == nullptr || tx_out == nullptr)
+        {
+            return rt::ErrorCode::invalid_argument;
+        }
+        if (rx_bytes != nullptr && rx_len == 6U && !self->freeze_state)
+        {
+            test::VirtualCia402Slave::Pdo rx{};
+            std::memcpy(rx.data(), rx_bytes, 6U);
+            self->slave.receive(rx);
+        }
+        const auto tx = self->slave.transmit();
+        std::memcpy(tx_out, tx.data(), 6U);
+        tx_len_out = 6U;
+        wkc_out = 1U;
+        meta_out.has_sequence = true;
+        meta_out.sequence = self->next_seq++;
+        meta_out.stationary = true;
+        return rt::ErrorCode::ok;
+    }
+};
+
+int check_f2_minimal_ladder_timeout_and_probe_edges()
+{
+    // 1. F2 6/6-byte minimal verified_sdo profile runs full ladder & motion, plus stalled-ladder
+    // handshake_fault timeout when slave ignores power-up controlwords.
+    const auto f2 = make_f2_minimal_profile();
+    Cia402StaticPdoMapper f2_mapper;
+    if (f2_mapper.admit(f2, make_matching_readback(f2)) != rt::ErrorCode::ok)
+    {
+        return fail("admit F2 minimal mapper");
+    }
+
+    {
+        F2MinimalExchangeCtx f2_ctx{};
+        f2_ctx.slave.power.initialize();
+
+        Cia402FieldbusBridge f2_bridge;
+        Cia402FieldbusBridgeConfig cfg{};
+        cfg.mapper = &f2_mapper;
+        cfg.profile = &f2;
+        cfg.coordinator.scale = f2.scale;
+        cfg.coordinator.guard.max_position_step = 10.0;
+        cfg.coordinator.guard.max_consecutive_rejects = 2U;
+        cfg.coordinator.confirm_timeout_cycles = 2U;
+        cfg.exchange_fn = &F2MinimalExchangeCtx::exchange_cb;
+        cfg.exchange_ctx = &f2_ctx;
+        cfg.expected_wkc = 1U;
+        cfg.max_ipc_starvation_cycles = 2U;
+        if (f2_bridge.configure(cfg) != rt::ErrorCode::ok)
+        {
+            return fail("configure F2 minimal bridge");
+        }
+
+        static axis::AxisModel f2_axis;
+        f2_axis.set_power_feedback(false);
+        Cia402BridgeStepResult res{};
+        for (int step = 0; step < 4; ++step)
+        {
+            if (f2_bridge.step_direct(f2_axis, {Cia402BridgeRequest::enable}, res) !=
+                rt::ErrorCode::ok)
+            {
+                return fail("F2 minimal ladder step");
+            }
+        }
+        if (res.trace.outcome != Cia402StepOutcome::aligned || !f2_axis.powered() ||
+            res.touch_probe.mapped_status)
+        {
+            return fail("F2 minimal alignment");
+        }
+        if (f2_bridge.step_direct(f2_axis, {Cia402BridgeRequest::enable, true, 3.5}, res) !=
+                rt::ErrorCode::ok ||
+            res.target_counts != 14 || res.trace.rx_length != 6U)
+        {
+            return fail("F2 minimal motion target encoding");
+        }
+    }
+
+    // Stalled ladder must trip handshake_fault in bounded cycles (3 + 4 * confirm_timeout_cycles).
+    {
+        F2MinimalExchangeCtx stuck_ctx{};
+        stuck_ctx.slave.power.initialize();
+        stuck_ctx.freeze_state = true;
+
+        Cia402FieldbusBridge stuck_bridge;
+        Cia402FieldbusBridgeConfig cfg{};
+        cfg.mapper = &f2_mapper;
+        cfg.profile = &f2;
+        cfg.coordinator.scale = f2.scale;
+        cfg.coordinator.guard.max_position_step = 10.0;
+        cfg.coordinator.guard.max_consecutive_rejects = 2U;
+        cfg.coordinator.confirm_timeout_cycles = 2U;
+        cfg.exchange_fn = &F2MinimalExchangeCtx::exchange_cb;
+        cfg.exchange_ctx = &stuck_ctx;
+        cfg.expected_wkc = 1U;
+        cfg.max_ipc_starvation_cycles = 2U;
+        if (stuck_bridge.configure(cfg) != rt::ErrorCode::ok)
+        {
+            return fail("configure stuck ladder bridge");
+        }
+
+        static axis::AxisModel stuck_axis;
+        stuck_axis.set_power_feedback(false);
+        Cia402BridgeStepResult res{};
+        bool saw_handshake_fault = false;
+        for (int step = 0; step < 16; ++step)
+        {
+            if (stuck_bridge.step_direct(stuck_axis, {Cia402BridgeRequest::enable}, res) !=
+                rt::ErrorCode::ok)
+            {
+                return fail("stuck ladder step");
+            }
+            if (res.trace.outcome == Cia402StepOutcome::handshake_fault)
+            {
+                saw_handshake_fault = true;
+                break;
+            }
+        }
+        if (!saw_handshake_fault || !stuck_bridge.coordinator().latched())
+        {
+            return fail("stalled CiA 402 ladder must trip handshake_fault");
+        }
+    }
+
+    // 2. Stateful touch-probe rising-edge detection across cycles + invalid IPC owner rejection.
+    {
+        const auto sv660 = make_sv660n_1702_1b02_profile();
+        Cia402StaticPdoMapper sv_mapper;
+        if (sv_mapper.admit(sv660, make_matching_readback(sv660)) != rt::ErrorCode::ok)
+        {
+            return fail("admit SV660N mapper for probe edge check");
+        }
+        VirtualSv660nSlave slave{};
+        slave.initialize(1000);
+        slave.probe_status_60b9 = Cia402Probe1EnabledBit;
+        slave.probe_latch_pos_60ba = -64536;
+
+        Cia402FieldbusBridge bridge;
+        Cia402FieldbusBridgeConfig cfg{};
+        cfg.mapper = &sv_mapper;
+        cfg.profile = &sv660;
+        cfg.coordinator.scale = sv660.scale;
+        cfg.coordinator.guard.max_position_step = 4.0;
+        cfg.coordinator.guard.max_consecutive_rejects = 2U;
+        cfg.coordinator.confirm_timeout_cycles = 2U;
+        cfg.exchange_fn = &VirtualSv660nSlave::exchange_cb;
+        cfg.exchange_ctx = &slave;
+        cfg.expected_wkc = 2U;
+        cfg.max_ipc_starvation_cycles = 2U;
+        if (bridge.configure(cfg) != rt::ErrorCode::ok)
+        {
+            return fail("configure bridge for probe edge check");
+        }
+
+        static axis::AxisModel ax;
+        ax.set_power_feedback(false);
+        Cia402BridgeStepResult r1{};
+        Cia402BridgeStepResult r2{};
+        Cia402BridgeStepResult r3{};
+        if (bridge.step_direct(ax, {Cia402BridgeRequest::none}, r1) != rt::ErrorCode::ok ||
+            r1.probe_pos_rising_edge || r1.touch_probe.pos_edge_latched)
+        {
+            return fail("probe cycle 1 unlatched");
+        }
+        slave.probe_status_60b9 =
+            static_cast<std::uint16_t>(Cia402Probe1EnabledBit | Cia402Probe1PosStoredBit);
+        if (bridge.step_direct(ax, {Cia402BridgeRequest::none}, r2) != rt::ErrorCode::ok ||
+            !r2.probe_pos_rising_edge || !r2.touch_probe.pos_edge_latched ||
+            r2.touch_probe.pos_latch_60ba != -64536)
+        {
+            return fail("probe cycle 2 rising edge must fire once");
+        }
+        if (bridge.step_direct(ax, {Cia402BridgeRequest::none}, r3) != rt::ErrorCode::ok ||
+            r3.probe_pos_rising_edge || !r3.touch_probe.pos_edge_latched)
+        {
+            return fail("probe cycle 3 held high must not re-fire rising edge");
+        }
+
+        static adapters::ipc::ServoIpcRegion<8> region{};
+        const Cia402IpcOwners claimed{};
+        Cia402IpcOwners wrong = claimed;
+        wrong.feedback_writer = 0x9999ULL;
+        if (!region.initialize(1U, 1000000ULL, 1ULL) ||
+            !Cia402FieldbusBridge::claim_ipc_bus_owners(region, claimed) ||
+            !Cia402FieldbusBridge::claim_ipc_executor_owners(region, claimed) ||
+            !region.transition(adapters::ipc::TransportState::priming,
+                               adapters::ipc::TransportState::running))
+        {
+            return fail("init region for wrong owner test");
+        }
+        if (bridge.bus_publish_feedback_to_ipc(region, wrong) !=
+            rt::ErrorCode::precondition_failed)
+        {
+            return fail("wrong IPC feedback_writer owner must return precondition_failed");
+        }
+    }
+    return 0;
+}
+
+} // namespace
+
+int main()
+{
+    if (check_configure_rejections_and_preconditions() != 0 ||
+        check_cia402_power_ladder_wkc_loss_and_fault_reset() != 0 ||
+        check_direct_vs_x5_ipc_trace_equivalence_and_starvation() != 0 ||
+        check_touch_probe_latch_unpack_and_verification() != 0 ||
+        check_f2_minimal_ladder_timeout_and_probe_edges() != 0)
+    {
+        return 1;
+    }
+    std::printf("PASS KB-120 CiA 402 fieldbus bridge tests\n");
+    return 0;
+}

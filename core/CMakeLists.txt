@@ -418,6 +418,12 @@ if(BUILD_TESTING AND PLCOPEN_BUILD_CORE_TESTS)
     add_test(NAME plcopen_core_cia402_dc_sync_tests
              COMMAND plcopen_core_cia402_dc_sync_tests)
 
+    add_executable(plcopen_core_cia402_fieldbus_bridge_tests test/cia402_fieldbus_bridge_tests.cpp)
+    target_link_libraries(plcopen_core_cia402_fieldbus_bridge_tests PRIVATE plcopen::core)
+    plcopen_core_rt_compile_options(plcopen_core_cia402_fieldbus_bridge_tests)
+    add_test(NAME plcopen_core_cia402_fieldbus_bridge_tests
+             COMMAND plcopen_core_cia402_fieldbus_bridge_tests)
+
     add_executable(plcopen_core_feedback_guard_tests test/feedback_guard_tests.cpp)
     target_link_libraries(plcopen_core_feedback_guard_tests PRIVATE plcopen::core)
     plcopen_core_rt_compile_options(plcopen_core_feedback_guard_tests)

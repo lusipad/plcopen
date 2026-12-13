@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 新增公开适配器头 [`core/adapters/cia402_fieldbus_bridge.h`](core/adapters/cia402_fieldbus_bridge.h)（[KB-120](doc/compliance/cia402-fieldbus-bridge-semantics.md)），提供可替换过程数据回调边界上的 CiA 402 自动上电梯形、WKC 门控、同进程直连与 `X5` `ServoIpcRegion` 双形态同源步进（逐拍 PDO 轨迹 100% 一致）、IPC 饥饿快速停止保护及 `0x60B8/60B9/60BA/60BB` 探针锁存容差核对原语。
 - 新增公开适配器头 [`core/adapters/cia402_dc_sync.h`](core/adapters/cia402_dc_sync.h)（[KB-119](doc/compliance/dc-phase-sync-semantics.md)），提供零浮点纯整型纳秒参考从站 DC `SYNC0` PI 相位漂移锁相器 `DcPhaseServo` 与 §6 实时周期/WKC/供帧饥饿统计准入器 `FieldbusCycleMonitor`。
 - [SIM-5 离线伺服参数辨识与留出集复验](tools/twin/README.md)（[KB-118](doc/compliance/sim5-parameter-identification-semantics.md)）增加 `--identify`、`--identify --trace` 与纯内存逐拍行程 CSV 导入接口，按完整行程隔离标定集与独立留出集拟合整拍延迟和二阶模态，在留出集复验跟随误差、过冲和停稳确认时刻并对结构失配显式降级为 `out_of_tolerance`。
 - 新增公开适配器头 [`core/adapters/cia402_static_mapping.h`](core/adapters/cia402_static_mapping.h)（[KB-117](doc/compliance/f3-static-drive-mapping-semantics.md)），提供零内置未核默认产品码的版本化静态驱动拓扑描述、七类从站回读失配准入校验与门控 `TxPDO`/`RxPDO` 编解码器（覆盖 F2 `6/6` 字节与 SV660N 手册 `0x1702/0x1B02` `19/25` 字节布局核对）。

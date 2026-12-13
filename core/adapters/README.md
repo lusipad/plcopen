@@ -89,3 +89,11 @@ T28 反馈通道毒性防线（KB-105，`servo.h` + `feedback_guard.h`）：`bri
 `DcPhaseServo`（抵消主从晶振频偏导致的唤醒相位单向累计漂移，带连续锁相确认窗与失锁滞回）以及在线 O(1) 周期时序统计器
 `FieldbusCycleMonitor`（汇总唤醒延迟、周期起点间隔偏差、漏拍、I/O 超 `100 µs` 预算、周期超期、WKC 失配与供帧饥饿，给出动轴前准入门
 `passes_timing_gate`）。见 [DC 锁相与时序矩阵](../../doc/compliance/dc-phase-sync-semantics.md) 与 `plcopen_core_cia402_dc_sync_tests`。
+
+### F1/F2 主站调用边界双形态（直连 / X5 IPC）桥接与探针核对（KB-120）
+
+公开头 `cia402_fieldbus_bridge.h`（KB-120）把已准入静态拓扑编解码器、CiA 402 控制字状态梯形（`0x0006 -> 0x0007 -> 0x000F`、`0x0002`、`0x0080`）、
+`Cia402AxisCoordinator`、WKC 门控、逐拍回放记录以及**同进程直连（`step_direct`）和 `X5` `ServoIpcRegion` 两端分离/锁步 IPC 形态**收拢到统一的
+无分配过程数据回调 `Cia402ProcessExchangeFn` 之上，使离线虚拟从站与后续 `plcopen-fieldbus` SOEM 主站在双形态下共用同一套收发核；同时提供
+`0x60B8/0x60B9/0x60BA/0x60BB` 探针字段提取与软硬锁存偏差复核原语（不改动 `KB-022` 回零 FB）。见
+[双形态桥接矩阵](../../doc/compliance/cia402-fieldbus-bridge-semantics.md) 与 `plcopen_core_cia402_fieldbus_bridge_tests`。

@@ -13,6 +13,7 @@
 
 #include "adapters/cia402_axis_coordinator.h"
 #include "adapters/cia402_dc_sync.h"
+#include "adapters/cia402_fieldbus_bridge.h"
 #include "adapters/cia402_pdo_replay.h"
 #include "adapters/cia402_static_mapping.h"
 #include "adapters/feedback_guard.h"
@@ -87,6 +88,118 @@ long long parse_cycles(int argc, char **argv)
     }
     return cycles < 1 ? 1 : cycles;
 }
+
+struct A2Sv660nSim
+{
+    adapters::Cia402Machine power{};
+    std::int32_t counts = 1000;
+    std::uint64_t seq = 1U;
+    bool stationary = true;
+
+    void reset()
+    {
+        power = adapters::Cia402Machine{};
+        power.initialize();
+        counts = 1000;
+        seq = 1U;
+        stationary = true;
+    }
+
+    std::uint16_t statusword() const
+    {
+        switch (power.state())
+        {
+        case adapters::Cia402State::not_ready_to_switch_on:
+            return 0x0000U;
+        case adapters::Cia402State::switch_on_disabled:
+            return 0x0040U;
+        case adapters::Cia402State::ready_to_switch_on:
+            return 0x0021U;
+        case adapters::Cia402State::switched_on:
+            return 0x0023U;
+        case adapters::Cia402State::operation_enabled:
+            return 0x1637U;
+        case adapters::Cia402State::quick_stop_active:
+            return 0x0007U;
+        case adapters::Cia402State::fault_reaction_active:
+            return 0x000FU;
+        case adapters::Cia402State::fault:
+            return 0x0008U;
+        }
+        return 0x0000U;
+    }
+
+    static rt::ErrorCode exchange_cb(void *ctx, const std::uint8_t *rx_bytes, std::uint8_t rx_len,
+                                     std::uint8_t *tx_out, std::uint8_t &tx_len_out,
+                                     std::uint16_t &wkc_out,
+                                     adapters::Cia402ExchangeMeta &meta_out) noexcept
+    {
+        auto *self = static_cast<A2Sv660nSim *>(ctx);
+        if (self == nullptr || tx_out == nullptr)
+        {
+            return rt::ErrorCode::invalid_argument;
+        }
+        if (rx_bytes != nullptr && rx_len == 19U)
+        {
+            const std::uint16_t cw = adapters::read_pdo_le_u16(rx_bytes, 19U, 0U).value();
+            const std::int32_t target = adapters::read_pdo_le_i32(rx_bytes, 19U, 2U).value();
+            if ((cw & 0x0080U) != 0U)
+            {
+                (void)self->power.command(adapters::Cia402Command::fault_reset);
+            }
+            else if ((cw & 0x0002U) == 0U)
+            {
+                (void)self->power.command(adapters::Cia402Command::disable_voltage);
+            }
+            else if ((cw & 0x0004U) == 0U)
+            {
+                (void)self->power.command(adapters::Cia402Command::quick_stop);
+            }
+            else if ((cw & 0x0001U) == 0U)
+            {
+                (void)self->power.command(adapters::Cia402Command::shutdown);
+            }
+            else if ((cw & 0x0008U) == 0U)
+            {
+                (void)self->power.command(self->power.operational()
+                                              ? adapters::Cia402Command::disable_operation
+                                              : adapters::Cia402Command::switch_on);
+            }
+            else
+            {
+                if (self->power.state() == adapters::Cia402State::ready_to_switch_on)
+                {
+                    (void)self->power.command(adapters::Cia402Command::switch_on);
+                }
+                (void)self->power.command(adapters::Cia402Command::enable_operation);
+            }
+            if (self->power.operational())
+            {
+                self->stationary = (target == self->counts);
+                self->counts = target;
+            }
+            else
+            {
+                self->stationary = true;
+            }
+        }
+        std::memset(tx_out, 0, 25U);
+        (void)adapters::write_pdo_le_u16(tx_out, 25U, 2U, self->statusword());
+        (void)adapters::write_pdo_le_i32(tx_out, 25U, 4U, self->counts);
+        (void)adapters::write_pdo_i8(tx_out, 25U, 14U, adapters::Cia402ModeCsp);
+        (void)adapters::write_pdo_le_u16(
+            tx_out, 25U, 15U,
+            static_cast<std::uint16_t>(adapters::Cia402Probe1EnabledBit |
+                                       adapters::Cia402Probe1PosStoredBit));
+        (void)adapters::write_pdo_le_i32(tx_out, 25U, 17U, self->counts);
+        tx_len_out = 25U;
+        wkc_out = 2U;
+        meta_out.has_sequence = true;
+        meta_out.sequence = self->seq++;
+        meta_out.stationary = self->stationary;
+        return rt::ErrorCode::ok;
+    }
+};
 
 } // namespace
 
@@ -619,11 +732,160 @@ int main(int argc, char **argv)
         }
     }
 
+    // KB-120: dual-topology Cia402FieldbusBridge (in-process direct + X5
+    // ServoIpcRegion<8> lockstep) and touch-probe latch unpack/verify in the
+    // frozen zero-allocation window. Keep large objects static for MSVC 1 MB stack.
+    static adapters::Cia402StaticDriveProfile kb120_profile{};
+    static adapters::Cia402StaticPdoMapper kb120_mapper;
+    static A2Sv660nSim kb120_direct_sim{};
+    static A2Sv660nSim kb120_ipc_sim{};
+    static adapters::Cia402FieldbusBridge kb120_direct_bridge;
+    static adapters::Cia402FieldbusBridge kb120_ipc_bridge;
+    static adapters::ipc::ServoIpcRegion<8> kb120_ipc_region{};
+    static axis::AxisModel kb120_direct_axis;
+    static axis::AxisModel kb120_ipc_exec_axis;
+    static axis::AxisModel kb120_ipc_bus_axis;
+    static adapters::Cia402BridgeStepResult kb120_direct_res{};
+    static adapters::Cia402BridgeStepResult kb120_ipc_res{};
+    const adapters::Cia402IpcOwners kb120_owners{};
+    {
+        kb120_profile = {};
+        kb120_profile.config_version = 20261214U;
+        kb120_profile.vendor_id = 0x00100000U;
+        kb120_profile.product_code = 0x000C0108U;
+        kb120_profile.min_revision = 0x00010000U;
+        kb120_profile.max_revision = 0x0001FFFFU;
+        kb120_profile.expected_dc_cycle_ns = 1000000U;
+        kb120_profile.reference_counts_per_motor_rev = 131072U;
+        kb120_profile.gear_motor_revolutions = 5U;
+        kb120_profile.gear_shaft_revolutions = 1U;
+        kb120_profile.engineering_units_per_shaft_rev = 10.0;
+        kb120_profile.expected_polarity = adapters::Cia402PolarityPositionInvertBit;
+        kb120_profile.scale = {-65536.0, 1000};
+        kb120_profile.mode_display_source = adapters::Cia402ModeDisplaySource::tx_pdo;
+        kb120_profile.assigned_rx_pdo = 0x1702U;
+        kb120_profile.rx_byte_length = 19U;
+        kb120_profile.rx_entry_count = 7U;
+        kb120_profile.rx_entries[0] = {adapters::Cia402ObjControlword, 0U, 16U, 0U};
+        kb120_profile.rx_entries[1] = {adapters::Cia402ObjTargetPosition, 0U, 32U, 2U};
+        kb120_profile.rx_entries[2] = {0x60FFU, 0U, 32U, 6U};
+        kb120_profile.rx_entries[3] = {0x6071U, 0U, 16U, 10U};
+        kb120_profile.rx_entries[4] = {adapters::Cia402ObjModeOperation, 0U, 8U, 12U};
+        kb120_profile.rx_entries[5] = {adapters::Cia402ObjTouchProbeFunction, 0U, 16U, 13U};
+        kb120_profile.rx_entries[6] = {0x607FU, 0U, 32U, 15U};
+        kb120_profile.assigned_tx_pdo = 0x1B02U;
+        kb120_profile.tx_byte_length = 25U;
+        kb120_profile.tx_entry_count = 9U;
+        kb120_profile.tx_entries[0] = {0x603FU, 0U, 16U, 0U};
+        kb120_profile.tx_entries[1] = {adapters::Cia402ObjStatusword, 0U, 16U, 2U};
+        kb120_profile.tx_entries[2] = {adapters::Cia402ObjActualPosition, 0U, 32U, 4U};
+        kb120_profile.tx_entries[3] = {0x6077U, 0U, 16U, 8U};
+        kb120_profile.tx_entries[4] = {0x60F4U, 0U, 32U, 10U};
+        kb120_profile.tx_entries[5] = {adapters::Cia402ObjModeDisplay, 0U, 8U, 14U};
+        kb120_profile.tx_entries[6] = {adapters::Cia402ObjTouchProbeStatus, 0U, 16U, 15U};
+        kb120_profile.tx_entries[7] = {adapters::Cia402ObjTouchProbePos1Pos, 0U, 32U, 17U};
+        kb120_profile.tx_entries[8] = {0x60FDU, 0U, 32U, 21U};
+
+        adapters::Cia402SlaveReadback rb{};
+        rb.vendor_id = kb120_profile.vendor_id;
+        rb.product_code = kb120_profile.product_code;
+        rb.revision = kb120_profile.min_revision;
+        rb.dc_sync0_enabled = true;
+        rb.dc_cycle_ns = kb120_profile.expected_dc_cycle_ns;
+        rb.reference_counts_per_motor_rev = kb120_profile.reference_counts_per_motor_rev;
+        rb.gear_motor_revolutions = kb120_profile.gear_motor_revolutions;
+        rb.gear_shaft_revolutions = kb120_profile.gear_shaft_revolutions;
+        rb.polarity = kb120_profile.expected_polarity;
+        rb.assigned_rx_pdo = kb120_profile.assigned_rx_pdo;
+        rb.rx_byte_length = kb120_profile.rx_byte_length;
+        rb.rx_entry_count = kb120_profile.rx_entry_count;
+        std::memcpy(rb.rx_entries, kb120_profile.rx_entries, sizeof(kb120_profile.rx_entries));
+        rb.assigned_tx_pdo = kb120_profile.assigned_tx_pdo;
+        rb.tx_byte_length = kb120_profile.tx_byte_length;
+        rb.tx_entry_count = kb120_profile.tx_entry_count;
+        std::memcpy(rb.tx_entries, kb120_profile.tx_entries, sizeof(kb120_profile.tx_entries));
+        rb.requested_mode_6060 = adapters::Cia402ModeCsp;
+        rb.mode_display_valid = true;
+        rb.mode_display_6061 = adapters::Cia402ModeCsp;
+        if (kb120_mapper.admit(kb120_profile, rb) != rt::ErrorCode::ok)
+        {
+            return fail("kb120 mapper admit");
+        }
+
+        kb120_direct_sim.reset();
+        kb120_ipc_sim.reset();
+        kb120_direct_axis.set_power_feedback(false);
+        kb120_ipc_exec_axis.set_power_feedback(false);
+        kb120_ipc_bus_axis.set_power_feedback(false);
+
+        adapters::Cia402FieldbusBridgeConfig dcfg{};
+        dcfg.mapper = &kb120_mapper;
+        dcfg.profile = &kb120_profile;
+        dcfg.coordinator.scale = kb120_profile.scale;
+        dcfg.coordinator.guard.max_position_step = 4.0;
+        dcfg.coordinator.guard.max_consecutive_rejects = 2U;
+        dcfg.coordinator.confirm_timeout_cycles = 2U;
+        dcfg.exchange_fn = &A2Sv660nSim::exchange_cb;
+        dcfg.exchange_ctx = &kb120_direct_sim;
+        dcfg.expected_wkc = 2U;
+        dcfg.max_ipc_starvation_cycles = 3U;
+
+        adapters::Cia402FieldbusBridgeConfig icfg = dcfg;
+        icfg.exchange_ctx = &kb120_ipc_sim;
+        if (kb120_direct_bridge.configure(dcfg) != rt::ErrorCode::ok ||
+            kb120_ipc_bridge.configure(icfg) != rt::ErrorCode::ok ||
+            !kb120_ipc_region.initialize(1U, 1000000ULL, 1ULL) ||
+            !adapters::Cia402FieldbusBridge::claim_ipc_bus_owners(kb120_ipc_region, kb120_owners) ||
+            !adapters::Cia402FieldbusBridge::claim_ipc_executor_owners(kb120_ipc_region,
+                                                                       kb120_owners) ||
+            !kb120_ipc_region.transition(adapters::ipc::TransportState::priming,
+                                         adapters::ipc::TransportState::running))
+        {
+            return fail("kb120 bridge/ipc setup");
+        }
+    }
+
     // ---- Frozen window: any heap allocation is a defect -----------------
     g_frozen_allocations = 0;
     g_frozen = true;
     for (long long i = 0; i < frozen_cycles; ++i)
     {
+        {
+            adapters::Cia402BridgeCommand kb120_cmd{};
+            kb120_cmd.request = adapters::Cia402BridgeRequest::enable;
+            kb120_cmd.has_target = (i >= 4LL);
+            kb120_cmd.target_position = 0.25 * std::sin(0.01 * static_cast<double>(i));
+            kb120_cmd.probe_function_60b8 = 0x0011U;
+            if (kb120_direct_bridge.step_direct(kb120_direct_axis, kb120_cmd, kb120_direct_res) !=
+                    rt::ErrorCode::ok ||
+                kb120_ipc_bridge.step_ipc_lockstep(kb120_ipc_region, kb120_ipc_exec_axis,
+                                                   kb120_ipc_bus_axis, kb120_cmd, kb120_ipc_res,
+                                                   kb120_owners) != rt::ErrorCode::ok ||
+                !adapters::compare_pdo_traces(&kb120_direct_res.trace, 1U, &kb120_ipc_res.trace,
+                                              1U)
+                     .matched)
+            {
+                g_frozen = false;
+                return fail("kb120 fieldbus bridge frozen direct/ipc lockstep");
+            }
+            adapters::Cia402TouchProbeSample probe_sample{};
+            adapters::Cia402ProbeVerifyResult probe_verify{};
+            const double expected_probe_pos =
+                kb120_profile.scale.decode(kb120_direct_res.touch_probe.pos_latch_60ba).value();
+            if (adapters::unpack_touch_probe_tx(
+                    kb120_profile, kb120_direct_res.trace.tx_bytes,
+                    static_cast<std::size_t>(kb120_direct_res.trace.tx_length),
+                    probe_sample) != rt::ErrorCode::ok ||
+                !probe_sample.pos_edge_latched ||
+                adapters::verify_probe_latch_capture(probe_sample.pos_latch_60ba,
+                                                     expected_probe_pos, kb120_profile.scale, 0,
+                                                     1e-6, 1, probe_verify) != rt::ErrorCode::ok ||
+                !probe_verify.within_tolerance)
+            {
+                g_frozen = false;
+                return fail("kb120 touch probe frozen unpack/verify");
+            }
+        }
         {
             adapters::Cia402CycleSample coord_sample{};
             coord_sample.has_sequence = true;

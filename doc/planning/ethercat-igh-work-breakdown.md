@@ -59,7 +59,7 @@ F2 的进程内夹具、F3 的选型调查可以前置，真栈工作仍按
 | 3 | T20 故障与反馈语义 | 无 | 为 §5 每个场景列输入、有效期、容忍拍数、当前状态、当拍输出、队列处置、故障锁存与复位条件。数值阈值写明来源。维护者批准记录是行为实现的入口。 |
 | 4 | 单轴指令与反馈对拍 | 1 通过、3 获批 | 在纯内存夹具中走通指令、位置计数、延迟反馈与轴状态。测试符号、零偏、舍入、溢出拒绝、缺失测量字段及故障恢复。故意延迟一拍的反例必须能测出非零误差。 |
 | 5 | F1 跨平台主站接入 | 2、§2 主站核验与台架决策完成 | 纯整型纳秒 DC `SYNC0` 相位漂移 PI 锁相器与 §6 周期时序/WKC/饥饿监控原语已按 [DC 锁相规格](../compliance/dc-phase-sync-semantics.md)（`KB-119`）落入 [`cia402_dc_sync.h`](../../core/adapters/cia402_dc_sync.h)。待 §2 许可与仓库前置就绪后，在独立工程使用同一 CMake 目标于 Windows/MSVC 和 Linux/GCC、Clang 构建并链接 SOEM 调试程序，同时支持同进程直连与 X5 IPC 接入边界。记录两仓提交、运行库及构建参数；缺库、权限不足或网卡不可用时给出可定位诊断。主仓离线测试仍无需主站和驱动。 |
-| 6 | F2 双平台离线联调 | 4、5 | 纯内存逐拍记录、小端编解码与首失配定位器已按 [F2 回放比对规格](../compliance/f2-pdo-replay-comparator-semantics.md)（`KB-116`）落入 [`cia402_pdo_replay.h`](../../core/adapters/cia402_pdo_replay.h)。F1 就绪后在主站调用边界替换过程数据来源，两端回放同一组轨迹与故障序列，逐拍比较 PDO 字节、状态转换和错误码，检出错位、漏拍或重复帧并定位到首个不一致的逻辑拍和字段。 |
+| 6 | F2 双平台离线联调 | 4、5 | 纯内存逐拍记录、小端编解码、首失配定位器（[KB-116](../compliance/f2-pdo-replay-comparator-semantics.md)，[`cia402_pdo_replay.h`](../../core/adapters/cia402_pdo_replay.h)）及同进程直连 / `X5` IPC 双形态可替换主站过程数据边界桥接器（[KB-120](../compliance/cia402-fieldbus-bridge-semantics.md)，[`cia402_fieldbus_bridge.h`](../../core/adapters/cia402_fieldbus_bridge.h)）已在主仓闭环验证（双形态逐拍 PDO 100% 一致）。F1 就绪后仅替换过程数据回调即可在双平台回放同一组轨迹与故障序列并定位首个分叉拍与字段。 |
 | 7 | F3 首驱动静态映射 | 2、6 | 纯内存版本化拓扑自检、七类失配准入拒绝与门控 PDO 编解码器已按 [F3 静态映射与准入规格](../compliance/f3-static-drive-mapping-semantics.md)（`KB-117`）落入 [`cia402_static_mapping.h`](../../core/adapters/cia402_static_mapping.h)，并用 F2 `6/6` 字节与 SV660N 手册 `0x1702/1B02`（`19/25` 字节）双样例独立核对布局与 `0x6061` 模式显示（零内置未核默认产品码）。待具体订货号、固件与官方 ESI 核定后锁定实机生产配置。 |
 | 8 | 双平台直连无运动验收 | 7、设备与现场验证条件就绪 | 每次只接一个主站，显式指定专用网卡，核实设备身份、实际 PDO/SDO 回读、模式显示、通信工作计数器（WKC）、反馈更新和分布式时钟（DC）锁相收敛（唤醒相位相对 `SYNC0` 无单向累计漂移）。分平台记录系统版本、网卡与驱动、实测周期、超期及同步偏差。任一必需项不符时该平台停在本阶段。 |
 | 9 | 单轴调试与设备效果报告 | 该平台第 8 项通过、现场负责人确认试验条件与限值（Windows 另满足 §2 空载与超期护栏） | 按 §5 核对跟随误差、硬件锁存、上层断流与通信异常。按 §7 在同一台设备上对照基准和候选算法，用同一工具复算两端记录。周期或负载不同时单列差异。未能独立观测的项目列为待补测。 |
@@ -69,8 +69,8 @@ F2 的进程内夹具、F3 的选型调查可以前置，真栈工作仍按
 
 在仓库根目录执行。[F2 测试](../../core/test/cia402_pdo_tests.cpp)使用[虚拟从站](../../core/test/virtual_cia402_slave.h)，
 与适配器、反馈防护测试一起在 [CMake](../../core/CMakeLists.txt) 中登记。
-前三项验证适配器、虚拟 PDO 和反馈防护。第四～八项 [T20 单轴对拍](../../core/test/cia402_feedback_tests.cpp)、
-[KB-115 协调原语测试](../../core/test/cia402_coordinator_tests.cpp)、[KB-116 逐拍回放比对测试](../../core/test/cia402_pdo_replay_tests.cpp)、[KB-117 静态映射准入测试](../../core/test/cia402_static_mapping_tests.cpp) 与 [KB-119 DC 锁相与时序账本测试](../../core/test/cia402_dc_sync_tests.cpp)验证 16 位状态字掩码、`0x6061` 模式确认超时、计数换算、反馈准入、故障锁存、小端字节向量、首失配定位、七类静态拓扑准入拒绝及整型纳秒 DC 频偏锁相收敛。
+前三项验证适配器、虚拟 PDO 和反馈防护。第四～九项 [T20 单轴对拍](../../core/test/cia402_feedback_tests.cpp)、
+[KB-115 协调原语测试](../../core/test/cia402_coordinator_tests.cpp)、[KB-116 逐拍回放比对测试](../../core/test/cia402_pdo_replay_tests.cpp)、[KB-117 静态映射准入测试](../../core/test/cia402_static_mapping_tests.cpp)、[KB-119 DC 锁相与时序账本测试](../../core/test/cia402_dc_sync_tests.cpp) 与 [KB-120 双形态主站边界桥接测试](../../core/test/cia402_fieldbus_bridge_tests.cpp)验证 16 位状态字掩码、`0x6061` 模式确认超时、计数换算、反馈准入、故障锁存、小端字节向量、首失配定位、七类静态拓扑准入拒绝、整型纳秒 DC 频偏锁相收敛及直连/X5 IPC 双形态逐拍对拍与探针锁存核对。
 
 ### Windows · PowerShell / Visual Studio
 
@@ -78,9 +78,9 @@ F2 的进程内夹具、F3 的选型调查可以前置，真栈工作仍按
 cmake -S . -B build-igh-plan -DPLCOPEN_BUILD_DEMOS=OFF -DBUILD_TESTING=ON
 if ($LASTEXITCODE) { throw "配置失败" }
 foreach ($config in 'Debug', 'Release') {
-    cmake --build build-igh-plan --config $config --parallel 1 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests plcopen_core_cia402_feedback_tests plcopen_core_cia402_coordinator_tests plcopen_core_cia402_pdo_replay_tests plcopen_core_cia402_static_mapping_tests plcopen_core_cia402_dc_sync_tests
+    cmake --build build-igh-plan --config $config --parallel 1 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests plcopen_core_cia402_feedback_tests plcopen_core_cia402_coordinator_tests plcopen_core_cia402_pdo_replay_tests plcopen_core_cia402_static_mapping_tests plcopen_core_cia402_dc_sync_tests plcopen_core_cia402_fieldbus_bridge_tests
     if ($LASTEXITCODE) { throw "$config 构建失败" }
-    ctest --test-dir build-igh-plan -C $config -R '^plcopen_core_(adapters|cia402_pdo|feedback_guard|cia402_feedback|cia402_coordinator|cia402_pdo_replay|cia402_static_mapping|cia402_dc_sync)_tests$' --no-tests=error --output-on-failure
+    ctest --test-dir build-igh-plan -C $config -R '^plcopen_core_(adapters|cia402_pdo|feedback_guard|cia402_feedback|cia402_coordinator|cia402_pdo_replay|cia402_static_mapping|cia402_dc_sync|cia402_fieldbus_bridge)_tests$' --no-tests=error --output-on-failure
     if ($LASTEXITCODE) { throw "$config 测试失败" }
 }
 ```
@@ -92,8 +92,8 @@ foreach ($config in 'Debug', 'Release') {
 ```bash
 set -eu
 cmake -S . -B build-ethercat-linux -DCMAKE_BUILD_TYPE=Release -DPLCOPEN_BUILD_DEMOS=OFF -DBUILD_TESTING=ON
-cmake --build build-ethercat-linux --parallel 3 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests plcopen_core_cia402_feedback_tests plcopen_core_cia402_coordinator_tests plcopen_core_cia402_pdo_replay_tests plcopen_core_cia402_static_mapping_tests plcopen_core_cia402_dc_sync_tests
-ctest --test-dir build-ethercat-linux -R '^plcopen_core_(adapters|cia402_pdo|feedback_guard|cia402_feedback|cia402_coordinator|cia402_pdo_replay|cia402_static_mapping|cia402_dc_sync)_tests$' --no-tests=error --output-on-failure
+cmake --build build-ethercat-linux --parallel 3 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests plcopen_core_cia402_feedback_tests plcopen_core_cia402_coordinator_tests plcopen_core_cia402_pdo_replay_tests plcopen_core_cia402_static_mapping_tests plcopen_core_cia402_dc_sync_tests plcopen_core_cia402_fieldbus_bridge_tests
+ctest --test-dir build-ethercat-linux -R '^plcopen_core_(adapters|cia402_pdo|feedback_guard|cia402_feedback|cia402_coordinator|cia402_pdo_replay|cia402_static_mapping|cia402_dc_sync|cia402_fieldbus_bridge)_tests$' --no-tests=error --output-on-failure
 ```
 
 Clang 复验时将上述三条命令的构建目录均换为 `build-ethercat-clang`，配置时指定本机编译器，例如 `-DCMAKE_CXX_COMPILER=/usr/bin/clang++-18`。

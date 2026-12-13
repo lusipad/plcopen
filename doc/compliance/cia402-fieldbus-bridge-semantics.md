@@ -43,3 +43,8 @@
 |---|---|
 | 链接真实 GPL SOEM / Npcap 套接字或命名共享内存 OS 句柄创建 | 归独立仓 `plcopen-fieldbus` 宿主进程，待维护者完成 §2 许可证核验与仓库初始化后接入本头回调 |
 | 让 `MC_Home` / Part 5 FB 直接消费 `0x60BA/0x60BB` 硬件锁存值 | 按接入计划 §5 第 127 行要求，改变标准 FB 回零输入源须另行单独送批 |
+
+## 6. 实现记录（2026-12-14，KB-120）
+
+- 公开生产头 [`core/adapters/cia402_fieldbus_bridge.h`](../../core/adapters/cia402_fieldbus_bridge.h) 已落地无分配过程数据回调边界 `Cia402ProcessExchangeFn`、控制字状态梯形与协调闭环 `Cia402FieldbusBridge`（覆盖同进程直连 `step_direct` 与 `X5` `ServoIpcRegion` 两端分离 `bus_publish_feedback_to_ipc` / `executor_step_via_ipc` / `bus_consume_setpoint_from_ipc` 及锁步 `step_ipc_lockstep`，同步导出 `phase_tick`、心跳和 `TransportStatusSnapshot`）、WKC 失配同拍锁存与连续 IPC 饥饿 `0x0002` 快速停止，以及 §5 探针字段解包 `unpack_touch_probe_tx` 与软硬偏差核对 `verify_probe_latch_capture`（不改变 `X5` ABI 或 `KB-022` FB）。
+- 定向验收测试 [`core/test/cia402_fieldbus_bridge_tests.cpp`](../../core/test/cia402_fieldbus_bridge_tests.cpp)（`plcopen_core_cia402_fieldbus_bridge_tests`）经先行跑红后验证 SV660N `19/25` 字节映射下自动上电梯形（`0x0006 -> 0x0007 -> 0x000F`）与零跳变使能对齐、直连与 `X5` IPC 双形态轨迹经 `compare_pdo_traces` 与 FNV-1a 摘要 100% 匹配、WKC 失配清队列与 `0x0080` 边沿复位、IPC 供帧断流切换 `0x0002` 快速停止，以及 `0x60B9/0x60BA` 探针容差对账与 F2 `6/6` 映射 `unsupported` 拒绝；20,000 冻结周期零分配检查已并入 [`core/test/a2_alloc_guard_tests.cpp`](../../core/test/a2_alloc_guard_tests.cpp)。
