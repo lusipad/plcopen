@@ -1,9 +1,12 @@
 """Pure protocol validation: no processes, devices, network or binding required."""
 
+from io import StringIO
+import math
 from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+from tools.vms import fake_plant
 from tools.vms import vms_plant_bridge as bridge
 
 
@@ -113,6 +116,199 @@ class ArmCompletionTest(unittest.TestCase):
         self.assertTrue(step(108, True, position=0.2)["stopped"])
         self.assertTrue(scenario.finished)
         self.assertEqual(stream.push_frame.call_count, 1)  # no frames after fault
+
+
+def _quintic_and_zvd_trajectories(target=0.2, move_ticks=60, total_ticks=600,
+                                  design_hz=20.0, design_damping=0.05):
+    direct = []
+    for k in range(total_ticks):
+        u = min(k / float(move_ticks), 1.0)
+        direct.append(target * (10.0 * u**3 - 15.0 * u**4 + 6.0 * u**5))
+    root = math.sqrt(1.0 - design_damping * design_damping)
+    gain = math.exp(-design_damping * math.pi / root)
+    denom = (1.0 + gain) ** 2
+    a1, a2, a3 = 1.0 / denom, 2.0 * gain / denom, (gain * gain) / denom
+    half_period_ticks = round(500.0 / (design_hz * root))
+    shaped = []
+    for k in range(total_ticks):
+        p1 = direct[k]
+        p2 = direct[max(0, k - half_period_ticks)]
+        p3 = direct[max(0, k - 2 * half_period_ticks)]
+        shaped.append(a1 * p1 + a2 * p2 + a3 * p3)
+    return direct, shaped
+
+
+def _run_in_process_axis(argv, commands, period_ns=1_000_000):
+    parser = fake_plant.build_parser()
+    args = parser.parse_args(["--plant", "axis", *argv])
+    plant = fake_plant.FakePlant(args)
+    hello = plant.hello({
+        "type": "hello", "protocol": bridge.PROTOCOL, "plant": "axis",
+        "profile": "Servo", "period_ns": period_ns,
+    })
+    bridge.validate_hello(hello, "axis", "Servo", period_ns)
+    plant.reset({"type": "reset", "positions": [0.0]})
+    dt = period_ns * 1e-9
+    measured = []
+    for tick, pos in enumerate(commands):
+        prev_cmd = commands[tick - 1] if tick > 0 else 0.0
+        vel = (pos - prev_cmd) / dt
+        reply = plant.step({
+            "type": "step", "tick": tick, "period_ns": period_ns,
+            "command": {"position": [pos], "velocity": [vel]},
+        })
+        state = bridge.parse_state(reply, tick, [pos], [vel], "axis")
+        measured.append(state.measured_position[0])
+    return plant, measured
+
+
+def _settle_and_overshoot(measured, target=0.2, tol=0.002, hold_ticks=20):
+    first_inside = 0
+    peak = target
+    for k, pos in enumerate(measured):
+        if abs(pos - target) > tol:
+            first_inside = k + 1
+        if pos > peak:
+            peak = pos
+    confirmed = (first_inside + hold_ticks
+                 if first_inside + hold_ticks < len(measured) else None)
+    overshoot_pct = 100.0 * (peak - target) / target
+    return confirmed, overshoot_pct
+
+
+class ServoLoadPlantTest(unittest.TestCase):
+    def test_default_first_order_and_echo_unchanged(self):
+        _, first_order = _run_in_process_axis([], [0.2, 0.2, 0.2])
+        self.assertAlmostEqual(first_order[0], 0.04, places=15)
+        self.assertAlmostEqual(first_order[1], 0.072, places=15)
+        self.assertAlmostEqual(first_order[2], 0.0976, places=15)
+
+        _, echoed = _run_in_process_axis(["--echo"], [0.05, 0.125, 0.2])
+        self.assertEqual([x.hex() for x in echoed],
+                         [x.hex() for x in (0.05, 0.125, 0.2)])
+
+    def test_servo_load_parameter_rejection(self):
+        bad_argvs = [
+            ["--dynamics", "servo_load", "--cmd-delay-ticks", "-1"],
+            ["--dynamics", "servo_load", "--servo-hz", "0"],
+            ["--dynamics", "servo_load", "--servo-hz", "-5"],
+            ["--dynamics", "servo_load", "--servo-hz", "nan"],
+            ["--dynamics", "servo_load", "--servo-damping", "-0.01"],
+            ["--dynamics", "servo_load", "--load-inertia", "0"],
+            ["--dynamics", "servo_load", "--load-stiffness", "-1"],
+            ["--dynamics", "servo_load", "--load-friction", "-0.01"],
+            ["--dynamics", "servo_load", "--load-gap", "-0.001"],
+            ["--dynamics", "servo_load", "--encoder-counts-per-unit", "0"],
+            ["--dynamics", "servo_load", "--echo"],
+        ]
+        for extra in bad_argvs:
+            with self.subTest(extra=extra):
+                parsed = fake_plant.build_parser().parse_args(["--plant", "axis", *extra])
+                with self.assertRaises(ValueError):
+                    fake_plant.FakePlant(parsed)
+                stdin = StringIO('{"type":"bye"}\n')
+                stdout = StringIO()
+                stderr = StringIO()
+                with mock.patch("sys.stdin", stdin), \
+                     mock.patch("sys.stdout", stdout), \
+                     mock.patch("sys.stderr", stderr):
+                    rc = fake_plant.main(["--plant", "axis", *extra])
+                self.assertEqual(rc, 2)
+                self.assertEqual(stdout.getvalue(), "")
+                self.assertIn("fake_plant:", stderr.getvalue())
+
+    def test_servo_load_command_delay_quantization_and_lossless_echo(self):
+        commands = [0.15 + 1e-16 * (k % 3) for k in range(30)]
+        parser = fake_plant.build_parser()
+        args = parser.parse_args([
+            "--plant", "axis",
+            "--dynamics", "servo_load",
+            "--cmd-delay-ticks", "3",
+            "--load-gap", "0.0",
+            "--encoder-counts-per-unit", "1000.0",
+        ])
+        plant = fake_plant.FakePlant(args)
+        plant.hello({
+            "type": "hello", "protocol": bridge.PROTOCOL, "plant": "axis",
+            "profile": "Servo", "period_ns": 1_000_000,
+        })
+        plant.reset({"type": "reset", "positions": [0.0]})
+        measured = []
+        motor_trace = []
+        load_trace = []
+        for tick, pos in enumerate(commands):
+            prev_cmd = commands[tick - 1] if tick > 0 else 0.0
+            vel = (pos - prev_cmd) / 0.001
+            reply = plant.step({
+                "type": "step", "tick": tick, "period_ns": 1_000_000,
+                "command": {"position": [pos], "velocity": [vel]},
+            })
+            state = bridge.parse_state(reply, tick, [pos], [vel], "axis")
+            measured.append(state.measured_position[0])
+            motor_trace.append(plant.motor_position[0])
+            load_trace.append(plant.load_position[0])
+
+        # Ticks 0, 1, 2 see the initial FIFO value (0.0); physical motion begins at tick 3.
+        self.assertEqual(motor_trace[:3], [0.0, 0.0, 0.0])
+        self.assertEqual(load_trace[:3], [0.0, 0.0, 0.0])
+        self.assertGreater(motor_trace[3], 0.0)
+        self.assertGreater(load_trace[3], 0.0)
+        # Sub-count motion at tick 3 stays quantized at 0.0, then steps in exact 1/1000 increments.
+        self.assertEqual(measured[3], 0.0)
+        self.assertGreater(measured[-1], 0.05)
+        for pos in measured:
+            scaled = pos * 1000.0
+            self.assertAlmostEqual(scaled, round(scaled), places=9)
+
+        # Reset clears command FIFO, motor pos/vel, and load pos/vel deterministically.
+        plant.reset({"type": "reset", "positions": [0.0]})
+        replayed = []
+        for tick, pos in enumerate(commands):
+            prev_cmd = commands[tick - 1] if tick > 0 else 0.0
+            vel = (pos - prev_cmd) / 0.001
+            reply = plant.step({
+                "type": "step", "tick": tick, "period_ns": 1_000_000,
+                "command": {"position": [pos], "velocity": [vel]},
+            })
+            # Lossless bit-exact echo in applied (D06).
+            self.assertEqual(reply["applied"]["position"][0].hex(), pos.hex())
+            self.assertEqual(reply["applied"]["velocity"][0].hex(), vel.hex())
+            replayed.append(reply["measured"]["position"][0])
+        self.assertEqual([x.hex() for x in measured], [x.hex() for x in replayed])
+
+    def test_servo_load_ab_ranking_reversal_under_modal_mismatch(self):
+        direct, shaped = _quintic_and_zvd_trajectories(total_ticks=1200)
+        common = [
+            "--dynamics", "servo_load",
+            "--cmd-delay-ticks", "1",
+            "--servo-damping", "0.05",
+            "--load-inertia", "0.001",
+            "--load-stiffness", "250.0",
+            "--load-friction", "0.12",
+            "--load-gap", "0.0005",
+            "--encoder-counts-per-unit", "8192.0",
+        ]
+        # At design modal frequency (20 Hz), ZVD-shaped B suppresses overshoot and settles faster.
+        _, meas_a_20 = _run_in_process_axis([*common, "--servo-hz", "20.0"], direct)
+        _, meas_b_20 = _run_in_process_axis([*common, "--servo-hz", "20.0"], shaped)
+        confirm_a_20, os_a_20 = _settle_and_overshoot(meas_a_20)
+        confirm_b_20, os_b_20 = _settle_and_overshoot(meas_b_20)
+        self.assertIsNotNone(confirm_a_20)
+        self.assertIsNotNone(confirm_b_20)
+        self.assertLess(confirm_b_20, confirm_a_20)
+        self.assertLess(os_b_20, os_a_20)
+
+        # Under severe high-frequency modal mismatch (40 Hz = 2x design mode),
+        # 25 ms ZVD impulses reinforce 40 Hz: B's overshoot surges >10x over design
+        # and direct A settles strictly earlier than shaped B (ranking reversal).
+        _, meas_a_hi = _run_in_process_axis([*common, "--servo-hz", "40.0"], direct)
+        _, meas_b_hi = _run_in_process_axis([*common, "--servo-hz", "40.0"], shaped)
+        confirm_a_hi, _ = _settle_and_overshoot(meas_a_hi)
+        confirm_b_hi, os_b_hi = _settle_and_overshoot(meas_b_hi)
+        self.assertIsNotNone(confirm_a_hi)
+        self.assertIsNotNone(confirm_b_hi)
+        self.assertLess(confirm_a_hi, confirm_b_hi)
+        self.assertGreater(os_b_hi, 5.0 * os_b_20)
 
 
 if __name__ == "__main__":

@@ -13,8 +13,8 @@
 
 ```powershell
 cmake -S . -B build-sim1-win -DBUILD_TESTING=ON -DPLCOPEN_BUILD_DEMOS=ON
-cmake --build build-sim1-win --config Release --target plcopen_servo_compare plcopen_servo_response_tests plcopen_mechanical_load_tests plcopen_feedback_link_tests plcopen_parameter_sweep_tests plcopen_parameter_identification_tests
-ctest --test-dir build-sim1-win -C Release -R '^plcopen_(servo_response|mechanical_load|feedback_link|parameter_sweep|parameter_identification)_tests$' --no-tests=error --output-on-failure
+cmake --build build-sim1-win --config Release --target plcopen_servo_compare plcopen_bench_audit plcopen_servo_response_tests plcopen_mechanical_load_tests plcopen_feedback_link_tests plcopen_parameter_sweep_tests plcopen_parameter_identification_tests plcopen_bench_audit_tests
+ctest --test-dir build-sim1-win -C Release -R '^plcopen_(servo_response|mechanical_load|feedback_link|parameter_sweep|parameter_identification|bench_audit)_tests$' --no-tests=error --output-on-failure
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe > build-sim1-win/summary.csv
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --trace > build-sim1-win/trace.csv
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --load
@@ -25,14 +25,15 @@ build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --sweep > build-sim1
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --sweep --trace > build-sim1-win/sweep-trace.csv
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --identify > build-sim1-win/identify.csv
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --identify --trace > build-sim1-win/identify-trace.csv
+build-sim1-win/tools/twin/Release/plcopen_bench_audit.exe --self-check > build-sim1-win/bench-self-check.csv
 ```
 
 ### Linux · GCC
 
 ```sh
 cmake -S . -B build-sim1-gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Release -DPLCOPEN_BUILD_DEMOS=ON -DBUILD_TESTING=ON
-cmake --build build-sim1-gcc --parallel 3 --target plcopen_servo_response_tests plcopen_mechanical_load_tests plcopen_feedback_link_tests plcopen_parameter_sweep_tests plcopen_parameter_identification_tests plcopen_servo_compare
-ctest --test-dir build-sim1-gcc -R '^plcopen_(servo_response|mechanical_load|feedback_link|parameter_sweep|parameter_identification)_tests$' --no-tests=error --output-on-failure
+cmake --build build-sim1-gcc --parallel 3 --target plcopen_servo_response_tests plcopen_mechanical_load_tests plcopen_feedback_link_tests plcopen_parameter_sweep_tests plcopen_parameter_identification_tests plcopen_bench_audit_tests plcopen_servo_compare plcopen_bench_audit
+ctest --test-dir build-sim1-gcc -R '^plcopen_(servo_response|mechanical_load|feedback_link|parameter_sweep|parameter_identification|bench_audit)_tests$' --no-tests=error --output-on-failure
 build-sim1-gcc/tools/twin/plcopen_servo_compare > build-sim1-gcc/summary.csv
 build-sim1-gcc/tools/twin/plcopen_servo_compare --trace > build-sim1-gcc/trace.csv
 build-sim1-gcc/tools/twin/plcopen_servo_compare --load
@@ -43,6 +44,7 @@ build-sim1-gcc/tools/twin/plcopen_servo_compare --sweep > build-sim1-gcc/sweep.c
 build-sim1-gcc/tools/twin/plcopen_servo_compare --sweep --trace > build-sim1-gcc/sweep-trace.csv
 build-sim1-gcc/tools/twin/plcopen_servo_compare --identify > build-sim1-gcc/identify.csv
 build-sim1-gcc/tools/twin/plcopen_servo_compare --identify --trace > build-sim1-gcc/identify-trace.csv
+build-sim1-gcc/tools/twin/plcopen_bench_audit --self-check > build-sim1-gcc/bench-self-check.csv
 ```
 
 ## SIM-1 · 如何判读电机响应
@@ -108,3 +110,11 @@ build-sim1-gcc/tools/twin/plcopen_servo_compare --identify --trace > build-sim1-
 - `--identify` 输出单行 18 列汇总 CSV：数据来源标记（默认 `synthetic_fixture`）、标定/留出行程计数与达标数、拟合 `identified_hz,identified_damping,identified_delay_ms`、标定归一化位置 RMSE、留出集三项最坏偏差、留出行程覆盖区间 `[min_abs_stroke, max_abs_stroke]`、正反向覆盖位与最终判定（`validated` 或 `out_of_tolerance`）。
 - `--identify --trace` 逐行程输出标定与留出两侧（默认各 4 条正反向不同幅值与速率限值的 OTG 行程）的实测指标、预测指标、偏差与单行程达标位，可独立复算整行汇总表；若某行程未确认停稳，对应确认时刻与时间差留空并触发 `out_of_tolerance` 降级。
 - 默认内置样本由真值 `22.5 Hz`、阻尼比 `0.08`、附加延迟 `3 ms` 叠加 `4096 计数/rad` 编码器量化与固定种子稀疏单拍丢帧合成，仅用于离线验证防数据泄漏辨识管线与结构失配超差降级门；`parse_identification_strokes_csv` 提供纯内存逐拍行程 CSV 导入与校验接口供后续实测日志接入，在真机日志合入前不代表汇川伺服实测标定结果。
+
+## 台架记录审计与 A/B 配对复算（`plcopen_bench_audit`，KB-121）
+
+独立工具 `plcopen_bench_audit` 对应 [接入计划 §5、§7 与第 9 项](../../doc/planning/ethercat-igh-work-breakdown.md)，用同一套确认窗口和容差规则离线审计单次采集或双端 A/B 重复运行 CSV（详见 [KB-121 规格](../../doc/compliance/bench-audit-vms-plant-semantics.md)）：
+
+- `--self-check`：执行内置 §5“每拍固定步长、反馈落后一拍（首拍后误差恒为一拍步长）”校准与 §7 A/B 有效改善 vs 周期/负载不一致单列基准，输出自检汇总 CSV。
+- `--single <run.csv>`：核算有效样本跟随误差峰值/RMS、缺样数、新鲜度未知拍数（不以 WKC 正常冒充新采样）、WKC 异常、周期超期、DC 漂移、传感器覆盖范围（`motor_only` / `load_and_motor`）与探针硬件锁存对账表。
+- `--compare <a.csv> <b.csv>`：对基准 A 与候选 B 的重复运行记录统一复算停稳时间与过冲，当 `period_ns` 或 `load_tag` 不一致时强制输出 `condition_mismatch`，并以同配置重复极差 `repeat_noise_ms` 门控 `effective`、`within_noise`、`constraint_violated` 与 `pending_verification`。

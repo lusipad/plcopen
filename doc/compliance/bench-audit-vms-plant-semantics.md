@@ -44,3 +44,9 @@
 |---|---|
 | 连接外部 VMS Node.js `plant-host.mjs` 或真机采集卡 | 保持 `KB-104` 边界，默认测试纯进程内确定性运行，不依赖外部 Node 仓库或网卡 |
 | 多轴联动空间轮廓误差台架审计 | 首期聚焦汇川单轴带载定位与反向微调（§7 表第 1 行），多轴连续过弯留多轴阶段 |
+
+## 6. 实现记录（2026-12-14，KB-121）
+
+- [`tools/twin/bench_audit.h`](../../tools/twin/bench_audit.h)、[`tools/twin/bench_audit.cpp`](../../tools/twin/bench_audit.cpp) 与独立 CLI [`tools/twin/bench_audit_main.cpp`](../../tools/twin/bench_audit_main.cpp)（`plcopen_bench_audit`）已落地 §5 单运行日志可信度审计 `audit_single_run`（含固定步长延迟一拍斜坡校准与 `freshness_unknown_samples` 防伪装判定）、探针软硬锁存批量对账 `audit_probe_events` 及 §7/第 9 项配对 A/B 重复运行复算门 `evaluate_ab_runs`（`condition_mismatch`、`pending_verification`、`constraint_violated`、`within_noise`、`effective` 五态判定），支持 `--self-check`、`--single` 与 `--compare`。
+- [`tools/vms/fake_plant.py`](../../tools/vms/fake_plant.py) 已新增显式 opt-in `--dynamics servo_load` 及 8 项物理参数校验与仿真（整拍延迟队列、ZOH 二阶电机、10 子步后向欧拉含间隙扭转负载、编码器量化与无损 `applied` 回显），默认 `first_order` 与 `--echo` 保持 `KB-104` 逐位不变。
+- 定向纯内存测试 [`tools/twin/bench_audit_tests.cpp`](../../tools/twin/bench_audit_tests.cpp)（`plcopen_bench_audit_tests`）与进程内协议测试 [`tools/test_vms_protocol.py`](../../tools/test_vms_protocol.py) 经先行跑红后全部通过。复验入口见[工具说明](../../tools/twin/README.md)。
