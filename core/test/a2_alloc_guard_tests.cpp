@@ -12,6 +12,7 @@
 #include <cstring>
 
 #include "adapters/cia402_axis_coordinator.h"
+#include "adapters/cia402_dc_sync.h"
 #include "adapters/cia402_pdo_replay.h"
 #include "adapters/cia402_static_mapping.h"
 #include "adapters/feedback_guard.h"
@@ -534,6 +535,16 @@ int main(int argc, char **argv)
     static adapters::Cia402AxisCoordinator cia402_coord;
     static adapters::Cia402ProcessTraceRecord cia402_trace_pair[2];
     static adapters::Cia402StaticPdoMapper cia402_mapper;
+    static adapters::DcPhaseServo cia402_dc_servo;
+    static adapters::FieldbusCycleMonitor cia402_cycle_monitor;
+    {
+        if (cia402_dc_servo.configure(adapters::DcPhaseServoConfig{}) != rt::ErrorCode::ok ||
+            cia402_cycle_monitor.configure(adapters::FieldbusCycleMonitorConfig{}) !=
+                rt::ErrorCode::ok)
+        {
+            return fail("cia402 dc sync configure");
+        }
+    }
     {
         adapters::Cia402StaticDriveProfile prof{};
         prof.config_version = 1U;
@@ -671,6 +682,31 @@ int main(int argc, char **argv)
             {
                 g_frozen = false;
                 return fail("cia402 static mapper frozen unpack/pack");
+            }
+            const std::int64_t sched_ns = (static_cast<std::int64_t>(i) + 1LL) * 1000000LL;
+            const std::int64_t slave_dc_ns =
+                1000000000000000000LL + sched_ns + ((i & 7LL) - 3LL) * 200LL;
+            adapters::DcPhaseStepOutput dc_out{};
+            if (cia402_dc_servo.step(true, slave_dc_ns, dc_out) != rt::ErrorCode::ok ||
+                dc_out.next_period_ns <= 0)
+            {
+                g_frozen = false;
+                return fail("cia402 dc servo frozen step");
+            }
+            adapters::FieldbusCycleSample mon_sample{};
+            mon_sample.scheduled_wakeup_ns = sched_ns;
+            mon_sample.actual_wakeup_ns = sched_ns + ((i & 3LL) - 1LL) * 500LL;
+            mon_sample.io_duration_ns = 45000LL;
+            mon_sample.cycle_total_ns = 120000LL;
+            mon_sample.dc_valid = true;
+            mon_sample.dc_phase_error_ns = dc_out.phase_error_ns;
+            mon_sample.observed_wkc = 3U;
+            mon_sample.planning_starved = false;
+            if (cia402_cycle_monitor.record(mon_sample) != rt::ErrorCode::ok ||
+                !cia402_cycle_monitor.passes_timing_gate(10000LL, 10000LL))
+            {
+                g_frozen = false;
+                return fail("cia402 dc monitor frozen record");
             }
         }
         if (feedback_guard.apply(master, (i & 1LL) != 0 ? guard_glitch : guard_clean) !=

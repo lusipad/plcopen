@@ -82,3 +82,10 @@ T28 反馈通道毒性防线（KB-105，`servo.h` + `feedback_guard.h`）：`bri
 全部核验通过后才允许 `unpack_tx` / `pack_rx` 进入运动收发。见
 [F3 静态映射矩阵](../../doc/compliance/f3-static-drive-mapping-semantics.md)、
 [汇川驱动选型预审](../../doc/planning/inovance-drive-compatibility.md) 与 `plcopen_core_cia402_static_mapping_tests`。
+
+### F1/F3 分布式时钟（DC）相位漂移锁相与周期时序账本（KB-119）
+
+公开头 `cia402_dc_sync.h`（KB-119）提供纯 `int64_t` 纳秒运算、零浮点时间累加的参考从站 DC `SYNC0` 相位包裹与定点 PI 周期微调器
+`DcPhaseServo`（抵消主从晶振频偏导致的唤醒相位单向累计漂移，带连续锁相确认窗与失锁滞回）以及在线 O(1) 周期时序统计器
+`FieldbusCycleMonitor`（汇总唤醒延迟、周期起点间隔偏差、漏拍、I/O 超 `100 µs` 预算、周期超期、WKC 失配与供帧饥饿，给出动轴前准入门
+`passes_timing_gate`）。见 [DC 锁相与时序矩阵](../../doc/compliance/dc-phase-sync-semantics.md) 与 `plcopen_core_cia402_dc_sync_tests`。

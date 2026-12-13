@@ -44,3 +44,8 @@
 |---|---|
 | 操作系统高精度定时器（`clock_nanosleep` / Windows Waitable Timer）与网卡硬件时间戳调用 | OS 与驱动调用归独立仓 `plcopen-fieldbus` 平台层，主仓保持零系统调用 |
 | 多从站传输延迟拓扑测距与参考时钟自动重选举 | 首期单轴以首台 CiA402 伺服为固定参考 DC 从站，多从站拓扑归后续阶段 |
+
+## 6. 实现记录（2026-12-14，KB-119）
+
+- 公开生产头 [`core/adapters/cia402_dc_sync.h`](../../core/adapters/cia402_dc_sync.h) 已落地大纪元防溢出的 64 位纯整型模包裹函数 `wrap_dc_phase_error_ns`、有界定点千分比/百万分比 PI 锁相器 `DcPhaseServo`（含锁相连续确认窗、失锁滞回与 `!dc_valid` 积分保持）以及 §6 周期时序/WKC/饥饿统计与准入门判据 `FieldbusCycleMonitor`，全程零浮点、零堆分配、零系统调用。
+- 定向验收测试 [`core/test/cia402_dc_sync_tests.cpp`](../../core/test/cia402_dc_sync_tests.cpp)（`plcopen_core_cia402_dc_sync_tests`）经先行跑红后覆盖 `INT64_MIN/MAX` 与 `10^18` ns 大纪元包裹、非法配置拒绝、`+180 µs` 初偏叠加 `+150 ppm` 晶振频偏在 300 拍内收敛至 `|e| ≤ 2,000 ns` 并锁定（对比开环单向漂移 `+150,000 ns`）、失锁重捕及 §6 全部异常计数与 `passes_timing_gate` 翻转；20,000 冻结周期零分配检查已并入 [`core/test/a2_alloc_guard_tests.cpp`](../../core/test/a2_alloc_guard_tests.cpp)。
