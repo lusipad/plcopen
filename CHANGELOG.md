@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 新增公开适配器头 [`core/adapters/cia402_axis_coordinator.h`](core/adapters/cia402_axis_coordinator.h)（[KB-115](doc/compliance/cia402-axis-coordinator-semantics.md)），提供零分配单轴 CiA 402 16 位状态字掩码解码、`0x6061` CSP 确认超时、有符号无溢出计数换算、首拍实位对齐与分层故障锁存，并由 T20 夹具统一委托。
 - [SIM-4 参数与反馈扰动扫描](tools/twin/README.md)（KB-114）增加 `--sweep` 与 `--sweep --trace`，在 486 组模态失配、负载漂移与确定性反馈扰动网格下统计 A/B 排名稳定性、反转边界与未确认样本。
 - [SIM-3 反馈链仿真](tools/twin/README.md)（KB-113）增加 `--feedback` 与 `--feedback --trace`。可逐拍核对延迟、丢帧、过期、乱序、同拍合并和量化误差对主机停稳判定的影响。
 - [SIM-2 离线负载对照](tools/twin/README.md)（KB-112）分别报告模拟电机和机械负载的过冲与停稳时间，支持导出 2001 个逐拍样本。

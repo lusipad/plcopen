@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "adapters/cia402_axis_coordinator.h"
 #include "adapters/feedback_guard.h"
 #include "adapters/feetech.h"
 #include "axis/group.h"
@@ -525,11 +526,73 @@ int main(int argc, char **argv)
     bool step5_activated = false;
     bool step5_all_ok = true;
 
+    // KB-115: single-axis CiA402 coordinator per-cycle staging, 16-bit statusword
+    // decoding, and FeedbackGuard glitch hold in the frozen zero-alloc window.
+    static axis::AxisModel cia402_coord_axis;
+    static adapters::Cia402AxisCoordinator cia402_coord;
+    cia402_coord_axis.set_power_feedback(false);
+    {
+        adapters::Cia402CoordinatorConfig coord_cfg{};
+        coord_cfg.scale = {100.0, 0};
+        coord_cfg.guard.max_position_step = 1.0;
+        coord_cfg.guard.max_consecutive_rejects = 2U;
+        coord_cfg.confirm_timeout_cycles = 2U;
+        if (cia402_coord.configure(coord_cfg) != rt::ErrorCode::ok)
+        {
+            return fail("cia402 coordinator configure");
+        }
+        adapters::Cia402CycleSample init_sample{};
+        init_sample.has_sequence = true;
+        init_sample.sequence = 1U;
+        init_sample.raw_position_counts = 0;
+        init_sample.statusword = 0x1637U;
+        if (cia402_coord
+                .step(cia402_coord_axis, init_sample, adapters::Cia402CoordinatorRequest::enable)
+                .outcome != adapters::Cia402StepOutcome::aligned)
+        {
+            return fail("cia402 coordinator initial alignment");
+        }
+    }
+
     // ---- Frozen window: any heap allocation is a defect -----------------
     g_frozen_allocations = 0;
     g_frozen = true;
     for (long long i = 0; i < frozen_cycles; ++i)
     {
+        {
+            adapters::Cia402CycleSample coord_sample{};
+            coord_sample.has_sequence = true;
+            coord_sample.sequence = static_cast<std::uint64_t>(i) + 2U;
+            coord_sample.statusword = 0x1637U;
+            coord_sample.stationary = false;
+            if ((i & 1LL) == 0)
+            {
+                coord_sample.raw_position_counts = 0;
+                if ((!cia402_coord.has_staged_target() &&
+                     cia402_coord.stage_target(cia402_coord_axis, 0.05) != rt::ErrorCode::ok) ||
+                    cia402_coord.step(cia402_coord_axis, coord_sample).outcome !=
+                        adapters::Cia402StepOutcome::sent)
+                {
+                    g_frozen = false;
+                    return fail("cia402 coordinator frozen sent");
+                }
+            }
+            else
+            {
+                if (cia402_coord.stage_target(cia402_coord_axis, 0.0) != rt::ErrorCode::ok)
+                {
+                    g_frozen = false;
+                    return fail("cia402 coordinator frozen stage before glitch");
+                }
+                coord_sample.raw_position_counts = 500; // 5.0 > max_position_step (1.0) -> held
+                if (cia402_coord.step(cia402_coord_axis, coord_sample).outcome !=
+                    adapters::Cia402StepOutcome::held)
+                {
+                    g_frozen = false;
+                    return fail("cia402 coordinator frozen held");
+                }
+            }
+        }
         if (feedback_guard.apply(master, (i & 1LL) != 0 ? guard_glitch : guard_clean) !=
             rt::ErrorCode::ok)
         {

@@ -1,10 +1,11 @@
 #pragma once
 
-// T20 / KB-111. In-memory fixture only. No fieldbus or physical stop policy.
-#include "adapters/feedback_guard.h"
+// T20 / KB-111 & KB-115: thin in-memory test wrapper delegating single-axis
+// CiA 402 coordination to production adapters::Cia402AxisCoordinator.
+#include "adapters/cia402_axis_coordinator.h"
 #include "virtual_cia402_slave.h"
 
-#include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <optional>
 
@@ -16,24 +17,29 @@ struct PositionScale
     double counts_per_unit;
     std::int32_t zero;
 
+    adapters::Cia402PositionScale as_adapter_scale() const noexcept
+    {
+        return {counts_per_unit, zero};
+    }
+
     std::optional<std::int32_t> encode(double position) const
     {
-        if (!std::isfinite(counts_per_unit) || counts_per_unit == 0 || !std::isfinite(position))
+        const auto res = as_adapter_scale().encode(position);
+        if (!res)
+        {
             return std::nullopt;
-        const double raw = zero + std::round(position * counts_per_unit);
-        if (!std::isfinite(raw) || raw < INT32_MIN || raw > INT32_MAX)
-            return std::nullopt;
-        return static_cast<std::int32_t>(raw);
+        }
+        return res.value();
     }
 
     std::optional<double> decode(std::int32_t raw) const
     {
-        if (!std::isfinite(counts_per_unit) || counts_per_unit == 0)
+        const auto res = as_adapter_scale().decode(raw);
+        if (!res)
+        {
             return std::nullopt;
-        const double position = (static_cast<double>(raw) - zero) / counts_per_unit;
-        if (!std::isfinite(position))
-            return std::nullopt;
-        return position;
+        }
+        return res.value();
     }
 };
 
@@ -62,6 +68,7 @@ enum class Request
     enable,
     reset
 };
+
 enum class Result
 {
     idle,
@@ -95,150 +102,119 @@ class VirtualAxis
 {
   public:
     explicit VirtualAxis(PositionScale scale, adapters::FeedbackGuardConfig limits = {})
-        : scale_(scale), limits_(limits)
     {
-        limits_.max_consecutive_rejects = 2;
-        latched_ = guard_.configure(limits_) != rt::ErrorCode::ok;
+        adapters::Cia402CoordinatorConfig config{};
+        config.scale = scale.as_adapter_scale();
+        config.guard = limits;
+        config.guard.max_consecutive_rejects = 2U;
+        config.confirm_timeout_cycles = 2U;
+        (void)coordinator_.configure(config);
         axis.set_power_feedback(false);
     }
 
     axis::AxisModel axis;
+
     bool stage(double position)
     {
-        if (!axis.powered() || pending_)
-            return false;
-        pending_ = position;
-        return true;
+        return coordinator_.stage_target(axis, position) == rt::ErrorCode::ok;
     }
 
     Observation step(VirtualCia402Slave &drive, const Sample &sample,
                      Request request = Request::none)
     {
         const auto tx = drive.transmit();
-        const auto bits = std::uint32_t{tx[2]} | (std::uint32_t{tx[3]} << 8) |
-                          (std::uint32_t{tx[4]} << 16) | (std::uint32_t{tx[5]} << 24);
-        std::int32_t raw;
+        const std::uint16_t statusword =
+            static_cast<std::uint16_t>(tx[0]) |
+            static_cast<std::uint16_t>(static_cast<std::uint16_t>(tx[1]) << 8U);
+        const std::uint32_t bits = std::uint32_t{tx[2]} | (std::uint32_t{tx[3]} << 8U) |
+                                   (std::uint32_t{tx[4]} << 16U) | (std::uint32_t{tx[5]} << 24U);
+        std::int32_t raw = 0;
         std::memcpy(&raw, &bits, sizeof(raw));
-        Observation row{tick_++, sample.sequence, raw, {}, axis.status(), Result::idle};
-        row.result = process(tx[0], sample, request, row);
-        row.status = axis.status();
-        if (row.sent)
+
+        adapters::Cia402CycleSample cycle_sample{};
+        cycle_sample.transport_ok = sample.connected && sample.wkc_ok;
+        cycle_sample.has_sequence = sample.sequence.has_value();
+        cycle_sample.sequence = sample.sequence.value_or(0U);
+        cycle_sample.sample_current = sample.current;
+        cycle_sample.position_valid = sample.position_valid;
+        cycle_sample.raw_position_counts = raw;
+        cycle_sample.statusword = statusword;
+        cycle_sample.mode_display = sample.csp ? adapters::Cia402ModeCsp : static_cast<std::int8_t>(0);
+        cycle_sample.power_available = sample.power_available;
+        cycle_sample.stationary = sample.stationary;
+        cycle_sample.handshake_denied = sample.denied;
+        cycle_sample.motion_due = sample.motion_due;
+        cycle_sample.has_velocity = sample.velocity.has_value();
+        cycle_sample.velocity = sample.velocity.value_or(0.0);
+        cycle_sample.has_acceleration = sample.acceleration.has_value();
+        cycle_sample.acceleration = sample.acceleration.value_or(0.0);
+        cycle_sample.has_torque = sample.torque.has_value();
+        cycle_sample.torque = sample.torque.value_or(0.0);
+        cycle_sample.digital_inputs[0] = sample.input;
+
+        adapters::Cia402CoordinatorRequest req = adapters::Cia402CoordinatorRequest::none;
+        if (request == Request::enable)
         {
-            const auto word = static_cast<std::uint32_t>(*row.sent);
+            req = adapters::Cia402CoordinatorRequest::enable;
+        }
+        else if (request == Request::reset)
+        {
+            req = adapters::Cia402CoordinatorRequest::reset;
+        }
+
+        const adapters::Cia402StepOutput out = coordinator_.step(axis, cycle_sample, req);
+        Observation row{out.cycle, sample.sequence, raw, {}, out.axis_status, map_outcome(out.outcome)};
+        if (out.has_target_counts)
+        {
+            row.sent = out.target_counts;
+            const auto word = static_cast<std::uint32_t>(out.target_counts);
             drive.receive(
-                {0x0f, 0, static_cast<std::uint8_t>(word), static_cast<std::uint8_t>(word >> 8),
-                 static_cast<std::uint8_t>(word >> 16), static_cast<std::uint8_t>(word >> 24)});
+                {0x0fU, 0U, static_cast<std::uint8_t>(word), static_cast<std::uint8_t>(word >> 8U),
+                 static_cast<std::uint8_t>(word >> 16U), static_cast<std::uint8_t>(word >> 24U)});
         }
         return row;
     }
 
   private:
-    Result trip(Result cause)
+    static Result map_outcome(adapters::Cia402StepOutcome outcome) noexcept
     {
-        pending_.reset();
-        waiting_ = false;
-        latched_ = true;
-        axis.set_power_feedback(false);
-        return cause;
-    }
-
-    adapters::FeedbackGuardOutcome apply(const Sample &sample, double position)
-    {
-        // Missing optional channels retain their last values. Only the sample
-        // carries validity; the ServoFeedback ABI has no validity bits.
-        adapters::ServoFeedback feedback{};
-        feedback.position = position;
-        feedback.velocity = sample.velocity.value_or(axis.snapshot().actual_velocity);
-        feedback.acceleration = sample.acceleration.value_or(axis.snapshot().actual_acceleration);
-        feedback.torque = sample.torque.value_or(axis.snapshot().actual_torque);
-        feedback.digital_inputs[0] = sample.input;
-        guard_.apply(axis, feedback);
-        return guard_.last_outcome();
-    }
-
-    Result process(std::uint8_t status, const Sample &sample, Request request, Observation &row)
-    {
-        const bool transport_ok = sample.connected && sample.wkc_ok;
-        const bool fresh = transport_ok && sample.current && sample.sequence &&
-                           (!sequence_ || *sample.sequence > *sequence_);
-        if (fresh)
-            sequence_ = sample.sequence;
-        const auto position = scale_.decode(row.received);
-        const bool missing = !sample.position_valid ||
-                             (!sample.velocity && limits_.max_velocity_abs > 0) ||
-                             (!sample.acceleration && limits_.max_acceleration_abs > 0) ||
-                             (!sample.torque && limits_.max_torque_abs > 0);
-        if (latched_)
+        switch (outcome)
         {
-            if (request != Request::reset || !fresh || missing || !position || !sample.stationary ||
-                status != 0x40 || !sample.power_available || sample.denied ||
-                guard_.configure(limits_) != rt::ErrorCode::ok)
-                return Result::latched;
-            guard_.reset();
-            if (apply(sample, *position) != adapters::FeedbackGuardOutcome::applied)
-                return Result::latched;
-            if (axis.status() == axis::AxisStatus::errorstop &&
-                axis.reset_error() != rt::ErrorCode::ok)
-                return Result::latched;
-            latched_ = false;
+        case adapters::Cia402StepOutcome::idle:
+            return Result::idle;
+        case adapters::Cia402StepOutcome::waiting:
+            return Result::waiting;
+        case adapters::Cia402StepOutcome::aligned:
+            return Result::aligned;
+        case adapters::Cia402StepOutcome::sent:
+            return Result::sent;
+        case adapters::Cia402StepOutcome::held:
+            return Result::held;
+        case adapters::Cia402StepOutcome::handshake_fault:
+            return Result::handshake;
+        case adapters::Cia402StepOutcome::transport_fault:
+            return Result::transport;
+        case adapters::Cia402StepOutcome::stale_fault:
+            return Result::stale;
+        case adapters::Cia402StepOutcome::missing_fault:
+            return Result::missing;
+        case adapters::Cia402StepOutcome::drive_fault:
+            return Result::drive;
+        case adapters::Cia402StepOutcome::rejected_fault:
+            return Result::rejected;
+        case adapters::Cia402StepOutcome::starved_fault:
+            return Result::starved;
+        case adapters::Cia402StepOutcome::range_fault:
+            return Result::range;
+        case adapters::Cia402StepOutcome::latched_fault:
+            return Result::latched;
+        case adapters::Cia402StepOutcome::reset_complete:
             return Result::reset;
         }
-        if (!axis.powered() && !waiting_ && request != Request::enable)
-            return Result::idle;
-        if (!transport_ok)
-            return trip(Result::transport);
-        if (!fresh)
-            return trip(Result::stale);
-        if (missing)
-            return trip(Result::missing);
-        if (!sample.power_available || status == 0x08 || status == 0x0f)
-            return trip(Result::drive);
-        if (sample.denied)
-            return trip(Result::handshake);
-        const bool confirmed = status == 0x27 && sample.csp;
-        if (!position)
-            return trip(Result::range);
-        if (axis.powered() && !confirmed)
-            return trip(Result::drive);
-        if (!axis.powered() && (!confirmed || !sample.stationary))
-        {
-            if (waiting_)
-                return trip(Result::handshake);
-            waiting_ = true;
-            return Result::waiting;
-        }
-
-        const auto outcome = apply(sample, *position);
-        if (axis.powered() && outcome == adapters::FeedbackGuardOutcome::rejected_held)
-            return Result::held;
-        if (outcome != adapters::FeedbackGuardOutcome::applied)
-            return trip(Result::rejected);
-
-        if (!axis.powered())
-        {
-            waiting_ = false;
-            axis.set_power_feedback(true);
-            if (axis.set_position(*position) != rt::ErrorCode::ok ||
-                axis.set_power(true) != rt::ErrorCode::ok)
-                return trip(Result::drive);
-            row.sent = row.received;
-            return Result::aligned;
-        }
-        if (!pending_)
-            return sample.motion_due ? trip(Result::starved) : Result::idle;
-        row.sent = scale_.encode(*pending_);
-        pending_.reset();
-        return row.sent ? Result::sent : trip(Result::range);
+        return Result::latched;
     }
 
-    PositionScale scale_;
-    adapters::FeedbackGuardConfig limits_;
-    adapters::FeedbackGuard guard_;
-    std::uint64_t tick_ = 0;
-    bool waiting_ = false;
-    bool latched_ = false;
-    std::optional<std::uint64_t> sequence_;
-    std::optional<double> pending_;
+    adapters::Cia402AxisCoordinator coordinator_;
 };
 
 } // namespace plcopen::core::test

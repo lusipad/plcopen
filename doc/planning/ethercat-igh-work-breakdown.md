@@ -41,7 +41,7 @@
 - **代码归属**。遵循 [ADR-0004](../design/decisions/0004-servo-adapter-interface.md)
   和 [ADR-0007](../design/decisions/0007-executor-committed-trajectory.md)。规划线程独占轴模型，
   周期线程消费承诺帧，宿主负责主站调用、DC 时钟锁相和反馈传递。复用 [Servo](../../core/adapters/servo.h)
-  接口及 CiA402 状态机。进入 F1 前，按[单轴 CiA402 协调原语规格草案](../compliance/cia402-axis-coordinator-semantics.md)将 [T20](../compliance/t20-single-axis-feedback-semantics.md) 已验证的纯内存、零 OS 依赖单轴协调逻辑（16 位状态字掩码与 `0x6061` 模式解码、有符号无溢出计数编解码、首次使能实位对齐、采样证据前置检查与故障锁存清队列）收拢为 `core/adapters/` 单一生产侧头文件，避免测试夹具与 `plcopen-fieldbus` 宿主维护两套实现。
+  接口及 CiA402 状态机。[T20](../compliance/t20-single-axis-feedback-semantics.md) 验证过的纯内存、零 OS 依赖单轴协调逻辑已按 [KB-115 协调原语规格](../compliance/cia402-axis-coordinator-semantics.md) 收拢为公开头 [`cia402_axis_coordinator.h`](../../core/adapters/cia402_axis_coordinator.h)（含 16 位状态字掩码与 `0x6061` 模式解码、无溢出计数换算、使能实位对齐与锁存清队列），主仓单测与 `plcopen-fieldbus` 宿主共用该实现。
   平台差异限定在网卡选择与权限、时钟与调度、系统依赖和构建配置。
   驱动映射、单位换算、故障判定不按操作系统分叉。独立工程另测周期预算与分配，日志在非实时侧落盘。
 - **支持范围**。首期 SOEM 验收采用 Windows x64 和 Linux x86_64。
@@ -69,8 +69,8 @@ F2 的进程内夹具、F3 的选型调查可以前置，真栈工作仍按
 
 在仓库根目录执行。[F2 测试](../../core/test/cia402_pdo_tests.cpp)使用[虚拟从站](../../core/test/virtual_cia402_slave.h)，
 与适配器、反馈防护测试一起在 [CMake](../../core/CMakeLists.txt) 中登记。
-前三项验证适配器、虚拟 PDO 和反馈防护。第四项 [T20 单轴对拍](../../core/test/cia402_feedback_tests.cpp)
-验证计数换算、延迟一拍、反馈准入、故障锁存和复位。
+前三项验证适配器、虚拟 PDO 和反馈防护。第四、五项 [T20 单轴对拍](../../core/test/cia402_feedback_tests.cpp) 与
+[KB-115 协调原语测试](../../core/test/cia402_coordinator_tests.cpp)验证 16 位状态字掩码、`0x6061` 模式确认超时、计数换算、延迟一拍、反馈准入、故障锁存和复位。
 
 ### Windows · PowerShell / Visual Studio
 
@@ -78,9 +78,9 @@ F2 的进程内夹具、F3 的选型调查可以前置，真栈工作仍按
 cmake -S . -B build-igh-plan -DPLCOPEN_BUILD_DEMOS=OFF -DBUILD_TESTING=ON
 if ($LASTEXITCODE) { throw "配置失败" }
 foreach ($config in 'Debug', 'Release') {
-    cmake --build build-igh-plan --config $config --parallel 1 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests plcopen_core_cia402_feedback_tests
+    cmake --build build-igh-plan --config $config --parallel 1 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests plcopen_core_cia402_feedback_tests plcopen_core_cia402_coordinator_tests
     if ($LASTEXITCODE) { throw "$config 构建失败" }
-    ctest --test-dir build-igh-plan -C $config -R '^plcopen_core_(adapters|cia402_pdo|feedback_guard|cia402_feedback)_tests$' --no-tests=error --output-on-failure
+    ctest --test-dir build-igh-plan -C $config -R '^plcopen_core_(adapters|cia402_pdo|feedback_guard|cia402_feedback|cia402_coordinator)_tests$' --no-tests=error --output-on-failure
     if ($LASTEXITCODE) { throw "$config 测试失败" }
 }
 ```
@@ -92,8 +92,8 @@ foreach ($config in 'Debug', 'Release') {
 ```bash
 set -eu
 cmake -S . -B build-ethercat-linux -DCMAKE_BUILD_TYPE=Release -DPLCOPEN_BUILD_DEMOS=OFF -DBUILD_TESTING=ON
-cmake --build build-ethercat-linux --parallel 3 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests plcopen_core_cia402_feedback_tests
-ctest --test-dir build-ethercat-linux -R '^plcopen_core_(adapters|cia402_pdo|feedback_guard|cia402_feedback)_tests$' --no-tests=error --output-on-failure
+cmake --build build-ethercat-linux --parallel 3 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests plcopen_core_cia402_feedback_tests plcopen_core_cia402_coordinator_tests
+ctest --test-dir build-ethercat-linux -R '^plcopen_core_(adapters|cia402_pdo|feedback_guard|cia402_feedback|cia402_coordinator)_tests$' --no-tests=error --output-on-failure
 ```
 
 Clang 复验时将上述三条命令的构建目录均换为 `build-ethercat-clang`，配置时指定本机编译器，例如 `-DCMAKE_CXX_COMPILER=/usr/bin/clang++-18`。

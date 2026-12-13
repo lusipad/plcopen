@@ -1,6 +1,6 @@
 # 单轴 CiA402 协调原语语义矩阵（`core/adapters/` 生产头）
 
-> 状态：**草案，待维护者批准**（2026-12-13 起草，涵盖 D1～D5 及状态字/计数编解码、单拍状态协调与零分配/F2 回归三个测试入口；按 `CLAUDE.md` 硬规则 1，批准前不写实现）。
+> 状态：**已批准（2026-12-13，维护者确认 D1～D5 及 16 位状态字/计数编解码、协调状态机与超时配置、RT 零分配与 T20 委托回归三个测试入口）**。
 > 接续 [T20 单轴反馈对拍](t20-single-axis-feedback-semantics.md)（`KB-111`）与 [T28 反馈毒性防线](feedback-toxicity-semantics.md)（`KB-105`），对应 [EtherCAT 跨平台接入计划 §2、§3 第 4～6 项](../planning/ethercat-igh-work-breakdown.md)。
 > 目标是将 `T20` 已验证的单轴计数换算、使能实位对齐、采样证据前置和故障锁存清队列提升为 `core/adapters/` 零 OS 依赖公开头文件，消除测试夹具与后续 `plcopen-fieldbus` 宿主的双份实现，并补齐真机 16 位状态字掩码与 `0x6061` 模式显示解码。
 
@@ -46,3 +46,9 @@
 | `0x6040` 控制字梯形自动下发序列与 `CSV`/`CST` 在线切模式握手 | 控制字步进已有 `Cia402Machine`，多模式在线切换待具体驱动对象字典（F3 定型）核准后单独扩展 |
 | 真实采样序号来源（如探针/自定义 PDO 时间戳）与硬件回零锁存消费 | 依赖汇川具体型号、固件与 ESI 文件核定（见 [汇川选型预审](../planning/inovance-drive-compatibility.md)） |
 | SOEM 套接字收发、DC 时钟 PI 锁相环与多轴协同故障停车 | 归独立工程 `plcopen-fieldbus`（F1/F2）及多轴故障矩阵另行审批 |
+
+## 6. 实现记录（2026-12-13，KB-115）
+
+- [生产协调原语头文件](../../core/adapters/cia402_axis_coordinator.h) 实现 `decode_cia402_statusword`、`Cia402PositionScale` 与 `Cia402AxisCoordinator`，纳入 `cmake/rt_safety_scan.cmake`（39 文件）及 CMake 安装目录导出。
+- [专项回归测试](../../core/test/cia402_coordinator_tests.cpp) 经先行跑红后覆盖全部 8 个标准 CiA 402 状态与高字节标志（如 `0x1637`、`0x0250`）、未定义位型拒绝、有符号比例边界与溢出错误码、`confirm_timeout_cycles = 1 / 5`、`0x6061` 非 CSP 拒绝、`rejected_held` 保帧续发及活动/缓冲命令退役。
+- [T20 测试宿主](../../core/test/virtual_cia402_axis.h) 已改为薄封装直接委托 `adapters::Cia402AxisCoordinator`，`plcopen_core_cia402_feedback_tests` 全绿；[冻结窗口分配门](../../core/test/a2_alloc_guard_tests.cpp) 验证周期交替正常发帧与单拍毛刺保持共 20,000 拍零堆分配，18 份黄金回放逐位不变。

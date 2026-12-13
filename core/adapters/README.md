@@ -55,10 +55,14 @@ T28 反馈通道毒性防线（KB-105，`servo.h` + `feedback_guard.h`）：`bri
 这是默认 CTest 的固定位置映射。在线 PDO 配置、驱动方言、EtherCAT 主站和物理停车留给后续总线与台架验证。
 单独运行用 `ctest --test-dir build-sync -C Debug -R plcopen_core_cia402_pdo_tests --no-tests=error --output-on-failure`。
 
-### T20 单轴反馈对拍（KB-111）
+### T20 单轴反馈对拍与 CiA402 协调原语（KB-111 / KB-115）
 
-[测试宿主](../test/virtual_cia402_axis.h)逐拍读取上一拍反馈，再决定是否发出位置目标。
-它将采样序号、WKC、模式确认及可选测量的有效性与位置 PDO 分开注入。单次毛刺保留待发目标，
-锁存故障则撤销该目标，并检查轴模型的活动和缓冲命令错误记录。复位、重新使能和新运动分别验证。
-两拍确认窗口与拒绝阈值只用于测试。见 [T20 矩阵](../../doc/compliance/t20-single-axis-feedback-semantics.md)
-和 `plcopen_core_cia402_feedback_tests`。这些测试不访问网卡或驱动器，不证明实际停车效果。
+公开头 `cia402_axis_coordinator.h`（KB-115）提供无 OS 依赖、零堆分配的单轴 CiA 402 CSP 周期协调器：
+按 IEC 61800-7-201 16 位掩码解码 `0x6041` 状态字（兼容真机高字节动态标志位），校验 `0x6061 == 8`（CSP）与可配确认超时
+`confirm_timeout_cycles ∈ [1, 64]`，执行有符号无溢出 `INT32` 计数换算、首拍零跳变实位对齐、采样序号单调新鲜度前置检查、
+`FeedbackGuard` 单次毛刺保帧（`rejected_held` 不消耗待发目标）以及强故障当拍锁存并退役活动与缓冲命令。
+
+[测试宿主](../test/virtual_cia402_axis.h)（KB-111）作为薄封装直接委托 `Cia402AxisCoordinator`，确保主仓单测与后续
+`plcopen-fieldbus` 宿主共用同一份实现。见 [T20 矩阵](../../doc/compliance/t20-single-axis-feedback-semantics.md)、
+[协调原语矩阵](../../doc/compliance/cia402-axis-coordinator-semantics.md)、`plcopen_core_cia402_feedback_tests`
+与 `plcopen_core_cia402_coordinator_tests`。这些测试不访问网卡或驱动器，不证明实际停车效果。
