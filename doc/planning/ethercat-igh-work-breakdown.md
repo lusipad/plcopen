@@ -177,7 +177,10 @@ plcopen 规划指令，伺服驱动器执行位置环和速度环。先验证指
 延迟、丢帧、乱序及负载编码器量化，未扰动指令链。
 
 **[SIM-4 通用工况扫描](../compliance/sim4-parameter-sweep-semantics.md)首批已实现（KB-114）**。
-用 `plcopen_servo_compare --sweep` 在 486 组电机模态失配、负载惯量/间隙漂移与固定种子三档反馈扰动下统计 A/B 排名稳定性、反转边界和未确认计数。[SIM-5 离线参数辨识与留出集复验草案](../compliance/sim5-parameter-identification-semantics.md)待维护者批准后实施，SIM-6 实机复验待台架到位推进。
+用 `plcopen_servo_compare --sweep` 在 486 组电机模态失配、负载惯量/间隙漂移与固定种子三档反馈扰动下统计 A/B 排名稳定性、反转边界和未确认计数。
+
+**[SIM-5 离线参数辨识与留出集复验](../compliance/sim5-parameter-identification-semantics.md)管线已实现（KB-118）**。
+用 `plcopen_servo_compare --identify` 按完整行程隔离标定集与独立留出集，拟合整拍延迟、固有频率与阻尼比并在留出集复验三项指标偏差及 `out_of_tolerance` 降级门（默认内置合成夹具不冒充真机标定，预留 CSV 导入接口待 `S1a` 实测日志接入 `SIM-6`）。
 
 日常用同一份运动程序和 1 ms 虚拟时钟逐拍推进，比较 §7 的任务指标。模型参数标明来自假设、手册还是实测。
 每轮保存输入、程序版本、模型版本、参数、扰动种子和最差工况。仿真可加速运行，墙钟耗时不能作为 §6 的实时证据。

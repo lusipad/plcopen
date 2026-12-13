@@ -3,7 +3,7 @@
 > 本页是"现在在哪"的唯一入口，每个批次收口时更新。术语见
 > [CONTEXT.md](CONTEXT.md)；边界细节见
 > [已知边界注册表](doc/compliance/known-boundaries.md)。
-> 最后更新：**2026-12-13**。
+> 最后更新：**2026-12-14**。
 
 ## 一句话
 
@@ -135,7 +135,7 @@ Python/MuJoCo 控制器和真机安全仍未授权。
 2. **SO-ARM101 主机工具与断流停车加固（KB-035，PR #40 / #42）**：新增默认关闭的 Linux/WSL2 只读发现工具 `plcopen_so101_discover`（Feetech `PING` ID 1～6）与离线 A/B 对比器 `plcopen_so101_compare`，修复静止帧重复触发与六轴断流受控停车回退证明；
 3. **V1 VMS Plant 锁步桥接（KB-104，PR #41，2026-11-02）**：新增 `tools/vms/vms_plant_bridge.py`、`fake_plant.py` 与 `plcopen.plant/v1` 协议，`pyplcopen` 补齐 `set_power_feedback`、`set_axis_info_inputs`、`submit_move_absolute`、逐关节限位与只读 `JointStreamSim.stopped()`。
 **规划优化与 Math-Max Step 1～5（`KB-105`/`KB-106`/`KB-107`/`KB-108`/`KB-109`）5/5 封顶全部落地（2026-12-01）**：[商用证据总账](doc/compliance/commercial-gate-evidence.md)已落地 `S1a/S1b` 台架分级与 `Stage-1` 物理闭环中间基线；[ROADMAP.md](ROADMAP.md) 确立的 **5 步“数学极致化（Math-Max）”封顶队列**已全部收口：Step 1 [T28 反馈通道毒性防线](doc/compliance/feedback-toxicity-semantics.md)（`KB-105`）、Step 2 [严格弧长重参数化与曲率感知 TOPP 执行器](doc/compliance/topp-curvature-arclength-semantics.md)（`KB-106`）、Step 3 [Y5 三维笛卡尔对称化与 KB-054 欧氏归一化](doc/compliance/y5-cartesian-symmetry-semantics.md)（`KB-107`，获 Codex `gpt-6-astra` 签发 `APPROVE`）、Step 4 [T6 + T11 控制物理纯数学算子化](doc/compliance/control-physics-operators-semantics.md)（`KB-108`，获 Codex `gpt-6-astra` 签发 `APPROVE`）与 Step 5 [Y7b2b 笛卡尔微分流形 $C^2$ 连续 `Aborting` 接管](doc/compliance/cartesian-target-takeover-semantics.md)（`KB-109`，含 `kin::TranslationPathDifferential`、`CartesianTakeoverPlanner` 与 `AxisGroup` 集成，获 Codex `gpt-6-astra` 签发 `APPROVE`）均已通过全量 `109/109` CTest、RT 扫描 38 文件、20,000 冻结周期零分配、11/11 内核回放逐拍匹配与 18/18 黄金夹具零改动验收。
-**F 轨跨平台前置、SO-ARM101 遥测加固与单轴伺服孪生链（2026-12-12 ~ 13，`KB-110`～`117`）**：确立[汇川 CiA402 + Windows/Linux 共用 SOEM + 1 ms 目标周期方案](doc/planning/ethercat-igh-work-breakdown.md)与 [SV660N 选型预审](doc/planning/inovance-drive-compatibility.md)；落地 `F2` 虚拟 CiA402 PDO 往返与逐拍回放首失配定位头 [`cia402_pdo_replay.h`](core/adapters/cia402_pdo_replay.h)（[KB-116](doc/compliance/f2-pdo-replay-comparator-semantics.md)）、`T20` 单轴使能对齐与反馈故障锁存对拍（`KB-111`）及公开零分配生产协调头 [`cia402_axis_coordinator.h`](core/adapters/cia402_axis_coordinator.h)（[KB-115](doc/compliance/cia402-axis-coordinator-semantics.md)）、`F3` 静态驱动拓扑映射与七类运动准入头 [`cia402_static_mapping.h`](core/adapters/cia402_static_mapping.h)（[KB-117](doc/compliance/f3-static-drive-mapping-semantics.md)，零内置未核默认产品码）、SO-ARM101 Windows 原生串口与六轴逐关节回包时间统计（`KB-074`）及 `tools/twin/` 单轴离线对照链 `SIM-1` 电机响应（`KB-110`）→ `SIM-2` 含间隙柔性负载（`KB-112`）→ `SIM-3` 编码器量化与丢帧/乱序反馈链（`KB-113`）→ `SIM-4` 486 组参数不确定性与反馈扰动扫描（`KB-114`），Windows Debug `119/119` CTest、20,000 冻结周期零分配、RT 扫描 41 文件与 18 份黄金回放全部通过。
+**F 轨跨平台前置、SO-ARM101 遥测加固与单轴伺服孪生链（2026-12-12 ~ 14，`KB-110`～`118`）**：确立[汇川 CiA402 + Windows/Linux 共用 SOEM + 1 ms 目标周期方案](doc/planning/ethercat-igh-work-breakdown.md)与 [SV660N 选型预审](doc/planning/inovance-drive-compatibility.md)；落地 `F2` 虚拟 CiA402 PDO 往返与逐拍回放首失配定位头 [`cia402_pdo_replay.h`](core/adapters/cia402_pdo_replay.h)（[KB-116](doc/compliance/f2-pdo-replay-comparator-semantics.md)）、`T20` 单轴使能对齐与反馈故障锁存对拍（`KB-111`）及公开零分配生产协调头 [`cia402_axis_coordinator.h`](core/adapters/cia402_axis_coordinator.h)（[KB-115](doc/compliance/cia402-axis-coordinator-semantics.md)）、`F3` 静态驱动拓扑映射与七类运动准入头 [`cia402_static_mapping.h`](core/adapters/cia402_static_mapping.h)（[KB-117](doc/compliance/f3-static-drive-mapping-semantics.md)，零内置未核默认产品码）、SO-ARM101 Windows 原生串口与六轴逐关节回包时间统计（`KB-074`）及 `tools/twin/` 单轴离线对照链 `SIM-1` 电机响应（`KB-110`）→ `SIM-2` 含间隙柔性负载（`KB-112`）→ `SIM-3` 编码器量化与丢帧/乱序反馈链（`KB-113`）→ `SIM-4` 486 组参数不确定性与反馈扰动扫描（`KB-114`）→ `SIM-5` 完整行程防泄漏参数辨识与留出集复验（[KB-118](doc/compliance/sim5-parameter-identification-semantics.md)），Windows Debug `120/120` CTest、20,000 冻结周期零分配、RT 扫描 41 文件与 18 份黄金回放全部通过。
 
 ## 历史刻度（处于哪一步）
 
@@ -144,7 +144,7 @@ Python/MuJoCo 控制器和真机安全仍未授权。
 | v0.x 旧线（fork 自 i5cnc） | 2026-04 → 07 | Part 1/2 FB 面 45/45 收口于 v0.11.0，冻结为回放/迁移基线 |
 | R0-R4 新核重写 | 2026-07 | `core/` L0-L7 阶梯 + kin/stream 支撑库完成重写；H3 后续新增 dyn 支撑库，与旧线 DoD 对照 PASS |
 | Phase B 纯软件 | 2026-07 | 坐标系/kinematics/轨迹流/cam/前瞻 v2/adapters（KB-034~041） |
-| **← 现在** | 2026-12-13 | `v0.22.0` 已正式发布（Math-Max 5/5 封顶）；PLCopen / Beckhoff C0～C6 与 ST L0～L7、L∀ 已闭合（134/134 FB、1476/1476 pins、`pending=0`，见 [能力矩阵](doc/compliance/plcopen-beckhoff-parity-matrix.md)）；F 轨离线前置（F2/T20/KB-115～117 协调·回放·静态映射准入生产头/F3 预审）与单轴孪生链（SIM-1～4，KB-110～114）已落地，等待许可证/设备决策推进真机闭环 |
+| **← 现在** | 2026-12-14 | `v0.22.0` 已正式发布（Math-Max 5/5 封顶）；PLCopen / Beckhoff C0～C6 与 ST L0～L7、L∀ 已闭合（134/134 FB、1476/1476 pins、`pending=0`，见 [能力矩阵](doc/compliance/plcopen-beckhoff-parity-matrix.md)）；F 轨离线前置（F2/T20/KB-115～117 协调·回放·静态映射准入生产头/F3 预审）与单轴孪生链（SIM-1～5，KB-110～114/118）已落地，等待许可证/设备决策推进真机闭环 |
 
 ## 能力面（新核，默认消费面 `plcopen::plcopen`）
 
@@ -183,7 +183,7 @@ sink 门面，生产层无反向引用）。分层健康度见
 | 项 | 状态 |
 |----|------|
 | **v0.22.0** | **已发布（2026-12-02）**：annotated tag `v0.22.0` 已推送（object `621b33c75df35fb5385161c75f4b1bb951e02cee` → target `4bcd0900ff1e8b02e5e82696d0afcececfe55b43`）；`main` 5/5 主线 CI 与 tag workflow 5/5 job 全绿；[GitHub Release](https://github.com/lusipad/plcopen/releases/tag/v0.22.0) 为 Latest，[PyPI `pyplcopen==0.22.0`](https://pypi.org/project/pyplcopen/0.22.0/) 已公开 20 个 wheels 与 1 个 sdist（见 [v0.22.0 发布记录](doc/planning/v0.22.0-release-draft.md)） |
-| **F 轨前置与单轴伺服孪生（KB-110～117）** | **离线基线已交付（2026-12-12 ~ 13）**：`F2` 虚拟 CiA402 PDO 往返与逐拍回放定位头 `cia402_pdo_replay.h`（`KB-116`）、`T20` 单轴使能对齐/反馈锁存对拍（`KB-111`）、公开协调头 `cia402_axis_coordinator.h`（`KB-115`）、`F3` 静态驱动拓扑映射与七类运动准入头 `cia402_static_mapping.h`（`KB-117`）、[F3 汇川 SV660N 选型预审](doc/planning/inovance-drive-compatibility.md)与 `SIM-1` 电机响应（`KB-110`）/`SIM-2` 柔性负载（`KB-112`）/`SIM-3` 反馈链（`KB-113`）/`SIM-4` 486 组参数与扰动扫描（`KB-114`）全部通过 Windows Debug `119/119` CTest 与 RT 扫描 41 文件；SOEM/Npcap 许可核验、具体订货号/固件/ESI 及真机通信待完成 |
+| **F 轨前置与单轴伺服孪生（KB-110～118）** | **离线基线已交付（2026-12-12 ~ 14）**：`F2` 虚拟 CiA402 PDO 往返与逐拍回放定位头 `cia402_pdo_replay.h`（`KB-116`）、`T20` 单轴使能对齐/反馈锁存对拍（`KB-111`）、公开协调头 `cia402_axis_coordinator.h`（`KB-115`）、`F3` 静态驱动拓扑映射与七类运动准入头 `cia402_static_mapping.h`（`KB-117`）、[F3 汇川 SV660N 选型预审](doc/planning/inovance-drive-compatibility.md)与 `SIM-1` 电机响应（`KB-110`）/`SIM-2` 柔性负载（`KB-112`）/`SIM-3` 反馈链（`KB-113`）/`SIM-4` 486 组参数与扰动扫描（`KB-114`）/`SIM-5` 离线参数辨识与留出集复验（`KB-118`）全部通过 Windows Debug `120/120` CTest 与 RT 扫描 41 文件；SOEM/Npcap 许可核验、具体订货号/固件/ESI 及真机通信待完成 |
 | **v0.21.0** | **已发布（2026-07-30）**：annotated tag `v0.21.0` 已推送（object `9985312fd8c862ae435bec28adcd5f2943966288` → target `08d62b1b16e841a88509284b4c8c75d778592efc`）；候选提交 `b4f2b87ea7a2cf5bdd0a9ee262dc5ddbcf1ca807` 的 9/9 候选门禁、tag workflow 5/5 job 与公开 [Cold User run 30497974380](https://github.com/lusipad/plcopen/actions/runs/30497974380) 全绿；GitHub Release 与 PyPI 已公开 20 个 wheels 与 1 个 sdist |
 | **v0.20.0** | **已发布（2026-07-20，上一版本）**：annotated tag 固定到 `7788a85`；GitHub Release、PyPI 与公开 wheel 下载校验均已完成；`ports/plcopen` / `packaging/conan-center` 当前仍以这一版作为中央 registry 提交资产基线 |
 | **CI 反馈时长** | **P1 已完成，候选复验稳定**：普通 PR 不跑 fuzz 且不重复触发两套主门禁；Windows 13:45，Linux 16:29，重型 sanitizer/fuzz 留在 20:56 的 Nightly |

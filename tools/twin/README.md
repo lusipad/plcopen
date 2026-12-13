@@ -13,8 +13,8 @@
 
 ```powershell
 cmake -S . -B build-sim1-win -DBUILD_TESTING=ON -DPLCOPEN_BUILD_DEMOS=ON
-cmake --build build-sim1-win --config Release --target plcopen_servo_compare plcopen_servo_response_tests plcopen_mechanical_load_tests plcopen_feedback_link_tests plcopen_parameter_sweep_tests
-ctest --test-dir build-sim1-win -C Release -R '^plcopen_(servo_response|mechanical_load|feedback_link|parameter_sweep)_tests$' --no-tests=error --output-on-failure
+cmake --build build-sim1-win --config Release --target plcopen_servo_compare plcopen_servo_response_tests plcopen_mechanical_load_tests plcopen_feedback_link_tests plcopen_parameter_sweep_tests plcopen_parameter_identification_tests
+ctest --test-dir build-sim1-win -C Release -R '^plcopen_(servo_response|mechanical_load|feedback_link|parameter_sweep|parameter_identification)_tests$' --no-tests=error --output-on-failure
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe > build-sim1-win/summary.csv
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --trace > build-sim1-win/trace.csv
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --load
@@ -23,14 +23,16 @@ build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --feedback > build-s
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --feedback --trace > build-sim1-win/feedback-trace.csv
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --sweep > build-sim1-win/sweep.csv
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --sweep --trace > build-sim1-win/sweep-trace.csv
+build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --identify > build-sim1-win/identify.csv
+build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --identify --trace > build-sim1-win/identify-trace.csv
 ```
 
 ### Linux · GCC
 
 ```sh
 cmake -S . -B build-sim1-gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Release -DPLCOPEN_BUILD_DEMOS=ON -DBUILD_TESTING=ON
-cmake --build build-sim1-gcc --parallel 3 --target plcopen_servo_response_tests plcopen_mechanical_load_tests plcopen_feedback_link_tests plcopen_parameter_sweep_tests plcopen_servo_compare
-ctest --test-dir build-sim1-gcc -R '^plcopen_(servo_response|mechanical_load|feedback_link|parameter_sweep)_tests$' --no-tests=error --output-on-failure
+cmake --build build-sim1-gcc --parallel 3 --target plcopen_servo_response_tests plcopen_mechanical_load_tests plcopen_feedback_link_tests plcopen_parameter_sweep_tests plcopen_parameter_identification_tests plcopen_servo_compare
+ctest --test-dir build-sim1-gcc -R '^plcopen_(servo_response|mechanical_load|feedback_link|parameter_sweep|parameter_identification)_tests$' --no-tests=error --output-on-failure
 build-sim1-gcc/tools/twin/plcopen_servo_compare > build-sim1-gcc/summary.csv
 build-sim1-gcc/tools/twin/plcopen_servo_compare --trace > build-sim1-gcc/trace.csv
 build-sim1-gcc/tools/twin/plcopen_servo_compare --load
@@ -39,6 +41,8 @@ build-sim1-gcc/tools/twin/plcopen_servo_compare --feedback > build-sim1-gcc/feed
 build-sim1-gcc/tools/twin/plcopen_servo_compare --feedback --trace > build-sim1-gcc/feedback-trace.csv
 build-sim1-gcc/tools/twin/plcopen_servo_compare --sweep > build-sim1-gcc/sweep.csv
 build-sim1-gcc/tools/twin/plcopen_servo_compare --sweep --trace > build-sim1-gcc/sweep-trace.csv
+build-sim1-gcc/tools/twin/plcopen_servo_compare --identify > build-sim1-gcc/identify.csv
+build-sim1-gcc/tools/twin/plcopen_servo_compare --identify --trace > build-sim1-gcc/identify-trace.csv
 ```
 
 ## SIM-1 · 如何判读电机响应
@@ -96,3 +100,11 @@ build-sim1-gcc/tools/twin/plcopen_servo_compare --sweep --trace > build-sim1-gcc
 - `--sweep --trace` 逐工况输出 486 行，便于按五维参数筛选边界工况并独立复算整份汇总表。
 - 默认软负载网格下，负载侧 B 在全部 486 组均停稳（过冲差中位数 `−59.53` 个百分点）；持续到观察末尾的偶发到达抖动会打断
   SIM-3 的末尾 20 ms 连续新鲜样本窗口，从而在观测侧体现为 `both_unconfirmed`，与物理未停稳分开计数。
+
+## SIM-5 · 离线伺服参数辨识与留出集复验
+
+`--identify` 按完整行程严格隔离标定集（`calibration`）与独立留出集（`holdout`），仅在标定集有效观测拍上枚举整拍附加延迟（0～12 拍）并对二阶固有频率（5.0～80.0 Hz）与阻尼比（0.01～0.95）执行确定性多尺度网格与坐标步长折半精化，冻结 `FrozenIdentifiedModel` 后在未参与拟合的留出集上逐行程复验归一化跟随误差 RMSE 差（默认阈值 `≤ 0.02`）、百分比过冲绝对差（`≤ 5.0` 个百分点）和停稳确认时刻绝对差（`≤ 15 ms`，进入终点 `±1%` 容差带并连续保持满 20 ms 有效样本，缺测打断计窗）。详见 [KB-118 规格](../../doc/compliance/sim5-parameter-identification-semantics.md)。`--identify` 与 `--load`、`--feedback`、`--sweep` 两两互斥。
+
+- `--identify` 输出单行 18 列汇总 CSV：数据来源标记（默认 `synthetic_fixture`）、标定/留出行程计数与达标数、拟合 `identified_hz,identified_damping,identified_delay_ms`、标定归一化位置 RMSE、留出集三项最坏偏差、留出行程覆盖区间 `[min_abs_stroke, max_abs_stroke]`、正反向覆盖位与最终判定（`validated` 或 `out_of_tolerance`）。
+- `--identify --trace` 逐行程输出标定与留出两侧（默认各 4 条正反向不同幅值与速率限值的 OTG 行程）的实测指标、预测指标、偏差与单行程达标位，可独立复算整行汇总表；若某行程未确认停稳，对应确认时刻与时间差留空并触发 `out_of_tolerance` 降级。
+- 默认内置样本由真值 `22.5 Hz`、阻尼比 `0.08`、附加延迟 `3 ms` 叠加 `4096 计数/rad` 编码器量化与固定种子稀疏单拍丢帧合成，仅用于离线验证防数据泄漏辨识管线与结构失配超差降级门；`parse_identification_strokes_csv` 提供纯内存逐拍行程 CSV 导入与校验接口供后续实测日志接入，在真机日志合入前不代表汇川伺服实测标定结果。

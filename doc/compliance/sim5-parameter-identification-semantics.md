@@ -46,3 +46,8 @@
 | 汇川 SV660N 真机实测日志标定与台架 A/B 复核（`SIM-6`） | 依赖 `S1a` 硬件台架、具体订货号/固件锁定及现场试验记录 |
 | 仅凭电机端单编码器同时盲辨识电机模态 + 负载惯量 + 刚度 + 反向间隙全部参数 | 欠激励下多物理参数存在不可辨识耦合，无负载端测量时不得声称末端间隙/负载参数已唯一标定（见接入计划 §7 第 2 条与 §8） |
 | 1 ms 实时周期内的在线自适应参数辨识 | `SIM-5` 属离线规划/工具域批处理分析，不进入 `core/` 实时控制循环 |
+
+## 6. 实现记录（2026-12-14，KB-118）
+
+- [`tools/twin/parameter_identification.h`](../../tools/twin/parameter_identification.h) 与 [`tools/twin/parameter_identification.cpp`](../../tools/twin/parameter_identification.cpp) 已落地完整行程防泄漏校验 `validate_identification_strokes`、标定集整拍延迟与二阶模态确定性拟合 `fit_calibration_strokes`、冻结留出集三指标复验与超差降级 `run_parameter_identification`、纯内存逐拍 CSV 导入/导出 `parse_identification_strokes_csv` / `format_identification_strokes_csv`，并在 [`tools/twin/servo_compare.cpp`](../../tools/twin/servo_compare.cpp) 新增互斥的 `--identify [--trace]`。
+- 定向纯内存测试 [`tools/twin/parameter_identification_tests.cpp`](../../tools/twin/parameter_identification_tests.cpp)（`plcopen_parameter_identification_tests`）经先行跑红后验证跨集重名/缺集/非有限/不足 40 拍/畸形 CSV 拒绝、真值（`22.5 Hz, 0.08, 3 ms` 叠加 `4096 计数/rad` 量化与稀疏丢帧）恢复（`identified_hz = 22.5003 Hz`、`identified_damping = 0.08001`、`identified_delay_ms = 3`、留出集正反向 `[0.35, 1.6] rad` 全部达标判为 `validated`）、留出集注入未建模柔性间隙与模态偏移时如实降级为 `out_of_tolerance`，以及从 `--identify --trace` 独立复算 18 列 `--identify` 汇总表；原有 `SIM-1`～`SIM-4` 八种 CLI 输出逐字节不变。复验入口见[工具说明](../../tools/twin/README.md)。
