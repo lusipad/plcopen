@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- [SIM-3 反馈链仿真](tools/twin/README.md)（KB-113）增加 `--feedback` 与 `--feedback --trace`。可逐拍核对延迟、丢帧、过期、乱序、同拍合并和量化误差对主机停稳判定的影响。
 - [SIM-2 离线负载对照](tools/twin/README.md)（KB-112）分别报告模拟电机和机械负载的过冲与停稳时间，支持导出 2001 个逐拍样本。
 - 新增 [T20 单轴反馈对拍](doc/compliance/t20-single-axis-feedback-semantics.md)（KB-111）与 [F3 汇川驱动选型预审](doc/planning/inovance-drive-compatibility.md)。虚拟从站在内存中验证首次使能位置对齐、反馈异常、排队命令撤销与显式复位。
 - SO-ARM101 增加 Windows 原生串口支持和[六轴只读遥测](tools/so101/README.md)。按关节记录回包时间和最大间隔，缺配置或任一拍漏采时保留 CSV 并返回 `INCOMPLETE`（退出码 2）。

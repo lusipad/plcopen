@@ -1,4 +1,4 @@
-# 单轴伺服与机械负载离线对照
+# 单轴伺服、机械负载与反馈链离线对照
 
 用同一条 60 ms 的静止到静止轨迹，比较直接下发（A）和 ZVD 输入整形（B）。
 两条指令分别驱动零初态模型。每拍 1 ms，观察 2 秒。全部参数为合成假设，
@@ -13,24 +13,28 @@
 
 ```powershell
 cmake -S . -B build-sim1-win -DBUILD_TESTING=ON -DPLCOPEN_BUILD_DEMOS=ON
-cmake --build build-sim1-win --config Release --target plcopen_servo_compare plcopen_servo_response_tests plcopen_mechanical_load_tests
-ctest --test-dir build-sim1-win -C Release -R '^plcopen_(servo_response|mechanical_load)_tests$' --no-tests=error --output-on-failure
+cmake --build build-sim1-win --config Release --target plcopen_servo_compare plcopen_servo_response_tests plcopen_mechanical_load_tests plcopen_feedback_link_tests
+ctest --test-dir build-sim1-win -C Release -R '^plcopen_(servo_response|mechanical_load|feedback_link)_tests$' --no-tests=error --output-on-failure
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe > build-sim1-win/summary.csv
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --trace > build-sim1-win/trace.csv
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --load
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --load --trace > build-sim1-win/load-trace.csv
+build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --feedback > build-sim1-win/feedback.csv
+build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --feedback --trace > build-sim1-win/feedback-trace.csv
 ```
 
 ### Linux · GCC
 
 ```sh
 cmake -S . -B build-sim1-gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Release -DPLCOPEN_BUILD_DEMOS=ON -DBUILD_TESTING=ON
-cmake --build build-sim1-gcc --parallel 3 --target plcopen_servo_response_tests plcopen_mechanical_load_tests plcopen_servo_compare
-ctest --test-dir build-sim1-gcc -R '^plcopen_(servo_response|mechanical_load)_tests$' --no-tests=error --output-on-failure
+cmake --build build-sim1-gcc --parallel 3 --target plcopen_servo_response_tests plcopen_mechanical_load_tests plcopen_feedback_link_tests plcopen_servo_compare
+ctest --test-dir build-sim1-gcc -R '^plcopen_(servo_response|mechanical_load|feedback_link)_tests$' --no-tests=error --output-on-failure
 build-sim1-gcc/tools/twin/plcopen_servo_compare > build-sim1-gcc/summary.csv
 build-sim1-gcc/tools/twin/plcopen_servo_compare --trace > build-sim1-gcc/trace.csv
 build-sim1-gcc/tools/twin/plcopen_servo_compare --load
 build-sim1-gcc/tools/twin/plcopen_servo_compare --load --trace > build-sim1-gcc/load-trace.csv
+build-sim1-gcc/tools/twin/plcopen_servo_compare --feedback > build-sim1-gcc/feedback.csv
+build-sim1-gcc/tools/twin/plcopen_servo_compare --feedback --trace > build-sim1-gcc/feedback-trace.csv
 ```
 
 ## SIM-1 · 如何判读电机响应
@@ -61,3 +65,17 @@ build-sim1-gcc/tools/twin/plcopen_servo_compare --load --trace > build-sim1-gcc/
 
 本例只模拟电机对负载的单向驱动，未把负载反力传回电机。后向欧拉会引入数值耗散，
 不能据此推断真实设备的阻尼、驱动转矩或最终节拍。
+
+## SIM-3 · 主机何时能确认负载停稳
+
+`--feedback` 给 SIM-2 的两条负载轨迹加上相同的合成编码器和反馈时序。
+指令、模拟电机和负载运动保持不变。编码器为 4096 计数/rad，基础延迟 2 拍，
+最大有效年龄 4 拍。扰动按固定拍号注入，详见 [KB-113 规格](../../doc/compliance/sim3-feedback-semantics.md)。
+`--feedback` 和 `--load` 互斥，均可与 `--trace` 组合。
+
+- 汇总按 A、B 各列一行。量化误差比较回读与**源拍**位置，同期观测误差比较回读与**到达拍**位置。
+  缺测打断确认窗口。B 组负载在 318 ms 确认停稳，主机因第 302、303 拍缺测，从第 304 拍重新计时，到 324 ms 才确认。
+- 逐拍 CSV 中，`emitted_status` 表示该拍发出帧在整个观察窗内的最终归类。
+  `source_tick` 和 `age_ms` 则描述该拍收到并接纳的帧。第 63 拍发出的帧丢失，但主机同拍收到源拍 62 的反馈。
+  未接纳新反馈时，后六列留空。有效计数为零时写 `0`。
+- 扰动只影响主机能观察到的信息。该模型不执行真实协议栈，也不模拟掉线后的驱动反应。

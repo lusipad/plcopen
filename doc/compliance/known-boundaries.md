@@ -160,4 +160,5 @@
 - `KB-110`：SIM-1 工具面（[单轴伺服响应规格](sim1-servo-response-semantics.md)）。`plcopen_servo_compare` 以 1 ms 虚拟周期对照 45 组归一化定位工况，支持一阶跟随、欠阻尼二阶响应、固定整拍延迟。无效输入或非有限结果拒绝，观察窗内未确认停稳时保留过冲，确认时间及依赖它的差值留空。参数为合成假设，未标定汇川设备；不改变生产周期输出或回放基线。验证入口为 `plcopen_servo_response_tests`。
 - `KB-111`：[T20 单轴反馈对拍](t20-single-axis-feedback-semantics.md)仅在进程内组合 F2 虚拟从站、轴模型与 T28 防护。首次使能对齐实位，缺少有效采样证据或确认丢失时锁存，显式复位后不重发旧目标。模式、采样序号和 WKC 为注入信号，无现场总线与安全声明。验证入口 `plcopen_core_cia402_feedback_tests`，生产周期路径与黄金回放不变。
 - `KB-112`：[SIM-2 柔性负载](sim2-mechanical-load-semantics.md)为 `plcopen_servo_compare` 新增 `--load` 对照及 `--load --trace` 逐拍记录。负载由给定电机运动单向驱动，含惯量、扭转弹簧、黏性摩擦与间隙。非法子步拒绝且状态不变，工具失败时返回非零；停稳未确认时留空。参数未经标定，验证入口 `plcopen_mechanical_load_tests`，SIM-1 默认输出和生产轨迹不变。
+- `KB-113`：[SIM-3 反馈链](sim3-feedback-semantics.md)在 SIM-2 合成负载位置上模拟编码器量化、整拍到达抖动、延迟、丢帧和乱序。主机每拍最多接纳一个新样本，缺测留空并重新计算停稳确认窗。非法数值或延迟被拒绝。使用 `plcopen_servo_compare --feedback` 及 `--feedback --trace` 复验，测试入口为 `plcopen_feedback_link_tests`。不改变指令、机械响应、T20 或生产周期输出，无真实通信与设备声明。
 ---
