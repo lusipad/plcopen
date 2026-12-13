@@ -174,7 +174,10 @@ plcopen 规划指令，伺服驱动器执行位置环和速度环。先验证指
 
 **[SIM-3 反馈链](../compliance/sim3-feedback-semantics.md)首批已实现（KB-113）**。
 用 `plcopen_servo_compare --feedback` 比较模型停稳时间与主机观测确认时间。固定工况含整拍到达抖动、
-延迟、丢帧、乱序及负载编码器量化，未扰动指令链。[SIM-4 通用工况扫描](../compliance/sim4-parameter-sweep-semantics.md)已起草规格待批，SIM-5 参数辨识和 SIM-6 实机复验仍待推进。
+延迟、丢帧、乱序及负载编码器量化，未扰动指令链。
+
+**[SIM-4 通用工况扫描](../compliance/sim4-parameter-sweep-semantics.md)首批已实现（KB-114）**。
+用 `plcopen_servo_compare --sweep` 在 486 组电机模态失配、负载惯量/间隙漂移与固定种子三档反馈扰动下统计 A/B 排名稳定性、反转边界和未确认计数。SIM-5 参数辨识和 SIM-6 实机复验仍待推进。
 
 日常用同一份运动程序和 1 ms 虚拟时钟逐拍推进，比较 §7 的任务指标。模型参数标明来自假设、手册还是实测。
 每轮保存输入、程序版本、模型版本、参数、扰动种子和最差工况。仿真可加速运行，墙钟耗时不能作为 §6 的实时证据。

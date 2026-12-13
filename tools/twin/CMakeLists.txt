@@ -4,7 +4,7 @@ endif()
 
 if(PLCOPEN_BUILD_DEMOS)
   add_executable(plcopen_servo_compare servo_compare.cpp servo_response.cpp mechanical_load.cpp
-                 feedback_link.cpp)
+                 feedback_link.cpp parameter_sweep.cpp)
   target_link_libraries(plcopen_servo_compare PRIVATE plcopen::core)
 endif()
 
@@ -24,4 +24,10 @@ if(BUILD_TESTING AND PLCOPEN_BUILD_CORE_TESTS)
   target_link_libraries(plcopen_feedback_link_tests PRIVATE plcopen::core)
   plcopen_core_rt_compile_options(plcopen_feedback_link_tests)
   add_test(NAME plcopen_feedback_link_tests COMMAND plcopen_feedback_link_tests)
+
+  add_executable(plcopen_parameter_sweep_tests parameter_sweep_tests.cpp parameter_sweep.cpp
+                 feedback_link.cpp mechanical_load.cpp servo_response.cpp)
+  target_link_libraries(plcopen_parameter_sweep_tests PRIVATE plcopen::core)
+  plcopen_core_rt_compile_options(plcopen_parameter_sweep_tests)
+  add_test(NAME plcopen_parameter_sweep_tests COMMAND plcopen_parameter_sweep_tests)
 endif()

@@ -1,5 +1,6 @@
 #include "feedback_link.h"
 #include "mechanical_load.h"
+#include "parameter_sweep.h"
 
 #include <cstring>
 #include <iostream>
@@ -8,24 +9,30 @@ int main(int argc, char **argv)
 {
     bool load = false;
     bool feedback = false;
+    bool sweep = false;
     bool trace = false;
     for (int i = 1; i < argc; ++i)
     {
-        if (!load && !feedback && std::strcmp(argv[i], "--load") == 0)
+        const bool mode_set = load || feedback || sweep;
+        if (!mode_set && std::strcmp(argv[i], "--load") == 0)
             load = true;
-        else if (!feedback && !load && std::strcmp(argv[i], "--feedback") == 0)
+        else if (!mode_set && std::strcmp(argv[i], "--feedback") == 0)
             feedback = true;
+        else if (!mode_set && std::strcmp(argv[i], "--sweep") == 0)
+            sweep = true;
         else if (!trace && std::strcmp(argv[i], "--trace") == 0)
             trace = true;
         else
         {
-            std::cerr << "Usage: plcopen_servo_compare [--load | --feedback] [--trace]\n";
+            std::cerr << "Usage: plcopen_servo_compare [--load | --feedback | --sweep] [--trace]\n";
             return 2;
         }
     }
     using namespace plcopen::tools::twin;
     bool ok = false;
-    if (feedback)
+    if (sweep)
+        ok = write_sweep_comparison(std::cout, trace);
+    else if (feedback)
         ok = write_feedback_comparison(std::cout, trace);
     else if (load)
         ok = write_load_comparison(std::cout, trace);

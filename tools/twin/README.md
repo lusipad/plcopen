@@ -13,28 +13,32 @@
 
 ```powershell
 cmake -S . -B build-sim1-win -DBUILD_TESTING=ON -DPLCOPEN_BUILD_DEMOS=ON
-cmake --build build-sim1-win --config Release --target plcopen_servo_compare plcopen_servo_response_tests plcopen_mechanical_load_tests plcopen_feedback_link_tests
-ctest --test-dir build-sim1-win -C Release -R '^plcopen_(servo_response|mechanical_load|feedback_link)_tests$' --no-tests=error --output-on-failure
+cmake --build build-sim1-win --config Release --target plcopen_servo_compare plcopen_servo_response_tests plcopen_mechanical_load_tests plcopen_feedback_link_tests plcopen_parameter_sweep_tests
+ctest --test-dir build-sim1-win -C Release -R '^plcopen_(servo_response|mechanical_load|feedback_link|parameter_sweep)_tests$' --no-tests=error --output-on-failure
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe > build-sim1-win/summary.csv
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --trace > build-sim1-win/trace.csv
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --load
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --load --trace > build-sim1-win/load-trace.csv
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --feedback > build-sim1-win/feedback.csv
 build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --feedback --trace > build-sim1-win/feedback-trace.csv
+build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --sweep > build-sim1-win/sweep.csv
+build-sim1-win/tools/twin/Release/plcopen_servo_compare.exe --sweep --trace > build-sim1-win/sweep-trace.csv
 ```
 
 ### Linux · GCC
 
 ```sh
 cmake -S . -B build-sim1-gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Release -DPLCOPEN_BUILD_DEMOS=ON -DBUILD_TESTING=ON
-cmake --build build-sim1-gcc --parallel 3 --target plcopen_servo_response_tests plcopen_mechanical_load_tests plcopen_feedback_link_tests plcopen_servo_compare
-ctest --test-dir build-sim1-gcc -R '^plcopen_(servo_response|mechanical_load|feedback_link)_tests$' --no-tests=error --output-on-failure
+cmake --build build-sim1-gcc --parallel 3 --target plcopen_servo_response_tests plcopen_mechanical_load_tests plcopen_feedback_link_tests plcopen_parameter_sweep_tests plcopen_servo_compare
+ctest --test-dir build-sim1-gcc -R '^plcopen_(servo_response|mechanical_load|feedback_link|parameter_sweep)_tests$' --no-tests=error --output-on-failure
 build-sim1-gcc/tools/twin/plcopen_servo_compare > build-sim1-gcc/summary.csv
 build-sim1-gcc/tools/twin/plcopen_servo_compare --trace > build-sim1-gcc/trace.csv
 build-sim1-gcc/tools/twin/plcopen_servo_compare --load
 build-sim1-gcc/tools/twin/plcopen_servo_compare --load --trace > build-sim1-gcc/load-trace.csv
 build-sim1-gcc/tools/twin/plcopen_servo_compare --feedback > build-sim1-gcc/feedback.csv
 build-sim1-gcc/tools/twin/plcopen_servo_compare --feedback --trace > build-sim1-gcc/feedback-trace.csv
+build-sim1-gcc/tools/twin/plcopen_servo_compare --sweep > build-sim1-gcc/sweep.csv
+build-sim1-gcc/tools/twin/plcopen_servo_compare --sweep --trace > build-sim1-gcc/sweep-trace.csv
 ```
 
 ## SIM-1 · 如何判读电机响应
@@ -79,3 +83,16 @@ build-sim1-gcc/tools/twin/plcopen_servo_compare --feedback --trace > build-sim1-
   `source_tick` 和 `age_ms` 则描述该拍收到并接纳的帧。第 63 拍发出的帧丢失，但主机同拍收到源拍 62 的反馈。
   未接纳新反馈时，后六列留空。有效计数为零时写 `0`。
 - 扰动只影响主机能观察到的信息。该模型不执行真实协议栈，也不模拟掉线后的驱动反应。
+
+## SIM-4 · 参数不确定性与反馈扰动扫描
+
+`--sweep` 在固定名义 ZVD（20 Hz、阻尼比 0.05）下，扫过电机频率（14～30 Hz）、电机阻尼比（0.03～0.12）、
+负载惯量（0.0007～0.0015 kg·m²）、单侧间隙（0～0.005 rad）和三档反馈扰动（`nominal`、`jittered`、`degraded`）
+共 486 组工况。扰动由固定位宽 `SplitMix64` 种子 `0x53494D34` 确定性生成，详见
+[KB-114 规格](../../doc/compliance/sim4-parameter-sweep-semantics.md)。`--sweep` 与 `--load`、`--feedback` 两两互斥。
+
+- `--sweep` 输出单行 28 列聚合统计：五类结果计数（`b_dominates`、`tradeoff`、`reversal`、`b_rescues`、`both_unconfirmed`）、
+  负载与观测未确认次数、时间差与负载过冲差的最小值/中位数/最大值，以及最差反转工况定位。
+- `--sweep --trace` 逐工况输出 486 行，便于按五维参数筛选边界工况并独立复算整份汇总表。
+- 默认软负载网格下，负载侧 B 在全部 486 组均停稳（过冲差中位数 `−59.53` 个百分点）；持续到观察末尾的偶发到达抖动会打断
+  SIM-3 的末尾 20 ms 连续新鲜样本窗口，从而在观测侧体现为 `both_unconfirmed`，与物理未停稳分开计数。
