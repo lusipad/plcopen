@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 新增公开适配器头 [`core/adapters/cia402_static_mapping.h`](core/adapters/cia402_static_mapping.h)（[KB-117](doc/compliance/f3-static-drive-mapping-semantics.md)），提供零内置未核默认产品码的版本化静态驱动拓扑描述、七类从站回读失配准入校验与门控 `TxPDO`/`RxPDO` 编解码器（覆盖 F2 `6/6` 字节与 SV660N 手册 `0x1702/0x1B02` `19/25` 字节布局核对）。
 - 新增公开适配器头 [`core/adapters/cia402_pdo_replay.h`](core/adapters/cia402_pdo_replay.h)（[KB-116](doc/compliance/f2-pdo-replay-comparator-semantics.md)），提供平台无关的 32 字节定长过程数据逐拍记录、安全小端编解码与首个不一致逻辑拍/字段/字节偏移定位器。
 - 新增公开适配器头 [`core/adapters/cia402_axis_coordinator.h`](core/adapters/cia402_axis_coordinator.h)（[KB-115](doc/compliance/cia402-axis-coordinator-semantics.md)），提供零分配单轴 CiA 402 16 位状态字掩码解码、`0x6061` CSP 确认超时、有符号无溢出计数换算、首拍实位对齐与分层故障锁存，并由 T20 夹具统一委托。
 - [SIM-4 参数与反馈扰动扫描](tools/twin/README.md)（KB-114）增加 `--sweep` 与 `--sweep --trace`，在 486 组模态失配、负载漂移与确定性反馈扰动网格下统计 A/B 排名稳定性、反转边界与未确认样本。

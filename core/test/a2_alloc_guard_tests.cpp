@@ -13,6 +13,7 @@
 
 #include "adapters/cia402_axis_coordinator.h"
 #include "adapters/cia402_pdo_replay.h"
+#include "adapters/cia402_static_mapping.h"
 #include "adapters/feedback_guard.h"
 #include "adapters/feetech.h"
 #include "axis/group.h"
@@ -532,6 +533,57 @@ int main(int argc, char **argv)
     static axis::AxisModel cia402_coord_axis;
     static adapters::Cia402AxisCoordinator cia402_coord;
     static adapters::Cia402ProcessTraceRecord cia402_trace_pair[2];
+    static adapters::Cia402StaticPdoMapper cia402_mapper;
+    {
+        adapters::Cia402StaticDriveProfile prof{};
+        prof.config_version = 1U;
+        prof.vendor_id = 0x100U;
+        prof.product_code = 0x402U;
+        prof.min_revision = 1U;
+        prof.max_revision = 1U;
+        prof.expected_dc_cycle_ns = 1000000U;
+        prof.reference_counts_per_motor_rev = 1000U;
+        prof.gear_motor_revolutions = 1U;
+        prof.gear_shaft_revolutions = 1U;
+        prof.engineering_units_per_shaft_rev = 10.0;
+        prof.scale = {100.0, 0};
+        prof.mode_display_source = adapters::Cia402ModeDisplaySource::tx_pdo;
+        prof.assigned_rx_pdo = 0x1702U;
+        prof.rx_byte_length = 7U;
+        prof.rx_entry_count = 3U;
+        prof.rx_entries[0] = {adapters::Cia402ObjControlword, 0U, 16U, 0U};
+        prof.rx_entries[1] = {adapters::Cia402ObjTargetPosition, 0U, 32U, 2U};
+        prof.rx_entries[2] = {adapters::Cia402ObjModeOperation, 0U, 8U, 6U};
+        prof.assigned_tx_pdo = 0x1B02U;
+        prof.tx_byte_length = 7U;
+        prof.tx_entry_count = 3U;
+        prof.tx_entries[0] = {adapters::Cia402ObjStatusword, 0U, 16U, 0U};
+        prof.tx_entries[1] = {adapters::Cia402ObjActualPosition, 0U, 32U, 2U};
+        prof.tx_entries[2] = {adapters::Cia402ObjModeDisplay, 0U, 8U, 6U};
+        adapters::Cia402SlaveReadback rb{};
+        rb.vendor_id = prof.vendor_id;
+        rb.product_code = prof.product_code;
+        rb.revision = 1U;
+        rb.dc_sync0_enabled = true;
+        rb.dc_cycle_ns = 1000000U;
+        rb.reference_counts_per_motor_rev = 1000U;
+        rb.gear_motor_revolutions = 1U;
+        rb.gear_shaft_revolutions = 1U;
+        rb.assigned_rx_pdo = prof.assigned_rx_pdo;
+        rb.rx_byte_length = prof.rx_byte_length;
+        rb.rx_entry_count = prof.rx_entry_count;
+        std::memcpy(rb.rx_entries, prof.rx_entries, sizeof(prof.rx_entries));
+        rb.assigned_tx_pdo = prof.assigned_tx_pdo;
+        rb.tx_byte_length = prof.tx_byte_length;
+        rb.tx_entry_count = prof.tx_entry_count;
+        std::memcpy(rb.tx_entries, prof.tx_entries, sizeof(prof.tx_entries));
+        rb.mode_display_valid = true;
+        rb.mode_display_6061 = adapters::Cia402ModeCsp;
+        if (cia402_mapper.admit(prof, rb) != rt::ErrorCode::ok)
+        {
+            return fail("cia402 static mapper admit");
+        }
+    }
     cia402_coord_axis.set_power_feedback(false);
     {
         adapters::Cia402CoordinatorConfig coord_cfg{};
@@ -608,6 +660,17 @@ int main(int argc, char **argv)
             {
                 g_frozen = false;
                 return fail("cia402 pdo replay frozen compare");
+            }
+            std::uint8_t mapped_tx[7] = {0x37U, 0x16U, 0U, 0U, 0U, 0U, 8U};
+            std::uint8_t mapped_rx[7] = {};
+            std::uint8_t mapped_rx_len = 0U;
+            adapters::Cia402CycleSample mapped_sample{};
+            if (cia402_mapper.unpack_tx(mapped_tx, 7U, mapped_sample) != rt::ErrorCode::ok ||
+                cia402_mapper.pack_rx(0x000FU, 5, mapped_rx, 7U, mapped_rx_len) !=
+                    rt::ErrorCode::ok)
+            {
+                g_frozen = false;
+                return fail("cia402 static mapper frozen unpack/pack");
             }
         }
         if (feedback_guard.apply(master, (i & 1LL) != 0 ? guard_glitch : guard_clean) !=

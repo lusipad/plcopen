@@ -73,3 +73,12 @@ T28 反馈通道毒性防线（KB-105，`servo.h` + `feedback_guard.h`）：`bri
 无未对齐强转的小端读写原语与 `compare_pdo_traces` 首失配定位器，用于在主仓及后续 `plcopen-fieldbus` 双平台离线联调中逐拍比对
 `TxPDO`/`RxPDO` 字节、采样序号、协调结果与错误码，精确报告首个分叉逻辑拍、字段与字节偏移。见
 [F2 回放矩阵](../../doc/compliance/f2-pdo-replay-comparator-semantics.md) 与 `plcopen_core_cia402_pdo_replay_tests`。
+
+### F3 首驱动静态拓扑映射与运动准入（KB-117）
+
+公开头 `cia402_static_mapping.h`（KB-117）在真机和正式 ESI 到位前提供零分配、零内置厂商默认产品码的版本化驱动拓扑契约
+`Cia402StaticDriveProfile`、从站启动期回读七类不匹配准入器 `verify_static_drive_admission` 以及门控 PDO 字段编解码器
+`Cia402StaticPdoMapper`。仅当身份、修订、DC `SYNC0` 周期、电子齿轮/极性比例、完整 PDO 条目布局与 `0x6061 == 8`（CSP 显示值）
+全部核验通过后才允许 `unpack_tx` / `pack_rx` 进入运动收发。见
+[F3 静态映射矩阵](../../doc/compliance/f3-static-drive-mapping-semantics.md)、
+[汇川驱动选型预审](../../doc/planning/inovance-drive-compatibility.md) 与 `plcopen_core_cia402_static_mapping_tests`。

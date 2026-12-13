@@ -1,7 +1,7 @@
 # F3 首驱动静态拓扑映射与运动准入校验语义矩阵
 
-> 状态：**草案，待维护者批准**（2026-12-13 起草，涵盖 D1～D5 及布局合法性、七类失配拒绝与手册 PDO 编解码桥接三个测试入口；按 `CLAUDE.md` 硬规则 1，批准前不写实现）。
-> 接续 [汇川驱动选型预审](../planning/inovance-drive-compatibility.md)、[单轴 CiA402 协调原语](cia402-axis-coordinator-semantics.md)（`KB-115`）与 [F2 逐拍回放与差异定位草案](f2-pdo-replay-comparator-semantics.md)，对应 [EtherCAT 跨平台接入计划 §3 第 7 项](../planning/ethercat-igh-work-breakdown.md)。
+> 状态：**已批准（2026-12-13，维护者确认 D1～D5 及拓扑自检与手册双样例、七类不匹配注入拒绝、端到端离线闭环与零分配三个测试入口）**。
+> 接续 [汇川驱动选型预审](../planning/inovance-drive-compatibility.md)、[单轴 CiA402 协调原语](cia402-axis-coordinator-semantics.md)（`KB-115`）与 [F2 逐拍回放与差异定位](f2-pdo-replay-comparator-semantics.md)（`KB-116`），对应 [EtherCAT 跨平台接入计划 §3 第 7 项](../planning/ethercat-igh-work-breakdown.md)。
 > 目标是在真机与正式 ESI 到位前，在 `core/adapters/` 提供零分配静态驱动拓扑契约与运动前准入校验器：用手册固定映射样例独立验证字节布局和 `0x6061` 模式显示，并对身份、修订、DC 周期、比例/极性或 PDO 映射不匹配一律拒绝进入运动阶段。**在汇川产品码冲突未核清前，生产头不内置任何默认汇川产品码。**
 
 ## 1. 定位与不变量
@@ -44,3 +44,8 @@
 |---|---|
 | 锁定某一汇川具体订货号的真机默认配置文件 | 须待维护者取得目标设备完整订货号、`0x1009/100A` 软硬件版本、官方配套 ESI 文件哈希及实机 `0x1018` 回读后另行定型 |
 | 在线 SDO 写 `0x1C12/1C13` 动态重映射与多从站菊花链拓扑编排 | 首期单轴固定静态映射优先；总线 SDO 通信时序与多轴拓扑归 `plcopen-fieldbus` 后续阶段 |
+
+## 6. 实现记录（2026-12-13，KB-117）
+
+- 公开生产头 [`core/adapters/cia402_static_mapping.h`](../../core/adapters/cia402_static_mapping.h) 已落地 `Cia402StaticDriveProfile`、`Cia402SlaveReadback`、`validate_drive_profile`、`verify_static_drive_admission` 与门控编解码器 `Cia402StaticPdoMapper`，生产代码零内置厂商默认产品码。
+- 定向验收测试 [`core/test/cia402_static_mapping_tests.cpp`](../../core/test/cia402_static_mapping_tests.cpp)（`plcopen_core_cia402_static_mapping_tests`）覆盖 F2 `6/6` 字节与 SV660N 手册 `0x1702/0x1B02`（`19/25` 字节）双正例、`0x1701/0x1B01` 缺在线 `0x6061` 拒绝、七类不匹配单点注入（含 `0x000C0108` vs `0x000C010D` 产品码冲突与 `0x6060=8`/`0x6061=1` 冒充）及端到端离线闭环；冻结窗口零分配验证已并入 [`core/test/a2_alloc_guard_tests.cpp`](../../core/test/a2_alloc_guard_tests.cpp)。
