@@ -1,4 +1,4 @@
-# 主计划：从这里到商用级（2026-11-28 重基线）
+# 主计划：从这里到商用级（2026-12-12 重基线）
 
 ## 本文档的性质
 
@@ -102,7 +102,7 @@
 | 商用门板 | P#8 安全边界 / P#5 分支覆盖 / P#2 精度证据 / P#7 文档四件套 | 1.8 L0 | **已完成，4/8 软件门关闭** |
 | 工程债 | A1 浮点合同 / A2 WCET / G1 治理 / AxisGroup 2-5 批 / X5 IPC | 1.5 L0 | **A1/A2/G1/X5 与 AxisGroup 第 1-5 批全部完成** |
 | 证据 | E5 趋势管线 / E6 竞品对拍 | 0.6 L0 | **E5 软件实现、远端 bootstrap 与真实比较均完成；E6 保持手动** |
-| **F 轨** | [EtherCAT 跨平台接入计划](ethercat-igh-work-breakdown.md) | **~2 L0** | 虚拟 CiA402 纯内存测试已在本地通过，SOEM 接入、跨平台逐拍比对和真机实测待完成 |
+| **F 轨** | [EtherCAT 跨平台接入计划](ethercat-igh-work-breakdown.md) | **~2 L0** | F2 与 T20 纯内存对拍通过，F3 已完成候选资料预审。具体驱动定型、SOEM 接入与真机实测待完成 |
 | H 轨 | 同步关节流 / 数值 IK / 动力学前馈 | ~1.5 L0 | H1/H2/H3 均已完成 |
 | T 轨 | MuJoCo 闭环孪生 | ~0.5 L0 | T2a/T2b 均已完成并通过主线证据 |
 | R 系列 | 舵机 adapter / 六轴臂 / LeRobot 集成 | ~0.8 L0 | R1 纯软件与 SO-ARM101 只读/离线工具已交付；R2/R3 等真机上电 |
@@ -190,10 +190,12 @@ annotated tag `v0.21.0` 已推送（object
 [GitHub Release](https://github.com/lusipad/plcopen/releases/tag/v0.21.0)
 与 [PyPI `pyplcopen==0.21.0`](https://pypi.org/project/pyplcopen/0.21.0/)
 已上线；`ports/plcopen` / `packaging/conan-center` 仍停留在 `v0.20.0`，
-等待独立中央 registry 提交流程。
-F 轨是 #1/#4 的前置。2026-12-12 确认首选汇川，控制周期目标 **1 ms（1 kHz）**。
-Windows 本机调试与 Linux 验证优先共用 SOEM，IgH 作为 Linux 备选。先并行准备汇川型号适配表和 T20 故障矩阵。
-ADR-0006 许可证核验与台架决策完成后按 F1→F2→F3 推进。设备商闭源应用交付条件和授权成本纳入部署选型。
+等待独立中央 registry 提交流程。随后 Math-Max Step 1～5（`KB-105`～`109`）、
+V1 VMS Plant 锁步桥接（`KB-104`）与 SO-ARM101 断流停车加固全部收口，
+[v0.22.0](v0.22.0-release-draft.md) 已于 2026-12-02 正式发布至 GitHub Release 与 PyPI。
+F 轨是 #1/#4 的前置。2026-12-12 确认首选汇川，控制周期目标 **1 ms（1 kHz）**，并完成 F2/T20 纯内存对拍（`KB-111`）与单轴离线孪生链 SIM-1～3（`KB-110/112/113`）。
+Windows 本机调试与 Linux 验证优先共用 SOEM，IgH 作为 Linux 备选。[汇川预审](inovance-drive-compatibility.md)仍需匹配具体型号、固件、ESI 与设备身份回读。
+ADR-0006 许可证核验与台架决策完成后按 F1→F2→F3 推进。设备商闭源应用交付条件（含 X5 IPC 进程隔离选项）和授权成本纳入部署选型。
 
 **🔴 人侧，按杠杆排序**：
 
@@ -207,7 +209,7 @@ ADR-0006 许可证核验与台架决策完成后按 F1→F2→F3 推进。设备
 
 ---
 
-*创建：2026-07-12；2026-11-28 按 v0.21.0 后主干加固、S1a/S1b 分级与 T28 前置重基线。
+*创建：2026-07-12；2026-12-12 按 v0.22.0 发布、Math-Max 5/5 收口与汇川 EtherCAT 跨平台接入计划重基线。
 本文是复盘第一入口；细表在 [软件极致计划](software-excellence-plan.md)、
 [L 系列拆解](l-series-work-breakdown.md)、[采纳计划](adoption-plan.md)；
 关键路径与八项硬指标仍以 [长期规划](long-term-plan.md) 为准。*

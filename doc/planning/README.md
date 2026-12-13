@@ -21,6 +21,7 @@
 | [long-term-plan.md](long-term-plan.md) | 商业化战略：第 0 章 S0-S3 关键路径（现行）、商用级定义、收入模型、风险与 KPI、技术难点 T1-T12、算法权衡 | **第 7 稿（2026-07-06 重基线）**，季度复盘 KPI |
 | [phase-b-software-work-breakdown.md](phase-b-software-work-breakdown.md) | Phase B 纯软件拆解（BS1-BS6 已全部完成）+ 硬件延后清单与触发条件 | 已收口，留触发清单 |
 | [EtherCAT 跨平台接入计划](ethercat-igh-work-breakdown.md) | 汇川 CiA402、Windows / Linux 共用 SOEM、1 ms 周期目标、台架性能验收与闭源应用交付 | 方向已确认，真机待验证（2026-12-12） |
+| [汇川驱动选型预审](inovance-drive-compatibility.md) | SV660N 候选的 1 ms CSP 资料、PDO 布局和身份冲突 | 型号、固件和 ESI 待核（2026-12-12） |
 | [robot-integration.md](robot-integration.md) | 机器人集成蓝图：形态可行性、参考架构、差距→计划映射 | 现行 |
 | [SO-ARM101 回放与断流停车实验](../design/so101-joint-replay-experiment.md) | R2 场景、A/B 对照条件、编码器实测指标及采用判据 | 设计草案，待真机验证 |
 | [ai-collaboration.md](ai-collaboration.md) | AI-First 工程体系（战略部分；操作流程已迁入 `.claude/skills/`） | 现行 |
@@ -39,7 +40,7 @@
 | [docs-reference-integration-plan.md](docs-reference-integration-plan.md) / [实施记录](docs-reference-integration-implementation-notes.md) | 把 ST、标准证据和 ADR 接入双语参考区，修正五个英文页与深层同页语言切换 | **已完成并上线，24 对页面与深层同页语言切换公网通过（2026-07-24）** |
 - [L 系列工作拆解](l-series-work-breakdown.md) —— L0-L7、L∀ 已闭合的范围、依赖、出口判据与完成态证据（2026-07-17 重基线）
 - [PLCopen 合规补齐计划](plcopen-conformance-plan.md) —— 原文审计后的 P 系列重构：P1-A 结构缺口 → L2a 引脚表（即合规面）→ 可提交认证声明（2026-07-12）
-- [**主计划：从这里到商用级**](master-plan.md) —— 复盘第一入口：剩余工作按 AI 能力边界四栏分类 + 依赖链总图 + 人侧杠杆排序（2026-07-21 重基线）
+- [**主计划：从这里到商用级**](master-plan.md) —— 复盘第一入口：剩余工作按 AI 能力边界四栏分类 + 依赖链总图 + 人侧杠杆排序（2026-12-12 重基线）
 - [采纳与推广计划](adoption-plan.md) —— 开源本位的 90 天推广序列：人群分层/渠道三选/证据即内容/灯塔口径/P0 账号、签署与发布授权门（2026-07-20）
 - [**执行计划清单**](execution-plan-2026-07-12.md) —— ROADMAP「当前承诺」的任务级勾选账：P0/A1/A2/G1/X5 已完成 / E5 软件完成待远端证据 / F 轨条件插队 / 人专属前置（2026-07-21 重基线）
 - [X5 executor IPC 实施计划](x5-executor-ipc-plan.md) / [实施记录](x5-executor-ipc-implementation-notes.md) —— `Servo` 边界固定 ABI IPC；软件实现完成，远端 Nightly 首轮待推送（2026-07-21）
@@ -57,4 +58,4 @@
 
 ---
 
-*本索引最后更新：2026-12-12（加入 EtherCAT 主站接入计划）*
+*本索引最后更新：2026-12-13（加入 EtherCAT 跨平台接入计划与汇川选型预审）*

@@ -11,7 +11,8 @@
 
 ## 1. 先做什么
 
-1. **现在可并行推进第 1～3 项**，复验虚拟从站，准备首款驱动兼容表和故障语义矩阵。无需等待采购。拿不到具体型号时先列待核字段，不假设驱动默认值。
+1. **第 1～4 项进展（2026-12-12）**。已复验 F2 基线，完成 [T20 规格和单轴离线对拍](../compliance/t20-single-axis-feedback-semantics.md)。
+   [汇川 F3 预审](inovance-drive-compatibility.md)保留 SV660N 为候选。产品码存在资料冲突，具体型号、固件、配套 ESI 与采样新鲜度依据待核。
 2. **第 4～7 项在两端同步验证**。用现有虚拟从站做离线回归，两端共用一份测试输入和预期输出。按 §8 在多组仿真工况下筛选算法，无需等待独立工程 `plcopen-fieldbus` 接入 SOEM 或台架到位。
 3. **第 8、9 项按平台分别验收**。Windows 本机无需 WSL 或外接控制器即可走直连调试路线。Linux 在原生主机上复验同一台架。两边可以独立排期，尚未实测的一端标为待验证。
 4. **第 10 项决定部署平台**。比较两端实测结果。优先复用 SOEM，只有 Linux 端有具体需求时才评估 IgH。
@@ -22,24 +23,26 @@
 
 - **共享主站**。沿用 [ADR-0006](../design/decisions/0006-fieldbus-process-model.md) 的 SOEM 先行顺序。
   [SOEM 上游](https://github.com/OpenEtherCATsociety/SOEM)支持 Windows 和 Linux，两端锁定同一 [SOEM 2.x 版本](https://github.com/OpenEtherCATsociety/SOEM/releases)。
-  Windows 评估 [Npcap 的 WinPcap 兼容接口](https://npcap.com/guide/npcap-devguide.html)，Linux 使用 SOEM 的原生网络支持。
+  Windows 评估 [Npcap 的 WinPcap 兼容接口](https://npcap.com/guide/npcap-devguide.html)（仅作开发机本机预装调试依赖，不随下游商用控制器打包再分发），Linux 使用 SOEM 的原生网络支持。
   F1 前核验 [SOEM 双许可](https://github.com/OpenEtherCATsociety/SOEM/blob/master/LICENSE.md)、
   [Npcap 使用及再分发条款](https://npcap.com/guide/npcap-users-guide.html)与实际交付方式。许可未决时继续纯内存工作。
   保留 [X5 IPC](../compliance/executor-ipc-semantics.md) 同机进程选项，主仓不捆绑主站库或网卡驱动。
 - **下游闭源集成目标（维护者于 2026-12-12 确认）**。沿用[项目开源定位](long-term-plan.md)，
   plcopen 持续以 Apache-2.0 开源。支持设备商随控制器交付闭源应用，保留自有工艺和业务代码。
   主站可替换，在满足功能与时序要求的方案中优先降低额外授权费用。
-  内部调试与对外交付分别核验，逐项记录主站和网卡驱动的版本、交付方式、源码义务、授权费用及条款出处。
-  第三方条款仍待维护者核验，不能据此承诺整套方案免费分发。
-- **设备**。维护者按 [S1a 规划](master-plan.md) 确认自有、借用、共建或采购方案。
+  内部调试（同进程直连）与对外闭源交付分别核验：若开源主站许可证不允许同进程闭源链接，直接启用已落地的 [X5 固定 ABI `Servo` IPC](../compliance/executor-ipc-semantics.md)（独立开源总线进程 + 闭源业务宿主进程）作为零额外主站授权费的进程级隔离路径。
+  逐项记录主站和网卡驱动的版本、交付方式、源码义务、授权费用及条款出处；第三方条款最终口径仍待维护者核验，不能据此承诺整套方案免费分发。
+- **设备与 Windows 动轴护栏**。维护者按 [S1a 规划](master-plan.md) 确认自有、借用、共建或采购方案。
   现有 ¥3,000～5,000 是桌面台预算估算。先拿到候选驱动型号、固件、手册、ESI 和可用主机网卡信息，
   用下表第 2 项查缺，再定设备。确认方案与设备到货分开记录。现场负责人在第 8 项前记录运行条件、各项验收限值及其依据。
   [Windows 的调度特性](https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/always-preemptible-and-always-interruptible)
   决定了本机通信成功不能证明 1 ms 硬实时。断点和单步调试用于离线回放，真实周期任务运行时用异步记录观察。
+  **Windows 本机进入第 9 项动轴前**，必须脱开机械负载、在驱动侧设窄跟随误差窗口（`0x6065`）与转矩限幅，且第 8 项实测周期超期落在驱动 `SYNC0` 容忍范围内；否则 Windows 端显式降频（如 2/4 ms）或仅停留在第 8 项无运动联调，防止桌面调度毛刺在 CSP 模式下引发多拍位置阶跃冲击，1 ms 带载 A/B 对照（§7）归 Linux `PREEMPT_RT` 执行。
 - **代码归属**。遵循 [ADR-0004](../design/decisions/0004-servo-adapter-interface.md)
   和 [ADR-0007](../design/decisions/0007-executor-committed-trajectory.md)。规划线程独占轴模型，
-  周期线程消费承诺帧，宿主负责主站调用、时钟和反馈传递。复用 [Servo](../../core/adapters/servo.h)
-  接口及 CiA402 状态机。平台差异限定在网卡选择与权限、时钟与调度、系统依赖和构建配置。
+  周期线程消费承诺帧，宿主负责主站调用、DC 时钟锁相和反馈传递。复用 [Servo](../../core/adapters/servo.h)
+  接口及 CiA402 状态机。进入 F1 前，将 [T20](../compliance/t20-single-axis-feedback-semantics.md) 已验证的纯内存、零 OS 依赖单轴协调逻辑（有符号无溢出计数编解码、首次使能实位对齐、采样证据前置检查与故障锁存清队列）收拢为单一生产侧无 OS 依赖头文件，避免测试夹具与 `plcopen-fieldbus` 宿主维护两套实现。
+  平台差异限定在网卡选择与权限、时钟与调度、系统依赖和构建配置。
   驱动映射、单位换算、故障判定不按操作系统分叉。独立工程另测周期预算与分配，日志在非实时侧落盘。
 - **支持范围**。首期 SOEM 验收采用 Windows x64 和 Linux x86_64。
   [macOS 的 Python wheel](../../.github/workflows/wheels.yml) 与 [Linux ARM64 交叉编译](../../.github/workflows/linux-ci.yml) 保持原覆盖范围，EtherCAT 直连能力需另行实测。
@@ -53,20 +56,21 @@ F2 的进程内夹具、F3 的选型调查可以前置，真栈工作仍按
 |---|---|---|---|
 | 1 | F2 虚拟从站基线 | 无 | 用 §4 在干净构建中复验三个目标，记录源码版本和未提交差异。核对状态转换、故障复位边沿、正负位置及极值的字节序。保留固定双 6 字节 PDO 作为测试样例。 |
 | 2 | F3 汇川首款驱动选型表 | 无 | 按具体型号、固件对应的手册和 ESI 核对 CSP 与 1 ms 同步周期支持，逐项标明出处、支持、缺失或待核。至少覆盖厂商/产品/修订号、PDO 位宽与方向、模式请求及显示、计数比例与零偏、采样计数或更新标志、DC 周期、回零锁存、通信中断反应。缺失必需项时列出换型理由。 |
-| 3 | T20 故障与反馈语义草案 | 无 | 为 §5 每个场景列输入、有效期、容忍拍数、当前状态、当拍输出、队列处置、故障锁存与复位条件。数值阈值写明来源。维护者批准记录是行为实现的入口。 |
+| 3 | T20 故障与反馈语义 | 无 | 为 §5 每个场景列输入、有效期、容忍拍数、当前状态、当拍输出、队列处置、故障锁存与复位条件。数值阈值写明来源。维护者批准记录是行为实现的入口。 |
 | 4 | 单轴指令与反馈对拍 | 1 通过、3 获批 | 在纯内存夹具中走通指令、位置计数、延迟反馈与轴状态。测试符号、零偏、舍入、溢出拒绝、缺失测量字段及故障恢复。故意延迟一拍的反例必须能测出非零误差。 |
-| 5 | F1 跨平台主站接入 | 2、§2 主站核验与台架决策完成 | 独立工程使用同一 CMake 目标，在 Windows/MSVC 和 Linux/GCC、Clang 构建并链接 SOEM 调试程序。记录两仓提交、运行库及构建参数。缺库、权限不足或网卡不可用时给出可定位的诊断。主仓离线测试仍无需主站和驱动。 |
+| 5 | F1 跨平台主站接入 | 2、§2 主站核验与台架决策完成 | 独立工程使用同一 CMake 目标，在 Windows/MSVC 和 Linux/GCC、Clang 构建并链接 SOEM 调试程序，同时支持同进程直连与 X5 IPC 接入边界，并实现主站周期节拍对参考从站 DC 时钟的相位漂移补偿。记录两仓提交、运行库及构建参数。缺库、权限不足或网卡不可用时给出可定位的诊断。主仓离线测试仍无需主站和驱动。 |
 | 6 | F2 双平台离线联调 | 4、5 | 在主站调用边界替换过程数据来源。两端回放同一组轨迹与故障序列，逐拍比较 PDO 字节、状态转换和错误码，排除墙钟及网卡标识。用独立字节向量验证方向与计数，故意错位、漏拍或重复帧须被检出。差异报告定位到首个不一致的逻辑拍和字段。 |
 | 7 | F3 首驱动静态映射 | 2、6 | 按选型表固化一个拓扑，用手册样例独立核对布局和模式显示。进程内注入身份、修订、比例或映射不匹配，验证均拒绝进入运动阶段。保留正反例和配置版本。 |
-| 8 | 双平台直连无运动验收 | 7、设备与现场验证条件就绪 | 每次只接一个主站，显式指定专用网卡，核实设备身份、实际 PDO/SDO 回读、模式显示、通信工作计数器（WKC）、反馈更新和分布式时钟（DC）。分平台记录系统版本、网卡与驱动、实测周期、超期及同步偏差。任一必需项不符时该平台停在本阶段。 |
-| 9 | 单轴调试与设备效果报告 | 该平台第 8 项通过、现场负责人确认试验条件与限值 | 按 §5 核对跟随误差、硬件锁存、上层断流与通信异常。按 §7 在同一台设备上对照基准和候选算法，用同一工具复算两端记录。周期或负载不同时单列差异。未能独立观测的项目列为待补测。 |
-| 10 | 部署选型与独立验收 | 8、9 的记录或明确的时序阻塞证据 | 按 §2 核实闭源应用交付条件，比较授权费用、目标周期、超期和维护成本。若当前组合无法保留设备商自有业务源码，评估商业授权或替换相关组件。按 §6 在目标环境复验短测，达标后安排长稳。平台或主站变更后重跑对应的构建、离线和台架验证。 |
+| 8 | 双平台直连无运动验收 | 7、设备与现场验证条件就绪 | 每次只接一个主站，显式指定专用网卡，核实设备身份、实际 PDO/SDO 回读、模式显示、通信工作计数器（WKC）、反馈更新和分布式时钟（DC）锁相收敛（唤醒相位相对 `SYNC0` 无单向累计漂移）。分平台记录系统版本、网卡与驱动、实测周期、超期及同步偏差。任一必需项不符时该平台停在本阶段。 |
+| 9 | 单轴调试与设备效果报告 | 该平台第 8 项通过、现场负责人确认试验条件与限值（Windows 另满足 §2 空载与超期护栏） | 按 §5 核对跟随误差、硬件锁存、上层断流与通信异常。按 §7 在同一台设备上对照基准和候选算法，用同一工具复算两端记录。周期或负载不同时单列差异。未能独立观测的项目列为待补测。 |
+| 10 | 部署选型与独立验收 | 8、9 的记录或明确的时序阻塞证据 | 按 §2 核实闭源应用交付条件（同进程直连 vs X5 IPC 进程隔离），比较授权费用、目标周期、超期和维护成本。若同进程组合无法保留设备商自有业务源码，切换 X5 IPC 隔离形态、评估商业授权或替换相关组件。按 §6 在目标环境复验短测，达标后安排长稳。平台或主站变更后重跑对应的构建、离线和台架验证。 |
 
 ## 4. 跨平台开发与验证入口
 
 在仓库根目录执行。[F2 测试](../../core/test/cia402_pdo_tests.cpp)使用[虚拟从站](../../core/test/virtual_cia402_slave.h)，
 与适配器、反馈防护测试一起在 [CMake](../../core/CMakeLists.txt) 中登记。
-复验时须核对测试名与数量，避免漏掉新增目标。以下三项只验证现有适配器、虚拟 PDO 与反馈防护。
+前三项验证适配器、虚拟 PDO 和反馈防护。第四项 [T20 单轴对拍](../../core/test/cia402_feedback_tests.cpp)
+验证计数换算、延迟一拍、反馈准入、故障锁存和复位。
 
 ### Windows · PowerShell / Visual Studio
 
@@ -74,9 +78,9 @@ F2 的进程内夹具、F3 的选型调查可以前置，真栈工作仍按
 cmake -S . -B build-igh-plan -DPLCOPEN_BUILD_DEMOS=OFF -DBUILD_TESTING=ON
 if ($LASTEXITCODE) { throw "配置失败" }
 foreach ($config in 'Debug', 'Release') {
-    cmake --build build-igh-plan --config $config --parallel 3 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests
+    cmake --build build-igh-plan --config $config --parallel 1 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests plcopen_core_cia402_feedback_tests
     if ($LASTEXITCODE) { throw "$config 构建失败" }
-    ctest --test-dir build-igh-plan -C $config -R '^plcopen_core_(adapters|cia402_pdo|feedback_guard)_tests$' --no-tests=error --output-on-failure
+    ctest --test-dir build-igh-plan -C $config -R '^plcopen_core_(adapters|cia402_pdo|feedback_guard|cia402_feedback)_tests$' --no-tests=error --output-on-failure
     if ($LASTEXITCODE) { throw "$config 测试失败" }
 }
 ```
@@ -88,15 +92,15 @@ foreach ($config in 'Debug', 'Release') {
 ```bash
 set -eu
 cmake -S . -B build-ethercat-linux -DCMAKE_BUILD_TYPE=Release -DPLCOPEN_BUILD_DEMOS=OFF -DBUILD_TESTING=ON
-cmake --build build-ethercat-linux --parallel 3 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests
-ctest --test-dir build-ethercat-linux -R '^plcopen_core_(adapters|cia402_pdo|feedback_guard)_tests$' --no-tests=error --output-on-failure
+cmake --build build-ethercat-linux --parallel 3 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests plcopen_core_cia402_feedback_tests
+ctest --test-dir build-ethercat-linux -R '^plcopen_core_(adapters|cia402_pdo|feedback_guard|cia402_feedback)_tests$' --no-tests=error --output-on-failure
 ```
 
 Clang 复验时将上述三条命令的构建目录均换为 `build-ethercat-clang`，配置时指定本机编译器，例如 `-DCMAKE_CXX_COMPILER=/usr/bin/clang++-18`。
 
 ### 验证边界
 
-- **本地基线（2026-12-12）**。Windows/MSVC Debug 与 Release、WSL2 Ubuntu 24.04 下 GCC 13.3 和 Clang 18.1.3 Release 各通过 3/3。尚未验证 SOEM 构建、跨平台逐拍比对和真机通信。
+- **本地基线（2026-12-12）**。从干净的 `b97e789a` 新建构建目录，Windows/MSVC Debug 与 Release、WSL2 Ubuntu 24.04 下 GCC 13.3 和 Clang 18.1.3 Release 各通过原三项。加入 T20 后，上述四种构建的四项测试均通过。尚未验证 SOEM 构建、真实主站跨平台逐拍比对和真机通信。
 - **默认测试**限于确定、有界的进程内测试。涉及周期路径的实现还需通过零分配检查、RT 扫描和黄金回放，未声明变更零差异。
 - **显式集成**。网卡枚举、驱动访问、外部进程及真机联调均须单独启用，不进入默认 CTest 或普通 CI。未指定专用网卡时不访问总线。
 - **正式部署**。若选择 [S1a](../compliance/commercial-gate-evidence.md) 路线，在 x86 Linux PREEMPT_RT 上先评估复用 SOEM，再按需对照 [IgH](https://etherlab.org/en_GB/ethercat)。进入 S1 前核对 `main` 分支保护与必需检查。
@@ -163,7 +167,14 @@ plcopen 规划指令，伺服驱动器执行位置环和速度环。先验证指
 
 **SIM-1 已实现（KB-110，2026-12-12）**。[单轴离线对照](../../tools/twin/README.md)使用
 现有 OTG 和 ZVD 整形器，在 45 组合成工况下比较停稳与过冲。独立运行，不要求 VMS、MuJoCo 或 EtherCAT。
-后续 SIM-2 机械负载、SIM-3 通信扰动、SIM-4 通用工况扫描、SIM-5 参数辨识和 SIM-6 实机复验尚未实现。
+
+**[SIM-2 柔性负载](../compliance/sim2-mechanical-load-semantics.md)首批已实现（KB-112）**。
+用 `plcopen_servo_compare --load` 分别报告模拟电机和负载的停稳时间与过冲。
+模型只考虑电机向负载的单向驱动，保留后向欧拉的数值耗散对照。参数未经实机标定。
+
+**[SIM-3 反馈链](../compliance/sim3-feedback-semantics.md)首批已实现（KB-113）**。
+用 `plcopen_servo_compare --feedback` 比较模型停稳时间与主机观测确认时间。固定工况含整拍到达抖动、
+延迟、丢帧、乱序及负载编码器量化，未扰动指令链。SIM-4 通用工况扫描、SIM-5 参数辨识和 SIM-6 实机复验仍待推进。
 
 日常用同一份运动程序和 1 ms 虚拟时钟逐拍推进，比较 §7 的任务指标。模型参数标明来自假设、手册还是实测。
 每轮保存输入、程序版本、模型版本、参数、扰动种子和最差工况。仿真可加速运行，墙钟耗时不能作为 §6 的实时证据。

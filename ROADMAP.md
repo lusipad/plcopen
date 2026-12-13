@@ -30,7 +30,7 @@ sprint 记录）在 [doc/archive/roadmap-history.md](doc/archive/roadmap-history
    为 Latest，[PyPI `pyplcopen==0.21.0`](https://pypi.org/project/pyplcopen/0.21.0/)
    已公开 20 个 wheels 与 1 个 sdist。`ports/plcopen` 与
    `packaging/conan-center` 仍按独立中央 registry 流程固定在 `v0.20.0`。
-2. **P0 v0.20.0 正式发布（已完成）**：版本信号已校准回 pre-1.0，
+3. **P0 v0.20.0 正式发布（已完成）**：版本信号已校准回 pre-1.0，
    [GitHub Release](https://github.com/lusipad/plcopen/releases/tag/v0.20.0)
    与 [PyPI `pyplcopen==0.20.0`](https://pypi.org/project/pyplcopen/0.20.0/)
    已于 2026-07-20 上线；tag 固定到 `7788a85`。候选门禁：
@@ -44,11 +44,11 @@ sprint 记录）在 [doc/archive/roadmap-history.md](doc/archive/roadmap-history
    交付形态为 GitHub source/header-only Release + PyPI 三平台 wheels/sdist；
    [tag 发布工作流](https://github.com/lusipad/plcopen/actions/runs/29709944703)
    5/5 job 全绿，发布了 20 个 wheels 与 1 个 sdist。
-3. **P0 主线复绿（已完成）**：`17932de` 已修复测试辅助函数无谓按值复制
+4. **P0 主线复绿（已完成）**：`17932de` 已修复测试辅助函数无谓按值复制
    `st::Program`；[Windows CI](https://github.com/lusipad/plcopen/actions/runs/29680604789)
    与 [Linux CI](https://github.com/lusipad/plcopen/actions/runs/29680604785) 均通过，
    包括 Linux/Clang 81 文件 `clang-tidy`、GCC 与 ARM64。
-4. **P1 CI 时长恢复（已完成）**：`0195739` 已把 11 项 fuzz CTest 统一移到原生
+5. **P1 CI 时长恢复（已完成）**：`0195739` 已把 11 项 fuzz CTest 统一移到原生
    Nightly，A2/X5 新增专项后日常门当前跑 82 项非 fuzz 测试；[Linux CI](https://github.com/lusipad/plcopen/actions/runs/29682295508)
    中 ARM/QEMU 测试由 28 分 40 秒降至 4 分 57 秒，[Core Nightly](https://github.com/lusipad/plcopen/actions/runs/29682299843)
    11/11 fuzz 仅用 5.30 秒并全绿。`7336379` 在不减少 81 个 TU 或检查项的
@@ -56,13 +56,13 @@ sprint 记录）在 [doc/archive/roadmap-history.md](doc/archive/roadmap-history
    E2 由 22 分 17 秒降至 10 分 31 秒，Linux 总时长由 27 分 59 秒降至
    16 分 46 秒；v0.20.0 候选复验 Linux 为 16 分 29 秒。PR 分支现仅由
    `pull_request` 触发，不再与 feature-branch `push` 重复运行主门禁。
-5. **A1 浮点数值语义合同（已完成）**：`805a363` 已向 header-only consumer
+6. **A1 浮点数值语义合同（已完成）**：`805a363` 已向 header-only consumer
    传递严格浮点选项，并以[数值语义合同](doc/design/core/floating-point-semantics.md)
    和跨平台运行值测试钉死 FMA、舍入、特殊值与超越函数容差；
    [Windows CI](https://github.com/lusipad/plcopen/actions/runs/29688920738)、
    [Linux CI](https://github.com/lusipad/plcopen/actions/runs/29688920705) 与
    [三平台 Wheels](https://github.com/lusipad/plcopen/actions/runs/29688932738) 复验通过。
-6. **无外部前置的软件队列**：v0.20.0、A2 T30 WCET、G1 治理与 X5
+7. **无外部前置的软件队列**：v0.20.0、A2 T30 WCET、G1 治理与 X5
    executor IPC 软件形态均已收口。X5 保留 ADR-0007 进程内承诺环，只在
    `Servo` 边界新增固定 ABI SPSC + 状态双缓冲；Windows/Linux 两进程与
    Linux TSan 已在 [Core Nightly](https://github.com/lusipad/plcopen/actions/runs/29873304328)
@@ -80,7 +80,7 @@ sprint 记录）在 [doc/archive/roadmap-history.md](doc/archive/roadmap-history
    [PR #16](https://github.com/lusipad/plcopen/pull/16) 的
    [Windows/Linux Twin integration](https://github.com/lusipad/plcopen/actions/runs/30024648555)
    与 Windows/Linux 主门禁均已通过。
-7. **维护者授权的软件队列（已完成）**：2026-07-24 已明确按
+8. **维护者授权的软件队列（已完成）**：2026-07-24 已明确按
    **D3 Scope → D1 ST LSP → H1 同步关节流 → T2b 大模型孪生 →
    H3 动力学前馈** 顺序开发。D3 已由
    [PR #23](https://github.com/lusipad/plcopen/pull/23) 合并，合并后的
@@ -139,23 +139,24 @@ sprint 记录）在 [doc/archive/roadmap-history.md](doc/archive/roadmap-history
    均已通过。随后 v0.21.0 已于 2026-07-30 正式发布；Marketplace 仍未发布，
    `ports/plcopen` / `packaging/conan-center` 仍停留在 `v0.20.0`。D2 WASM
    Playground 与 RL 保留候选，不插入本队列。
-8. **v0.21.0 后主干加固与桥接批（已完成，2026-08 ~ 11）**：
+9. **v0.21.0 后主干加固与桥接批（已完成，2026-08 ~ 11）**：
    - 评审加固批（`KB-095/097/101/103`）：边界节点导数、圆弧重心化、指针生命周期契约、310 行轴 `submit` 准入矩阵；
    - SO-ARM101 主机工具与断流停车加固（`KB-035`，PR #40 / #42）；
    - V1 VMS Plant 锁步桥接（`KB-104`，PR #41）：`plcopen.plant/v1`、fake plant 与 `pyplcopen` 反馈/电源/完成态绑定。
-9. **“5 步数学极致化（Math-Max）”封顶队列（2026-11-28 维护者批准定序）**：
+10. **“5 步数学极致化（Math-Max）”封顶队列（2026-11-28 维护者批准定序）**：
    先将纯数学与控制算子层推到无短板封顶，再进入物理硬件/总线闭环：
    - **Step 1 ✅ `T28` 反馈通道毒性防线（`KB-105`，已完成）**：`bridge_feedback` 整帧原子拒收与零分配 `adapters::FeedbackGuard` 已交付并通过全部 11 条拒绝规则、10,000 帧 fuzz 及冻结窗口零分配门；
    - **Step 2 ✅ `KB-059` 全曲线严格弧长重参数化 + `Y3′` TOPP-RA 曲率感知离散周期执行器（`KB-106`，已完成）**：`CubicBezierSegment` / `QuadraticBlendSegment` 完成 5 点 Gauss-Legendre 65 点弧长表重参数化与 Frenet 导数闭环，`topp_executor.h` 交付保包络 $\eta$ 拉伸周期采样与全周期向心校验（[topp-curvature-arclength-semantics.md](doc/compliance/topp-curvature-arclength-semantics.md)）；
    - **Step 3 ✅ `Y5` 三维笛卡尔几何（任意平面圆弧 / `CENTER` / `RADIUS`）+ 6–8 轴位姿前瞻窗口 + Spatial Twist 回读 + L5 7DOF 接入 + `KB-054` 欧氏归一化（`KB-107`，已完成并获 Codex `gpt-6-astra` 签发 `APPROVE`）**：全量落地 3A～3E 及暂存原子提交、冻结零分配门与黄金回放零差异（[y5-cartesian-symmetry-semantics.md](doc/compliance/y5-cartesian-symmetry-semantics.md)）；
    - **Step 4 ✅ `T6 + T11` 控制物理纯数学算子化（`KB-108`，已完成并获 Codex `gpt-6-astra` 签发 `APPROVE`）**：交付零分配 opt-in `exec::MasterTrackingFilter`（$\alpha\text{-}\beta\text{-}\gamma$ PLL 零滞后跟踪 + 严格 Jury 内域校验 + 独立精确整圈与 `std::remainder` Sterbenz 无舍入模解卷绕 + 相位超前外推）、`stream::InputShaper1D`（精确离散正权相量分裂 ZV/ZVD/ZVDD、经二阶分枝定界数值校验的离散双零点级联 EI 及双模态级联，严格凸保全阶包络并区分 `settling_cycles`/`mean_delay_cycles`）与 `exec::PitchErrorTable` / `exec::BacklashCompensator1D`（指数分离 `ScaledTerm` 全三阶求值 PCHIP / 无量纲节点曲率 $C^2$ 样条螺距映射配双向相对精度求逆与防溢出滞回死区 $C^2$ 五次 Hermite 反向间隙平滑），通过全量 `107/107` CTest、RT 扫描 36 文件、20,000 冻结周期零分配门及 18/18 黄金回放零差异（[control-physics-operators-semantics.md](doc/compliance/control-physics-operators-semantics.md)）；
    - **Step 5 ✅ `Y7b2b` 笛卡尔微分流形 $C^2$ 连续 `Aborting` 接管（`KB-109`，已完成并获 Codex `gpt-6-astra` 签发 `APPROVE`，Math-Max 5/5 封顶收口）**：交付零虚表改动、零 RTTI 的 `kin::TranslationPathDifferential`（内建 2D/3D Gantry 与 2R/2R+Z SCARA 闭式解析 $q_s, q_{ss}$ 与 `line_derivative_bounds()` 闭式全局界，生产全程零有限差分 + 独立隐函数定理纯 FK 6 阶 FD 合规 oracle 支持微尺度/大偏置与 `memcmp` 逐位确定性）、`CartesianTakeoverPlanner`（精确容许里程计种子 + `MotionLimits` 无量纲加权投影 + 离线训练集 Pareto 锁定紧凑 `K=6` 模板 + 精确 Rolle 根隔离多项式检验 + 逐拍回放、经认证闭式界长尾 Peano 核证明与 fail-closed `plan_bounded_1d_profile()`，独立 64 场景 holdout Gantry `32/32` / SCARA `32/32` 100%、3 类压力 holdout 0 违规、Windows Release 提交 P99 实测 `~117–124 us` 严格 `<= 250 us`）与 Stage-5B `AxisGroup` 集成（`abort_motion()` 前 `stage_cartesian_takeover()` 原子暂存、全生命周期 `active_safe_limits_` 约束 `Override`/`Stop`/`Interrupt`/`Continue`、严格 1 IK/拍、`q_base` seed 隔离、无死区复合 `read_cartesian_twist`、独立 `cartesian_connector_tcp_tube()`、中途再接管、专用 `GroupStop` 与 20,000 冻结周期零分配，18/18 黄金回放零差异；[cartesian-target-takeover-semantics.md](doc/compliance/cartesian-target-takeover-semantics.md)）。
-10. **硬件与总线（2026-12-12 确认方向）**
+11. **硬件与总线（2026-12-12 确认方向）**
    - **[EtherCAT 跨平台接入](doc/planning/ethercat-igh-work-breakdown.md)**。首选汇川 CiA402 伺服，目标控制周期 **1 ms（1 kHz）**。Windows 本机直连调试，Linux 独立验证，两端优先共用 SOEM。正式部署平台按实测选择，IgH 为 Linux 备选。
-   - **近期工作**。`F2` 虚拟从站已接入默认 CTest，覆盖状态梯形与[固定位置 PDO 收发](core/adapters/README.md#f2-虚拟-cia402-从站)。并行核对汇川型号、固件与 ESI（`F3`），编写首次使能、断线恢复和反馈有效性矩阵（`T20`）。
-   - **真机与交付**。ADR-0006 许可证核验与 `S1a` 桌面台（¥3-5k，1～2 轴）决策完成后推进 `F1→F2→F3`。内核保持 Apache-2.0 开源，选型兼顾设备商闭源应用交付与授权成本。`S1b` 满配台架待共建或资助。
+   - **离线验证**。`F2` 虚拟从站已覆盖状态梯形与[固定位置 PDO 收发](core/adapters/README.md#f2-虚拟-cia402-从站)。[T20](doc/compliance/t20-single-axis-feedback-semantics.md) 验证首次使能、故障锁存和断线恢复。[F3 预审](doc/planning/inovance-drive-compatibility.md)保留 SV660N 为候选，待核具体型号、固件、ESI 和产品码。
+   - **仿真**。[SIM-2](doc/compliance/sim2-mechanical-load-semantics.md) 分开评估模拟电机与负载的定位效果，[SIM-3](doc/compliance/sim3-feedback-semantics.md) 量化反馈延迟、丢帧和编码器分辨率对主机判定的影响。
+   - **真机与交付**。ADR-0006 许可证核验与 `S1a` 桌面台（¥3-5k，1～2 轴）决策完成后推进 `F1→F2→F3`。内核保持 Apache-2.0 开源，选型兼顾设备商闭源应用交付（含 X5 IPC 进程隔离选项）与授权成本。`S1b` 满配台架待共建或资助。
    - **`Stage-1` 物理闭环中间基线**：在连接 #2 开环精度与 #1/#4 产线部署之间补齐 `S1a` 动态跟随误差/硬件回零锁存及 `R2` SO-ARM101 串口真机闭环证据。
-11. **完成面守护**：PLCopen/Beckhoff C0→C6 与 ST L0→L7、L∀ 已完成；只
+12. **完成面守护**：PLCopen/Beckhoff C0→C6 与 ST L0→L7、L∀ 已完成；只
    维护能力矩阵、特性表和限制注册表不漂移，不扩张到 IDE、Safety、CNC。
    商用门板已关闭的软件面保持不回退，台架、部署、认证和日历证据不以
    软件模拟冒充。
