@@ -41,7 +41,7 @@
 - **代码归属**。遵循 [ADR-0004](../design/decisions/0004-servo-adapter-interface.md)
   和 [ADR-0007](../design/decisions/0007-executor-committed-trajectory.md)。规划线程独占轴模型，
   周期线程消费承诺帧，宿主负责主站调用、DC 时钟锁相和反馈传递。复用 [Servo](../../core/adapters/servo.h)
-  接口及 CiA402 状态机。进入 F1 前，将 [T20](../compliance/t20-single-axis-feedback-semantics.md) 已验证的纯内存、零 OS 依赖单轴协调逻辑（有符号无溢出计数编解码、首次使能实位对齐、采样证据前置检查与故障锁存清队列）收拢为单一生产侧无 OS 依赖头文件，避免测试夹具与 `plcopen-fieldbus` 宿主维护两套实现。
+  接口及 CiA402 状态机。进入 F1 前，按[单轴 CiA402 协调原语规格草案](../compliance/cia402-axis-coordinator-semantics.md)将 [T20](../compliance/t20-single-axis-feedback-semantics.md) 已验证的纯内存、零 OS 依赖单轴协调逻辑（16 位状态字掩码与 `0x6061` 模式解码、有符号无溢出计数编解码、首次使能实位对齐、采样证据前置检查与故障锁存清队列）收拢为 `core/adapters/` 单一生产侧头文件，避免测试夹具与 `plcopen-fieldbus` 宿主维护两套实现。
   平台差异限定在网卡选择与权限、时钟与调度、系统依赖和构建配置。
   驱动映射、单位换算、故障判定不按操作系统分叉。独立工程另测周期预算与分配，日志在非实时侧落盘。
 - **支持范围**。首期 SOEM 验收采用 Windows x64 和 Linux x86_64。
