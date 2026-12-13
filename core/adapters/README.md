@@ -54,3 +54,11 @@ T28 反馈通道毒性防线（KB-105，`servo.h` + `feedback_guard.h`）：`bri
 
 这是默认 CTest 的固定位置映射。在线 PDO 配置、驱动方言、EtherCAT 主站和物理停车留给后续总线与台架验证。
 单独运行用 `ctest --test-dir build-sync -C Debug -R plcopen_core_cia402_pdo_tests --no-tests=error --output-on-failure`。
+
+### T20 单轴反馈对拍（KB-111）
+
+[测试宿主](../test/virtual_cia402_axis.h)逐拍读取上一拍反馈，再决定是否发出位置目标。
+它将采样序号、WKC、模式确认及可选测量的有效性与位置 PDO 分开注入。单次毛刺保留待发目标，
+锁存故障则撤销该目标，并检查轴模型的活动和缓冲命令错误记录。复位、重新使能和新运动分别验证。
+两拍确认窗口与拒绝阈值只用于测试。见 [T20 矩阵](../../doc/compliance/t20-single-axis-feedback-semantics.md)
+和 `plcopen_core_cia402_feedback_tests`。这些测试不访问网卡或驱动器，不证明实际停车效果。

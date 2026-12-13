@@ -1,0 +1,20 @@
+# F3 汇川驱动选型预审
+
+> 2026-12-12 · 对应[跨平台接入计划第 2 项](ethercat-igh-work-breakdown.md)。品牌已定，具体型号未定。
+> SV660N 仅作资料候选。尚无目标订货号、固件、配套 ESI 文件或设备回读，不能据此生成真机默认配置。
+
+**保留 SV660N 作为 1 ms CSP 候选，暂不锁定型号。** [汇川产品页](https://www.inovance.eu/products/servo-drives-motors/sv660n-servo-drives)列出 EtherCAT 与 CiA402。
+下表页码均为汇川 [SV660N Advanced User Guide，19011236，A00，2020-10](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=1) 的 **PDF 页码**。
+手册 §7.2.2、§7.3 表明同步周期可取 125 µs 的整数倍，1 ms 为 8 倍。该结论限于系列资料，不能证明主站在实机上的抖动或跟随性能。
+
+| 检查项 | 系列资料证据 | 尚需核对 |
+|---|---|---|
+| 身份与修订 | `0x1018:01/02/03` 对应厂商、产品、修订号。**产品码冲突**：正文 [p.317](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=317) 列 786696（`0x000C0108`），附录 [p.520](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=520) 列 `0x000C010D`（786701） | 不选用任一示例值。取得完整订货号、`0x1009/100A` 硬件与软件版本、对应 ESI 的文件名与哈希，逐项比对 ESI、设备身份回读与厂商说明 |
+| 同步与模式 | [p.210](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=210)、[p.421](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=421) 列出 CSP 与 DC SYNC0；[p.330](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=330)–331 的 `0x1C32/1C33:02` 为周期（ns）。[p.209](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=209) 的 `0x6060:00` 请求、`0x6061:00` 显示均为 INT8，CSP 对应 8 | 核对 ESI 的 DC 声明、实际周期是否为 1,000,000 ns、同步偏差、模式显示与驱动状态。请求值不能代替显示值 |
+| PDO 方向与位宽 | 以从站为准。[p.555](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=555)–556 列 Rx 控制字 `0x6040:00` UINT16、目标 `0x607A:00` INT32；Tx 状态字 `0x6041:00` UINT16、实位 `0x6064:00` INT32。[p.417](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=417) 的固定映射 `0x1701/1B01` 为 12/28 字节，未含模式对；`0x1702/1B02` 为 19/25 字节，含模式对 | 按 [p.419](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=419) 核对 `0x1C12/1C13` 实际分配、逐项顺序、位偏移、长度及模式回读通道。[F2 的 6/6 字节](../../core/adapters/README.md#f2-虚拟-cia402-从站)仅为测试夹具 |
+| 比例、方向与零点 | CSP 的 `0x607A` 是绝对目标，`0x60B0` 参与目标偏移（[p.213](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=213)）。`0x607E` 涉及极性，`0x6091:01/02` 涉及电子齿轮（[p.395](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=395)、[p.397](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=397)），`0x607C` 为回零偏移（[p.248](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=248)） | 核对反馈参考单位、编码器分辨率、机构传动比、方向与零偏，保留原始整数和工程单位对照。不能把参考单位直接当编码器计数 |
+| 样本新鲜度 | **待核**。在 [p.417](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=417)–419 所列 PDO 中未识别出逐拍编码器采样序号或更新标志。[p.557](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=557) 的 `0x60D5`～`0x60D8` 是探针边沿计数 | 向厂商核对是否有可用的采样证据。证据不足时标为未知，不能仅用 WKC、DC 时间或位置是否变化判定 |
+| 硬件锁存 | [p.401](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=401)–402 的 `0x60B8/60B9` 为探针功能与状态，`0x60BA/60BB` 为探针 1 的正、负沿锁存位置（INT32） | 核对实际信号源、边沿、回零事件与可读映射。对同一事件比对驱动锁存与软件捕获，单独保留偏差。[KB-022](../compliance/known-boundaries.md) 仅覆盖软件捕获 |
+| 通信中断 | [p.429](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=429)、[p.461](https://www.inovance.eu/fileadmin/downloads/Servo_drives_and_motors/SV660N_Advanced_User_Guide.pdf#page=461)–462 列出 SYNC 丢失、帧丢失、数据更新超时等 EE08 子码，且 MCU 软件版本影响故障细分 | 按固件核对超时条件、驱动反应、复位语义以及 `0x603F/203F` 的记录。故障代码不能证明物理停稳，台架另按[现场边界](../compliance/sto-ss1-integration-boundary.md)验收 |
+
+**定型条件**：身份冲突未解决或 ESI 缺失时只保留资料候选。若具体版本不支持 1 ms CSP、缺少必要回读或无法验证所需锁存，记录缺项并比较其他汇川型号。Windows 与 Linux 共享核定后的驱动映射，分别留存平台时序证据。
