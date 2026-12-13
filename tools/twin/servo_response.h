@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <iosfwd>
 #include <optional>
 
@@ -32,6 +33,8 @@ struct Metrics
 };
 
 bool measure(const Series &position, Metrics &result);
+// Generate the shared SIM-1/SIM-2 inputs and return the shaper tail in ticks.
+std::optional<std::size_t> comparison_commands(Series &plain, Series &shaped);
 bool write_comparison(std::ostream &out, bool trace);
 
 } // namespace plcopen::tools::twin

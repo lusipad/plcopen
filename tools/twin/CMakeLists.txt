@@ -3,7 +3,7 @@ if(MSVC)
 endif()
 
 if(PLCOPEN_BUILD_DEMOS)
-  add_executable(plcopen_servo_compare servo_compare.cpp servo_response.cpp)
+  add_executable(plcopen_servo_compare servo_compare.cpp servo_response.cpp mechanical_load.cpp)
   target_link_libraries(plcopen_servo_compare PRIVATE plcopen::core)
 endif()
 
@@ -12,4 +12,9 @@ if(BUILD_TESTING AND PLCOPEN_BUILD_CORE_TESTS)
   target_link_libraries(plcopen_servo_response_tests PRIVATE plcopen::core)
   plcopen_core_rt_compile_options(plcopen_servo_response_tests)
   add_test(NAME plcopen_servo_response_tests COMMAND plcopen_servo_response_tests)
+
+  add_executable(plcopen_mechanical_load_tests mechanical_load_tests.cpp mechanical_load.cpp servo_response.cpp)
+  target_link_libraries(plcopen_mechanical_load_tests PRIVATE plcopen::core)
+  plcopen_core_rt_compile_options(plcopen_mechanical_load_tests)
+  add_test(NAME plcopen_mechanical_load_tests COMMAND plcopen_mechanical_load_tests)
 endif()

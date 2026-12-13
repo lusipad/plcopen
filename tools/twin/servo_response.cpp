@@ -78,34 +78,42 @@ bool measure(const Series &position, Metrics &result)
     return std::isfinite(result.overshoot_pct);
 }
 
-bool write_comparison(std::ostream &out, bool trace)
+std::optional<std::size_t> comparison_commands(Series &plain, Series &shaped)
 {
     using namespace plcopen::core;
     constexpr int move_ms = 60;
     const auto plan =
         otg::solve_fixed_time({0, 0, 0}, {1, 0, 0}, {0.04, 0.002, 0.002, 0.0004}, move_ms);
     if (!plan)
-        return false;
+        return std::nullopt;
 
     stream::InputShaperConfig config{};
     config.mode_count = 1;
     config.mode[0] = {stream::InputShaperType::zvd, 20.0 / 1000, 0.05};
     stream::InputShaper1D shaper;
     if (shaper.configure(config) != rt::ErrorCode::ok || shaper.prime(0.0) != rt::ErrorCode::ok)
-        return false;
+        return std::nullopt;
 
-    Series plain{};
-    Series shaped{};
     for (int k = 0; k <= EndMs; ++k)
     {
         const auto tick = rt::CycleTick::from_cycles(std::min(k, move_ms));
         const auto input = otg::sample(plan.value(), tick);
         otg::State1D output{};
         if (shaper.step(input, output) != rt::ErrorCode::ok)
-            return false;
+            return std::nullopt;
         plain[k] = input.position;
         shaped[k] = output.position;
     }
+    return shaper.settling_cycles();
+}
+
+bool write_comparison(std::ostream &out, bool trace)
+{
+    Series plain{};
+    Series shaped{};
+    const auto tail = comparison_commands(plain, shaped);
+    if (!tail)
+        return false;
 
     out << std::setprecision(15) << "model,hz,damping,delay_ms,";
     out << (trace ? "t_ms,cmd_A,cmd_B,position_A,position_B\n"
@@ -139,7 +147,7 @@ bool write_comparison(std::ostream &out, bool trace)
         else
         {
             prefix();
-            out << shaper.settling_cycles() << ',';
+            out << *tail << ',';
             if (ma.confirmed_ms)
                 out << *ma.confirmed_ms;
             out << ',';
