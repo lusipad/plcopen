@@ -66,3 +66,10 @@ T28 反馈通道毒性防线（KB-105，`servo.h` + `feedback_guard.h`）：`bri
 `plcopen-fieldbus` 宿主共用同一份实现。见 [T20 矩阵](../../doc/compliance/t20-single-axis-feedback-semantics.md)、
 [协调原语矩阵](../../doc/compliance/cia402-axis-coordinator-semantics.md)、`plcopen_core_cia402_feedback_tests`
 与 `plcopen_core_cia402_coordinator_tests`。这些测试不访问网卡或驱动器，不证明实际停车效果。
+
+### F2 过程数据逐拍回放与首失配定位（KB-116）
+
+公开头 `cia402_pdo_replay.h`（KB-116）定义排除墙钟和网卡标识的定长 `Cia402ProcessTraceRecord`（`32` 字节 PDO 容量）、
+无未对齐强转的小端读写原语与 `compare_pdo_traces` 首失配定位器，用于在主仓及后续 `plcopen-fieldbus` 双平台离线联调中逐拍比对
+`TxPDO`/`RxPDO` 字节、采样序号、协调结果与错误码，精确报告首个分叉逻辑拍、字段与字节偏移。见
+[F2 回放矩阵](../../doc/compliance/f2-pdo-replay-comparator-semantics.md) 与 `plcopen_core_cia402_pdo_replay_tests`。

@@ -1,6 +1,6 @@
 # F2 双平台过程数据逐拍回放与差异定位语义矩阵
 
-> 状态：**草案，待维护者批准**（2026-12-13 起草，涵盖 D1～D5 及小端字节编解码、五类反例检出与跨平台标准序列对拍三个测试入口；按 `CLAUDE.md` 硬规则 1，批准前不写实现）。
+> 状态：**已批准（2026-12-13，维护者确认 D1～D5 及小端字节编解码、五类变异首拍定位与标准序列自对拍/零分配三个测试入口）**。
 > 接续 [T20 单轴反馈对拍](t20-single-axis-feedback-semantics.md)（`KB-111`）与 [单轴 CiA402 协调原语](cia402-axis-coordinator-semantics.md)（`KB-115`），对应 [EtherCAT 跨平台接入计划 §3 第 6 项](../planning/ethercat-igh-work-breakdown.md)。
 > 目标是在接入真实 SOEM 套接字前，在 `core/adapters/` 固化无 OS 依赖的过程数据逐拍记录格式、安全小端字节编解码与首个差异定位器，使 Windows 与 Linux 两端以及后续 `plcopen-fieldbus` 主站调用边界共用同一套逐字节离线对拍标尺。
 
@@ -44,3 +44,9 @@
 |---|---|
 | 从 ESI XML / ENI 文件动态解析 PDO 偏移表 | 首轮暂缓通用 ESI/ENI 解析器，静态拓扑映射由第 7 项单独定义 |
 | 独立工程 `plcopen-fieldbus` 中替换 SOEM `ec_send/receive_processdata` 的宿主胶水 | 依赖第 5 项（SOEM/Npcap 许可证核验与独立仓构建接入）完成后对接本头文件 |
+
+## 6. 实现记录（2026-12-13，KB-116）
+
+- [过程数据逐拍回放与比对头](../../core/adapters/cia402_pdo_replay.h) 实现定长 `Cia402ProcessTraceRecord`（排除墙钟与网卡标识）、无未对齐强转的小端读写函数、`compare_pdo_traces` 首失配定位器与 FNV-1a 规范化序列摘要 `compute_pdo_trace_digest`，纳入 `cmake/rt_safety_scan.cmake`（40 文件）及 CMake 安装导出。
+- [专项测试](../../core/test/cia402_pdo_replay_tests.cpp) 经先行跑红后，以 25 字节非对齐手工向量验证正负极值与越界零改动，并在 10 拍多阶段标准序列（未使能 → 延迟确认对齐 → 正反向步进 → 单拍毛刺保持 → 掉线命令退役 → 显式复位与重使能）上逐一检出字节偏移错位、漏拍、重复采样序号、比例符号反转、状态/错误码篡改、非预期发帧与序列截断，首失配下标、字段枚举和字节偏移全部精确命中。
+- [冻结窗口分配门](../../core/test/a2_alloc_guard_tests.cpp) 覆盖逐拍 PDO 写入、序列比对与摘要计算的 20,000 拍零堆分配检查，18 份黄金回放逐位不变。

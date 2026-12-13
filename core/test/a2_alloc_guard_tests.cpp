@@ -12,6 +12,7 @@
 #include <cstring>
 
 #include "adapters/cia402_axis_coordinator.h"
+#include "adapters/cia402_pdo_replay.h"
 #include "adapters/feedback_guard.h"
 #include "adapters/feetech.h"
 #include "axis/group.h"
@@ -530,6 +531,7 @@ int main(int argc, char **argv)
     // decoding, and FeedbackGuard glitch hold in the frozen zero-alloc window.
     static axis::AxisModel cia402_coord_axis;
     static adapters::Cia402AxisCoordinator cia402_coord;
+    static adapters::Cia402ProcessTraceRecord cia402_trace_pair[2];
     cia402_coord_axis.set_power_feedback(false);
     {
         adapters::Cia402CoordinatorConfig coord_cfg{};
@@ -591,6 +593,21 @@ int main(int argc, char **argv)
                     g_frozen = false;
                     return fail("cia402 coordinator frozen held");
                 }
+            }
+            cia402_trace_pair[0].cycle = coord_sample.sequence;
+            cia402_trace_pair[0].has_sequence = true;
+            cia402_trace_pair[0].sequence = coord_sample.sequence;
+            cia402_trace_pair[0].tx_length = 6U;
+            (void)adapters::write_pdo_le_u16(cia402_trace_pair[0].tx_bytes, 6U, 0U, 0x1637U);
+            (void)adapters::write_pdo_le_i32(cia402_trace_pair[0].tx_bytes, 6U, 2U,
+                                             coord_sample.raw_position_counts);
+            cia402_trace_pair[1] = cia402_trace_pair[0];
+            if (!adapters::compare_pdo_traces(&cia402_trace_pair[0], 1U, &cia402_trace_pair[1], 1U)
+                     .matched ||
+                !adapters::compute_pdo_trace_digest(&cia402_trace_pair[0], 1U))
+            {
+                g_frozen = false;
+                return fail("cia402 pdo replay frozen compare");
             }
         }
         if (feedback_guard.apply(master, (i & 1LL) != 0 ? guard_glitch : guard_clean) !=
