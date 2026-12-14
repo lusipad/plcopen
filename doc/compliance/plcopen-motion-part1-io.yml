@@ -7,494 +7,494 @@ rows:
     name: 'MC_Power'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF}
-      - {direction: input, class: B, name: Enable, st_type: BOOL}
-      - {direction: input, class: E, name: EnablePositive, st_type: BOOL}
-      - {direction: input, class: E, name: EnableNegative, st_type: BOOL}
-      - {direction: output, class: B, name: Status, st_type: BOOL}
-      - {direction: output, class: E, name: Valid, st_type: BOOL}
-      - {direction: output, class: B, name: Error, st_type: BOOL}
-      - {direction: output, class: E, name: ErrorID, st_type: DINT}
+      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF, support: Yes, evidence: 'FbPower.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Enable, st_type: BOOL, support: Yes, evidence: 'FbPower.enable (ST BOOL via direct)'}
+      - {direction: input, class: E, name: EnablePositive, st_type: BOOL, support: Yes, evidence: 'FbPower.enable_positive (ST BOOL via direct) -- directional inhibit enforced by AxisModel::set_power (KB-079 D-03)'}
+      - {direction: input, class: E, name: EnableNegative, st_type: BOOL, support: Yes, evidence: 'FbPower.enable_negative (ST BOOL via direct) -- directional inhibit enforced by AxisModel::set_power (KB-079 D-03)'}
+      - {direction: output, class: B, name: Status, st_type: BOOL, support: Yes, evidence: 'FbPower.status (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Valid, st_type: BOOL, support: Yes, evidence: 'FbPower.valid (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, st_type: BOOL, support: Yes, evidence: 'FbPower.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, st_type: DINT, support: Yes, evidence: 'FbPower.error_id (ST DINT via direct)'}
   - number: '3.2'
     name: 'MC_Home'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF}
-      - {direction: input, class: B, name: Execute, st_type: BOOL}
-      - {direction: input, class: B, name: Position, st_type: LREAL}
-      - {direction: input, class: E, name: BufferMode, st_type: MC_BUFFER_MODE}
-      - {direction: output, class: B, name: Done, st_type: BOOL}
-      - {direction: output, class: E, name: Busy, st_type: BOOL}
-      - {direction: output, class: E, name: Active, st_type: BOOL}
-      - {direction: output, class: E, name: CommandAborted, st_type: BOOL}
-      - {direction: output, class: B, name: Error, st_type: BOOL}
-      - {direction: output, class: E, name: ErrorID, st_type: DINT}
+      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF, support: Yes, evidence: 'FbHome.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, st_type: BOOL, support: Yes, evidence: 'FbHome.execute (ST BOOL via direct)'}
+      - {direction: input, class: B, name: Position, st_type: LREAL, support: Yes, evidence: 'FbHome.position (ST LREAL via direct)'}
+      - {direction: input, class: E, name: BufferMode, st_type: MC_BUFFER_MODE, support: Yes, evidence: 'FbHome.buffer_mode (ST MC_BUFFER_MODE via enum_cast)'}
+      - {direction: output, class: B, name: Done, st_type: BOOL, support: Yes, evidence: 'FbHome.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, st_type: BOOL, support: Yes, evidence: 'FbHome.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, st_type: BOOL, support: Yes, evidence: 'FbHome.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, st_type: BOOL, support: Yes, evidence: 'FbHome.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, st_type: BOOL, support: Yes, evidence: 'FbHome.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, st_type: DINT, support: Yes, evidence: 'FbHome.outputs.error_id (ST DINT via direct)'}
   - number: '3.3'
     name: 'MC_Stop'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF}
-      - {direction: input, class: B, name: Execute, st_type: BOOL}
-      - {direction: input, class: E, name: Deceleration, st_type: LREAL}
-      - {direction: input, class: E, name: Jerk, st_type: LREAL}
-      - {direction: output, class: B, name: Done, st_type: BOOL}
-      - {direction: output, class: E, name: Busy, st_type: BOOL}
-      - {direction: output, class: E, name: CommandAborted, st_type: BOOL}
-      - {direction: output, class: B, name: Error, st_type: BOOL}
-      - {direction: output, class: E, name: ErrorID, st_type: DINT}
+      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF, support: Yes, evidence: 'FbStop.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, st_type: BOOL, support: Yes, evidence: 'FbStop.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: Deceleration, st_type: LREAL, support: Yes, evidence: 'FbStop.deceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Jerk, st_type: LREAL, support: Yes, evidence: 'FbStop.jerk (ST LREAL via direct)'}
+      - {direction: output, class: B, name: Done, st_type: BOOL, support: Yes, evidence: 'FbStop.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, st_type: BOOL, support: Yes, evidence: 'FbStop.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, st_type: BOOL, support: Yes, evidence: 'FbStop.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, st_type: BOOL, support: Yes, evidence: 'FbStop.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, st_type: DINT, support: Yes, evidence: 'FbStop.outputs.error_id (ST DINT via direct)'}
   - number: '3.4'
     name: 'MC_Halt'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF}
-      - {direction: input, class: B, name: Execute, st_type: BOOL}
-      - {direction: input, class: E, name: Deceleration, st_type: LREAL}
-      - {direction: input, class: E, name: Jerk, st_type: LREAL}
-      - {direction: input, class: E, name: BufferMode, st_type: MC_BUFFER_MODE}
-      - {direction: output, class: B, name: Done, st_type: BOOL}
-      - {direction: output, class: E, name: Busy, st_type: BOOL}
-      - {direction: output, class: E, name: Active, st_type: BOOL}
-      - {direction: output, class: E, name: CommandAborted, st_type: BOOL}
-      - {direction: output, class: B, name: Error, st_type: BOOL}
-      - {direction: output, class: E, name: ErrorID, st_type: DINT}
+      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF, support: Yes, evidence: 'FbHalt.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, st_type: BOOL, support: Yes, evidence: 'FbHalt.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: Deceleration, st_type: LREAL, support: Yes, evidence: 'FbHalt.deceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Jerk, st_type: LREAL, support: Yes, evidence: 'FbHalt.jerk (ST LREAL via direct)'}
+      - {direction: input, class: E, name: BufferMode, st_type: MC_BUFFER_MODE, support: Yes, evidence: 'FbHalt.buffer_mode (ST MC_BUFFER_MODE via enum_cast)'}
+      - {direction: output, class: B, name: Done, st_type: BOOL, support: Yes, evidence: 'FbHalt.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, st_type: BOOL, support: Yes, evidence: 'FbHalt.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, st_type: BOOL, support: Yes, evidence: 'FbHalt.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, st_type: BOOL, support: Yes, evidence: 'FbHalt.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, st_type: BOOL, support: Yes, evidence: 'FbHalt.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, st_type: DINT, support: Yes, evidence: 'FbHalt.outputs.error_id (ST DINT via direct)'}
   - number: '3.5'
     name: 'MC_MoveAbsolute'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF}
-      - {direction: input, class: B, name: Execute, st_type: BOOL}
-      - {direction: input, class: E, name: ContinuousUpdate, st_type: BOOL}
-      - {direction: input, class: B, name: Position, st_type: LREAL}
-      - {direction: input, class: B, name: Velocity, st_type: LREAL}
-      - {direction: input, class: E, name: Acceleration, st_type: LREAL}
-      - {direction: input, class: E, name: Deceleration, st_type: LREAL}
-      - {direction: input, class: E, name: Jerk, st_type: LREAL}
-      - {direction: input, class: B, name: Direction, st_type: MC_DIRECTION}
-      - {direction: input, class: E, name: BufferMode, st_type: MC_BUFFER_MODE}
-      - {direction: output, class: B, name: Done, st_type: BOOL}
-      - {direction: output, class: E, name: Busy, st_type: BOOL}
-      - {direction: output, class: E, name: Active, st_type: BOOL}
-      - {direction: output, class: E, name: CommandAborted, st_type: BOOL}
-      - {direction: output, class: B, name: Error, st_type: BOOL}
-      - {direction: output, class: E, name: ErrorID, st_type: DINT}
+      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF, support: Yes, evidence: 'FbMoveAbsolute.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, st_type: BOOL, support: Yes, evidence: 'FbMoveAbsolute.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ContinuousUpdate, st_type: BOOL, support: Yes, evidence: 'FbMoveAbsolute.continuous_update (ST BOOL via direct)'}
+      - {direction: input, class: B, name: Position, st_type: LREAL, support: Yes, evidence: 'FbMoveAbsolute.position (ST LREAL via direct)'}
+      - {direction: input, class: B, name: Velocity, st_type: LREAL, support: Yes, evidence: 'FbMoveAbsolute.velocity (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Acceleration, st_type: LREAL, support: Yes, evidence: 'FbMoveAbsolute.acceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Deceleration, st_type: LREAL, support: Yes, evidence: 'FbMoveAbsolute.deceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Jerk, st_type: LREAL, support: Yes, evidence: 'FbMoveAbsolute.jerk (ST LREAL via direct)'}
+      - {direction: input, class: B, name: Direction, st_type: MC_DIRECTION, support: Yes, evidence: 'FbMoveAbsolute.direction (ST MC_DIRECTION via enum_cast) -- linear axis sign rule without modulo multi-turn shortest_way (KB-079)'}
+      - {direction: input, class: E, name: BufferMode, st_type: MC_BUFFER_MODE, support: Yes, evidence: 'FbMoveAbsolute.buffer_mode (ST MC_BUFFER_MODE via enum_cast) -- Aborting Buffered BlendingLow and BlendingHigh supported (KB-071)'}
+      - {direction: output, class: B, name: Done, st_type: BOOL, support: Yes, evidence: 'FbMoveAbsolute.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, st_type: BOOL, support: Yes, evidence: 'FbMoveAbsolute.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, st_type: BOOL, support: Yes, evidence: 'FbMoveAbsolute.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, st_type: BOOL, support: Yes, evidence: 'FbMoveAbsolute.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, st_type: BOOL, support: Yes, evidence: 'FbMoveAbsolute.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, st_type: DINT, support: Yes, evidence: 'FbMoveAbsolute.outputs.error_id (ST DINT via direct)'}
   - number: '3.6'
     name: 'MC_MoveRelative'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF}
-      - {direction: input, class: B, name: Execute, st_type: BOOL}
-      - {direction: input, class: E, name: ContinuousUpdate, st_type: BOOL}
-      - {direction: input, class: B, name: Distance, st_type: LREAL}
-      - {direction: input, class: E, name: Velocity, st_type: LREAL}
-      - {direction: input, class: E, name: Acceleration, st_type: LREAL}
-      - {direction: input, class: E, name: Deceleration, st_type: LREAL}
-      - {direction: input, class: E, name: Jerk, st_type: LREAL}
-      - {direction: input, class: E, name: BufferMode, st_type: MC_BUFFER_MODE}
-      - {direction: output, class: B, name: Done, st_type: BOOL}
-      - {direction: output, class: E, name: Busy, st_type: BOOL}
-      - {direction: output, class: E, name: Active, st_type: BOOL}
-      - {direction: output, class: E, name: CommandAborted, st_type: BOOL}
-      - {direction: output, class: B, name: Error, st_type: BOOL}
-      - {direction: output, class: E, name: ErrorID, st_type: DINT}
+      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF, support: Yes, evidence: 'FbMoveRelative.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, st_type: BOOL, support: Yes, evidence: 'FbMoveRelative.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ContinuousUpdate, st_type: BOOL, support: Yes, evidence: 'FbMoveRelative.continuous_update (ST BOOL via direct)'}
+      - {direction: input, class: B, name: Distance, st_type: LREAL, support: Yes, evidence: 'FbMoveRelative.distance (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Velocity, st_type: LREAL, support: Yes, evidence: 'FbMoveRelative.velocity (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Acceleration, st_type: LREAL, support: Yes, evidence: 'FbMoveRelative.acceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Deceleration, st_type: LREAL, support: Yes, evidence: 'FbMoveRelative.deceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Jerk, st_type: LREAL, support: Yes, evidence: 'FbMoveRelative.jerk (ST LREAL via direct)'}
+      - {direction: input, class: E, name: BufferMode, st_type: MC_BUFFER_MODE, support: Yes, evidence: 'FbMoveRelative.buffer_mode (ST MC_BUFFER_MODE via enum_cast)'}
+      - {direction: output, class: B, name: Done, st_type: BOOL, support: Yes, evidence: 'FbMoveRelative.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, st_type: BOOL, support: Yes, evidence: 'FbMoveRelative.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, st_type: BOOL, support: Yes, evidence: 'FbMoveRelative.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, st_type: BOOL, support: Yes, evidence: 'FbMoveRelative.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, st_type: BOOL, support: Yes, evidence: 'FbMoveRelative.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, st_type: DINT, support: Yes, evidence: 'FbMoveRelative.outputs.error_id (ST DINT via direct)'}
   - number: '3.7'
     name: 'MC_MoveAdditive'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF}
-      - {direction: input, class: B, name: Execute, st_type: BOOL}
-      - {direction: input, class: E, name: ContinuousUpdate, st_type: BOOL}
-      - {direction: input, class: B, name: Distance, st_type: LREAL}
-      - {direction: input, class: E, name: Velocity, st_type: LREAL}
-      - {direction: input, class: E, name: Acceleration, st_type: LREAL}
-      - {direction: input, class: E, name: Deceleration, st_type: LREAL}
-      - {direction: input, class: E, name: Jerk, st_type: LREAL}
-      - {direction: input, class: E, name: BufferMode, st_type: MC_BUFFER_MODE}
-      - {direction: output, class: B, name: Done, st_type: BOOL}
-      - {direction: output, class: E, name: Busy, st_type: BOOL}
-      - {direction: output, class: E, name: Active, st_type: BOOL}
-      - {direction: output, class: E, name: CommandAborted, st_type: BOOL}
-      - {direction: output, class: B, name: Error, st_type: BOOL}
-      - {direction: output, class: E, name: ErrorID, st_type: DINT}
+      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF, support: Yes, evidence: 'FbMoveAdditive.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, st_type: BOOL, support: Yes, evidence: 'FbMoveAdditive.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ContinuousUpdate, st_type: BOOL, support: Yes, evidence: 'FbMoveAdditive.continuous_update (ST BOOL via direct)'}
+      - {direction: input, class: B, name: Distance, st_type: LREAL, support: Yes, evidence: 'FbMoveAdditive.distance (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Velocity, st_type: LREAL, support: Yes, evidence: 'FbMoveAdditive.velocity (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Acceleration, st_type: LREAL, support: Yes, evidence: 'FbMoveAdditive.acceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Deceleration, st_type: LREAL, support: Yes, evidence: 'FbMoveAdditive.deceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Jerk, st_type: LREAL, support: Yes, evidence: 'FbMoveAdditive.jerk (ST LREAL via direct)'}
+      - {direction: input, class: E, name: BufferMode, st_type: MC_BUFFER_MODE, support: Yes, evidence: 'FbMoveAdditive.buffer_mode (ST MC_BUFFER_MODE via enum_cast)'}
+      - {direction: output, class: B, name: Done, st_type: BOOL, support: Yes, evidence: 'FbMoveAdditive.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, st_type: BOOL, support: Yes, evidence: 'FbMoveAdditive.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, st_type: BOOL, support: Yes, evidence: 'FbMoveAdditive.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, st_type: BOOL, support: Yes, evidence: 'FbMoveAdditive.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, st_type: BOOL, support: Yes, evidence: 'FbMoveAdditive.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, st_type: DINT, support: Yes, evidence: 'FbMoveAdditive.outputs.error_id (ST DINT via direct)'}
   - number: '3.8'
     name: 'MC_MoveSuperimposed'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: E, name: ContinuousUpdate}
-      - {direction: input, class: B, name: Distance}
-      - {direction: input, class: E, name: VelocityDiff, st_type: LREAL, binding: metadata_only}
-      - {direction: input, class: E, name: Acceleration}
-      - {direction: input, class: E, name: Deceleration}
-      - {direction: input, class: E, name: Jerk}
-      - {direction: output, class: B, name: Done}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: E, name: CommandAborted}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: E, name: CoveredDistance}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbMoveSuperimposed.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbMoveSuperimposed.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ContinuousUpdate, support: Yes, evidence: 'FbMoveSuperimposed.continuous_update (ST BOOL via direct)'}
+      - {direction: input, class: B, name: Distance, support: Yes, evidence: 'FbMoveSuperimposed.distance (ST LREAL via direct)'}
+      - {direction: input, class: E, name: VelocityDiff, st_type: LREAL, binding: metadata_only, support: Yes, evidence: 'FbMoveSuperimposed.velocity (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Acceleration, support: Yes, evidence: 'FbMoveSuperimposed.acceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Deceleration, support: Yes, evidence: 'FbMoveSuperimposed.deceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Jerk, support: Yes, evidence: 'FbMoveSuperimposed.jerk (ST LREAL via direct)'}
+      - {direction: output, class: B, name: Done, support: Yes, evidence: 'FbMoveSuperimposed.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbMoveSuperimposed.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, support: Yes, evidence: 'FbMoveSuperimposed.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbMoveSuperimposed.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbMoveSuperimposed.outputs.error_id (ST DINT via direct)'}
+      - {direction: output, class: E, name: CoveredDistance, support: Yes, evidence: 'FbMoveSuperimposed.covered_distance (ST LREAL via direct)'}
   - number: '3.9'
     name: 'MC_HaltSuperimposed'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: E, name: Deceleration}
-      - {direction: input, class: E, name: Jerk}
-      - {direction: output, class: B, name: Done}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: E, name: CommandAborted}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbHaltSuperimposed.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbHaltSuperimposed.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: Deceleration, support: Yes, evidence: 'FbHaltSuperimposed.deceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Jerk, support: Yes, evidence: 'FbHaltSuperimposed.jerk (ST LREAL via direct)'}
+      - {direction: output, class: B, name: Done, support: Yes, evidence: 'FbHaltSuperimposed.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbHaltSuperimposed.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, support: Yes, evidence: 'FbHaltSuperimposed.outputs.command_aborted (ST BOOL via direct) -- remains false because this FB is the superimposed halt initiator'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbHaltSuperimposed.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbHaltSuperimposed.outputs.error_id (ST DINT via direct)'}
   - number: '3.10'
     name: 'MC_MoveVelocity'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF}
-      - {direction: input, class: B, name: Execute, st_type: BOOL}
-      - {direction: input, class: E, name: ContinuousUpdate, st_type: BOOL}
-      - {direction: input, class: E, name: Velocity, st_type: LREAL}
-      - {direction: input, class: E, name: Acceleration, st_type: LREAL}
-      - {direction: input, class: E, name: Deceleration, st_type: LREAL}
-      - {direction: input, class: E, name: Jerk, st_type: LREAL}
-      - {direction: input, class: E, name: Direction, st_type: MC_DIRECTION}
-      - {direction: input, class: E, name: BufferMode, st_type: MC_BUFFER_MODE}
-      - {direction: output, class: B, name: InVelocity, st_type: BOOL}
-      - {direction: output, class: E, name: Busy, st_type: BOOL}
-      - {direction: output, class: E, name: Active, st_type: BOOL}
-      - {direction: output, class: E, name: CommandAborted, st_type: BOOL}
-      - {direction: output, class: B, name: Error, st_type: BOOL}
-      - {direction: output, class: E, name: ErrorID, st_type: DINT}
+      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF, support: Yes, evidence: 'FbMoveVelocity.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, st_type: BOOL, support: Yes, evidence: 'FbMoveVelocity.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ContinuousUpdate, st_type: BOOL, support: Yes, evidence: 'FbMoveVelocity.continuous_update (ST BOOL via direct)'}
+      - {direction: input, class: E, name: Velocity, st_type: LREAL, support: Yes, evidence: 'FbMoveVelocity.velocity (ST LREAL via direct) -- nonzero signed velocity accepted and zero rejected (KB-079 D-07)'}
+      - {direction: input, class: E, name: Acceleration, st_type: LREAL, support: Yes, evidence: 'FbMoveVelocity.acceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Deceleration, st_type: LREAL, support: Yes, evidence: 'FbMoveVelocity.deceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Jerk, st_type: LREAL, support: Yes, evidence: 'FbMoveVelocity.jerk (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Direction, st_type: MC_DIRECTION, support: Yes, evidence: 'FbMoveVelocity.direction (ST MC_DIRECTION via enum_cast) -- current positive negative supported and shortest_way rejected on linear axis (KB-079 D-07)'}
+      - {direction: input, class: E, name: BufferMode, st_type: MC_BUFFER_MODE, support: Yes, evidence: 'FbMoveVelocity.buffer_mode (ST MC_BUFFER_MODE via enum_cast)'}
+      - {direction: output, class: B, name: InVelocity, st_type: BOOL, support: Yes, evidence: 'FbMoveVelocity.in_velocity (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, st_type: BOOL, support: Yes, evidence: 'FbMoveVelocity.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, st_type: BOOL, support: Yes, evidence: 'FbMoveVelocity.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, st_type: BOOL, support: Yes, evidence: 'FbMoveVelocity.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, st_type: BOOL, support: Yes, evidence: 'FbMoveVelocity.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, st_type: DINT, support: Yes, evidence: 'FbMoveVelocity.outputs.error_id (ST DINT via direct)'}
   - number: '3.11'
     name: 'MC_MoveContinuousAbsolute'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: E, name: ContinuousUpdate}
-      - {direction: input, class: B, name: Position}
-      - {direction: input, class: B, name: EndVelocity}
-      - {direction: input, class: B, name: Velocity}
-      - {direction: input, class: E, name: Acceleration}
-      - {direction: input, class: E, name: Deceleration}
-      - {direction: input, class: E, name: Jerk}
-      - {direction: input, class: E, name: Direction}
-      - {direction: input, class: E, name: BufferMode}
-      - {direction: output, class: B, name: InEndVelocity}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: E, name: Active}
-      - {direction: output, class: E, name: CommandAborted}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbMoveContinuousAbsolute.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbMoveContinuousAbsolute.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ContinuousUpdate, support: Yes, evidence: 'FbMoveContinuousAbsolute.continuous_update (ST BOOL via direct)'}
+      - {direction: input, class: B, name: Position, support: Yes, evidence: 'FbMoveContinuousAbsolute.position (ST LREAL via direct)'}
+      - {direction: input, class: B, name: EndVelocity, support: Yes, evidence: 'FbMoveContinuousAbsolute.end_velocity (ST LREAL via direct) -- nonzero signed end velocity supported and zero rejected (KB-079 D-08)'}
+      - {direction: input, class: B, name: Velocity, support: Yes, evidence: 'FbMoveContinuousAbsolute.velocity (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Acceleration, support: Yes, evidence: 'FbMoveContinuousAbsolute.acceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Deceleration, support: Yes, evidence: 'FbMoveContinuousAbsolute.deceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Jerk, support: Yes, evidence: 'FbMoveContinuousAbsolute.jerk (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Direction, support: Yes, evidence: 'FbMoveContinuousAbsolute.direction (ST MC_DIRECTION via enum_cast) -- linear axis sign rule without modulo multi-turn shortest_way (KB-079)'}
+      - {direction: input, class: E, name: BufferMode, support: Yes, evidence: 'FbMoveContinuousAbsolute.buffer_mode (ST MC_BUFFER_MODE via enum_cast)'}
+      - {direction: output, class: B, name: InEndVelocity, support: Yes, evidence: 'FbMoveContinuousAbsolute.in_end_velocity (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbMoveContinuousAbsolute.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, support: Yes, evidence: 'FbMoveContinuousAbsolute.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, support: Yes, evidence: 'FbMoveContinuousAbsolute.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbMoveContinuousAbsolute.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbMoveContinuousAbsolute.outputs.error_id (ST DINT via direct)'}
   - number: '3.12'
     name: 'MC_MoveContinuousRelative'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: E, name: ContinuousUpdate}
-      - {direction: input, class: B, name: Distance}
-      - {direction: input, class: B, name: EndVelocity}
-      - {direction: input, class: B, name: Velocity}
-      - {direction: input, class: E, name: Acceleration}
-      - {direction: input, class: E, name: Deceleration}
-      - {direction: input, class: E, name: Jerk}
-      - {direction: input, class: E, name: BufferMode}
-      - {direction: output, class: B, name: InEndVelocity}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: E, name: Active}
-      - {direction: output, class: E, name: CommandAborted}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbMoveContinuousRelative.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbMoveContinuousRelative.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ContinuousUpdate, support: Yes, evidence: 'FbMoveContinuousRelative.continuous_update (ST BOOL via direct)'}
+      - {direction: input, class: B, name: Distance, support: Yes, evidence: 'FbMoveContinuousRelative.distance (ST LREAL via direct)'}
+      - {direction: input, class: B, name: EndVelocity, support: Yes, evidence: 'FbMoveContinuousRelative.end_velocity (ST LREAL via direct) -- nonzero signed end velocity supported and zero rejected (KB-079 D-08)'}
+      - {direction: input, class: B, name: Velocity, support: Yes, evidence: 'FbMoveContinuousRelative.velocity (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Acceleration, support: Yes, evidence: 'FbMoveContinuousRelative.acceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Deceleration, support: Yes, evidence: 'FbMoveContinuousRelative.deceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Jerk, support: Yes, evidence: 'FbMoveContinuousRelative.jerk (ST LREAL via direct)'}
+      - {direction: input, class: E, name: BufferMode, support: Yes, evidence: 'FbMoveContinuousRelative.buffer_mode (ST MC_BUFFER_MODE via enum_cast)'}
+      - {direction: output, class: B, name: InEndVelocity, support: Yes, evidence: 'FbMoveContinuousRelative.in_end_velocity (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbMoveContinuousRelative.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, support: Yes, evidence: 'FbMoveContinuousRelative.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, support: Yes, evidence: 'FbMoveContinuousRelative.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbMoveContinuousRelative.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbMoveContinuousRelative.outputs.error_id (ST DINT via direct)'}
   - number: '3.13'
     name: 'MC_TorqueControl'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: E, name: ContinuousUpdate}
-      - {direction: input, class: B, name: Torque}
-      - {direction: input, class: E, name: TorqueRamp}
-      - {direction: input, class: E, name: Velocity}
-      - {direction: input, class: E, name: Acceleration}
-      - {direction: input, class: E, name: Deceleration}
-      - {direction: input, class: E, name: Jerk}
-      - {direction: input, class: E, name: Direction}
-      - {direction: input, class: E, name: BufferMode}
-      - {direction: output, class: B, name: InTorque}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: E, name: Active}
-      - {direction: output, class: E, name: CommandAborted}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbTorqueControl.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbTorqueControl.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ContinuousUpdate, support: Yes, evidence: 'FbTorqueControl.continuous_update (ST BOOL via direct)'}
+      - {direction: input, class: B, name: Torque, support: Yes, evidence: 'FbTorqueControl.torque (ST LREAL via direct) -- commanded CST setpoint contract while drive current-loop closure is external (KB-011 KB-079 D-09)'}
+      - {direction: input, class: E, name: TorqueRamp, support: Yes, evidence: 'FbTorqueControl.torque_ramp (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Velocity, support: Yes, evidence: 'FbTorqueControl.velocity (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Acceleration, support: Yes, evidence: 'FbTorqueControl.acceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Deceleration, support: Yes, evidence: 'FbTorqueControl.deceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Jerk, support: Yes, evidence: 'FbTorqueControl.jerk (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Direction, support: Yes, evidence: 'FbTorqueControl.direction (ST MC_DIRECTION via enum_cast) -- current positive negative supported and shortest_way unsupported (KB-079 D-09)'}
+      - {direction: input, class: E, name: BufferMode, support: Yes, evidence: 'FbTorqueControl.buffer_mode (ST MC_BUFFER_MODE via enum_cast) -- Aborting supported while buffered and blending modes report unsupported (KB-079 D-09)'}
+      - {direction: output, class: B, name: InTorque, support: Yes, evidence: 'FbTorqueControl.in_torque (ST BOOL via direct) -- compares commanded CST torque while drive torque sensor truth is external (KB-011 KB-079 D-09)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbTorqueControl.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, support: Yes, evidence: 'FbTorqueControl.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, support: Yes, evidence: 'FbTorqueControl.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbTorqueControl.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbTorqueControl.outputs.error_id (ST DINT via direct)'}
   - number: '3.14'
     name: 'MC_PositionProfile'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: in_out, class: B, name: TimePosition}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: E, name: ContinuousUpdate}
-      - {direction: input, class: E, name: TimeScale}
-      - {direction: input, class: E, name: PositionScale}
-      - {direction: input, class: E, name: Offset}
-      - {direction: input, class: E, name: BufferMode}
-      - {direction: output, class: B, name: Done}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: E, name: Active}
-      - {direction: output, class: E, name: CommandAborted}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbPositionProfile.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: in_out, class: B, name: TimePosition, support: Yes, evidence: 'FbPositionProfile.segments + segment_count (ST MC_TIME_POSITION via sequence) -- caller-owned 1..8 ProfileSegment sequence and external file import excluded (KB-024)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbPositionProfile.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ContinuousUpdate, support: Yes, evidence: 'FbPositionProfile.continuous_update (ST BOOL via direct) -- rising-edge latched single-segment retarget supported (KB-079 D-20)'}
+      - {direction: input, class: E, name: TimeScale, support: Yes, evidence: 'FbPositionProfile.time_scale (ST LREAL via direct)'}
+      - {direction: input, class: E, name: PositionScale, support: Yes, evidence: 'FbPositionProfile.position_scale (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Offset, support: Yes, evidence: 'FbPositionProfile.position_offset (ST LREAL via direct)'}
+      - {direction: input, class: E, name: BufferMode, support: Yes, evidence: 'FbPositionProfile.buffer_mode (ST MC_BUFFER_MODE via enum_cast)'}
+      - {direction: output, class: B, name: Done, support: Yes, evidence: 'FbPositionProfile.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbPositionProfile.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, support: Yes, evidence: 'FbPositionProfile.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, support: Yes, evidence: 'FbPositionProfile.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbPositionProfile.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbPositionProfile.outputs.error_id (ST DINT via direct)'}
   - number: '3.15'
     name: 'MC_VelocityProfile'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: in_out, class: B, name: TimeVelocity}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: E, name: ContinuousUpdate}
-      - {direction: input, class: E, name: TimeScale}
-      - {direction: input, class: E, name: VelocityScale}
-      - {direction: input, class: E, name: Offset}
-      - {direction: input, class: E, name: BufferMode}
-      - {direction: output, class: B, name: ProfileCompleted, st_type: BOOL, binding: metadata_only}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: E, name: Active}
-      - {direction: output, class: E, name: CommandAborted}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbVelocityProfile.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: in_out, class: B, name: TimeVelocity, support: Yes, evidence: 'FbVelocityProfile.segments + segment_count (ST MC_TIME_VELOCITY via sequence) -- caller-owned 1..8 ProfileSegment sequence and external file import excluded (KB-024)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbVelocityProfile.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ContinuousUpdate, support: Yes, evidence: 'FbVelocityProfile.continuous_update (ST BOOL via direct) -- rising-edge latched single-segment retarget supported (KB-079 D-20)'}
+      - {direction: input, class: E, name: TimeScale, support: Yes, evidence: 'FbVelocityProfile.time_scale (ST LREAL via direct)'}
+      - {direction: input, class: E, name: VelocityScale, support: Yes, evidence: 'FbVelocityProfile.velocity_scale (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Offset, support: Yes, evidence: 'FbVelocityProfile.velocity_offset (ST LREAL via direct)'}
+      - {direction: input, class: E, name: BufferMode, support: Yes, evidence: 'FbVelocityProfile.buffer_mode (ST MC_BUFFER_MODE via enum_cast)'}
+      - {direction: output, class: B, name: ProfileCompleted, st_type: BOOL, binding: metadata_only, support: Yes, evidence: 'FbVelocityProfile.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbVelocityProfile.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, support: Yes, evidence: 'FbVelocityProfile.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, support: Yes, evidence: 'FbVelocityProfile.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbVelocityProfile.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbVelocityProfile.outputs.error_id (ST DINT via direct)'}
   - number: '3.16'
     name: 'MC_AccelerationProfile'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: in_out, class: B, name: TimeAcceleration}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: E, name: ContinuousUpdate}
-      - {direction: input, class: E, name: TimeScale}
-      - {direction: input, class: E, name: AccelerationScale}
-      - {direction: input, class: E, name: Offset}
-      - {direction: input, class: E, name: BufferMode}
-      - {direction: output, class: B, name: ProfileCompleted, st_type: BOOL, binding: metadata_only}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: E, name: Active}
-      - {direction: output, class: E, name: CommandAborted}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbAccelerationProfile.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: in_out, class: B, name: TimeAcceleration, support: Yes, evidence: 'FbAccelerationProfile.segments + segment_count (ST MC_TIME_ACCELERATION via sequence) -- caller-owned 1..8 zero-order-hold ProfileSegment sequence (KB-024 KB-079 D-10)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbAccelerationProfile.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ContinuousUpdate, support: No, evidence: 'FbAccelerationProfile.continuous_update (ST BOOL via direct) -- field exposed for C++ and ST binding signature only and not consumed at runtime (KB-079)'}
+      - {direction: input, class: E, name: TimeScale, support: Yes, evidence: 'FbAccelerationProfile.time_scale (ST LREAL via direct)'}
+      - {direction: input, class: E, name: AccelerationScale, support: Yes, evidence: 'FbAccelerationProfile.acceleration_scale (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Offset, support: Yes, evidence: 'FbAccelerationProfile.acceleration_offset (ST LREAL via direct)'}
+      - {direction: input, class: E, name: BufferMode, support: No, evidence: 'FbAccelerationProfile.buffer_mode (ST MC_BUFFER_MODE via enum_cast) -- field exposed for C++ and ST binding signature only and runtime executes aborting single-submission (KB-079)'}
+      - {direction: output, class: B, name: ProfileCompleted, st_type: BOOL, binding: metadata_only, support: Yes, evidence: 'FbAccelerationProfile.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbAccelerationProfile.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, support: Yes, evidence: 'FbAccelerationProfile.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, support: Yes, evidence: 'FbAccelerationProfile.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbAccelerationProfile.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbAccelerationProfile.outputs.error_id (ST DINT via direct)'}
   - number: '3.17'
     name: 'MC_SetPosition'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: B, name: Position}
-      - {direction: input, class: E, name: Relative}
-      - {direction: input, class: E, name: ExecutionMode}
-      - {direction: output, class: B, name: Done}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbSetPosition.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbSetPosition.execute (ST BOOL via direct)'}
+      - {direction: input, class: B, name: Position, support: Yes, evidence: 'FbSetPosition.position (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Relative, support: Yes, evidence: 'FbSetPosition.relative (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ExecutionMode, support: Yes, evidence: 'FbSetPosition.execution_mode (ST MC_EXECUTION_MODE via direct) -- immediately and queued supported via fixed-capacity axis management queue (KB-079 D-11)'}
+      - {direction: output, class: B, name: Done, support: Yes, evidence: 'FbSetPosition.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbSetPosition.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbSetPosition.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbSetPosition.outputs.error_id (ST DINT via direct)'}
   - number: '3.18'
     name: 'MC_SetOverride'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF}
-      - {direction: input, class: B, name: Enable, st_type: BOOL}
-      - {direction: input, class: B, name: VelFactor, st_type: LREAL}
-      - {direction: input, class: E, name: AccFactor, st_type: LREAL}
-      - {direction: input, class: E, name: JerkFactor, st_type: LREAL}
-      - {direction: output, class: B, name: Enabled, st_type: BOOL}
-      - {direction: output, class: E, name: Busy, st_type: BOOL}
-      - {direction: output, class: B, name: Error, st_type: BOOL}
-      - {direction: output, class: E, name: ErrorID, st_type: DINT}
+      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF, support: Yes, evidence: 'FbSetOverride.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Enable, st_type: BOOL, support: Yes, evidence: 'FbSetOverride.enable (ST BOOL via direct)'}
+      - {direction: input, class: B, name: VelFactor, st_type: LREAL, support: Yes, evidence: 'FbSetOverride.vel_factor (ST LREAL via direct)'}
+      - {direction: input, class: E, name: AccFactor, st_type: LREAL, support: Yes, evidence: 'FbSetOverride.acc_factor (ST LREAL via direct)'}
+      - {direction: input, class: E, name: JerkFactor, st_type: LREAL, support: Yes, evidence: 'FbSetOverride.jerk_factor (ST LREAL via direct)'}
+      - {direction: output, class: B, name: Enabled, st_type: BOOL, support: Yes, evidence: 'FbSetOverride.enabled (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, st_type: BOOL, support: Yes, evidence: 'FbSetOverride.busy (ST BOOL via direct) -- remains false for immediate level-controlled override'}
+      - {direction: output, class: B, name: Error, st_type: BOOL, support: Yes, evidence: 'FbSetOverride.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, st_type: DINT, support: Yes, evidence: 'FbSetOverride.error_id (ST DINT via direct)'}
   - number: '3.19'
     name: 'MC_ReadParameter & MC_ReadBoolParameter'
     variants: MC_ReadParameter,MC_ReadBoolParameter
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Enable}
-      - {direction: input, class: B, name: ParameterNumber}
-      - {direction: output, class: B, name: Valid}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: B, name: Value}
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Enable}
-      - {direction: input, class: B, name: ParameterNumber}
-      - {direction: output, class: B, name: Valid}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: B, name: Value}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbReadParameter.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Enable, support: Yes, evidence: 'FbReadParameter.enable (ST BOOL via direct)'}
+      - {direction: input, class: B, name: ParameterNumber, support: Yes, evidence: 'FbReadParameter.parameter_number (ST MC_AXIS_PARAMETER via direct)'}
+      - {direction: output, class: B, name: Valid, support: Yes, evidence: 'FbReadParameter.valid (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbReadParameter.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbReadParameter.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbReadParameter.error_id (ST DINT via direct)'}
+      - {direction: output, class: B, name: Value, support: Yes, evidence: 'FbReadParameter.value (ST LREAL via direct)'}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbReadBoolParameter.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Enable, support: Yes, evidence: 'FbReadBoolParameter.enable (ST BOOL via direct)'}
+      - {direction: input, class: B, name: ParameterNumber, support: Yes, evidence: 'FbReadBoolParameter.parameter_number (ST MC_AXIS_PARAMETER via direct)'}
+      - {direction: output, class: B, name: Valid, support: Yes, evidence: 'FbReadBoolParameter.valid (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbReadBoolParameter.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbReadBoolParameter.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbReadBoolParameter.error_id (ST DINT via direct)'}
+      - {direction: output, class: B, name: Value, support: Yes, evidence: 'FbReadBoolParameter.value (ST BOOL via direct)'}
   - number: '3.20'
     name: 'MC_WriteParameter & MC_WriteBoolParameter'
     variants: MC_WriteParameter,MC_WriteBoolParameter
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: B, name: ParameterNumber}
-      - {direction: input, class: B, name: Value}
-      - {direction: input, class: E, name: ExecutionMode}
-      - {direction: output, class: B, name: Done}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: B, name: ParameterNumber}
-      - {direction: input, class: B, name: Value}
-      - {direction: input, class: E, name: ExecutionMode}
-      - {direction: output, class: B, name: Done}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbWriteParameter.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbWriteParameter.execute (ST BOOL via direct)'}
+      - {direction: input, class: B, name: ParameterNumber, support: Yes, evidence: 'FbWriteParameter.parameter_number (ST MC_AXIS_PARAMETER via direct)'}
+      - {direction: input, class: B, name: Value, support: Yes, evidence: 'FbWriteParameter.value (ST LREAL via direct)'}
+      - {direction: input, class: E, name: ExecutionMode, support: Yes, evidence: 'FbWriteParameter.execution_mode (ST MC_EXECUTION_MODE via direct) -- immediately and queued supported via fixed-capacity axis management queue (KB-079 D-11)'}
+      - {direction: output, class: B, name: Done, support: Yes, evidence: 'FbWriteParameter.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbWriteParameter.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbWriteParameter.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbWriteParameter.error_id (ST DINT via direct)'}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbWriteBoolParameter.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbWriteBoolParameter.execute (ST BOOL via direct)'}
+      - {direction: input, class: B, name: ParameterNumber, support: Yes, evidence: 'FbWriteBoolParameter.parameter_number (ST MC_AXIS_PARAMETER via direct)'}
+      - {direction: input, class: B, name: Value, support: Yes, evidence: 'FbWriteBoolParameter.value (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ExecutionMode, support: Yes, evidence: 'FbWriteBoolParameter.execution_mode (ST MC_EXECUTION_MODE via direct) -- immediately and queued supported via fixed-capacity axis management queue (KB-079 D-11)'}
+      - {direction: output, class: B, name: Done, support: Yes, evidence: 'FbWriteBoolParameter.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbWriteBoolParameter.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbWriteBoolParameter.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbWriteBoolParameter.error_id (ST DINT via direct)'}
   - number: '3.21'
     name: 'MC_ReadDigitalInput'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Input}
-      - {direction: input, class: B, name: Enable}
-      - {direction: input, class: E, name: InputNumber}
-      - {direction: output, class: B, name: Valid}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: B, name: Value}
+      - {direction: in_out, class: B, name: Input, support: Yes, evidence: 'FbReadDigitalInput.axis_ref (ST MC_INPUT_REF via binding_ref)'}
+      - {direction: input, class: B, name: Enable, support: Yes, evidence: 'FbReadDigitalInput.enable (ST BOOL via direct)'}
+      - {direction: input, class: E, name: InputNumber, support: Yes, evidence: 'FbReadDigitalInput.input_number (ST ULINT via direct)'}
+      - {direction: output, class: B, name: Valid, support: Yes, evidence: 'FbReadDigitalInput.valid (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbReadDigitalInput.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbReadDigitalInput.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbReadDigitalInput.error_id (ST DINT via direct)'}
+      - {direction: output, class: B, name: Value, support: Yes, evidence: 'FbReadDigitalInput.value (ST BOOL via direct)'}
   - number: '3.22'
     name: 'MC_ReadDigitalOutput'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Output}
-      - {direction: input, class: B, name: Enable}
-      - {direction: input, class: E, name: OutputNumber}
-      - {direction: output, class: B, name: Valid}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: B, name: Value}
+      - {direction: in_out, class: B, name: Output, support: Yes, evidence: 'FbReadDigitalOutput.axis_ref (ST MC_OUTPUT_REF via binding_ref)'}
+      - {direction: input, class: B, name: Enable, support: Yes, evidence: 'FbReadDigitalOutput.enable (ST BOOL via direct)'}
+      - {direction: input, class: E, name: OutputNumber, support: Yes, evidence: 'FbReadDigitalOutput.output_number (ST ULINT via direct)'}
+      - {direction: output, class: B, name: Valid, support: Yes, evidence: 'FbReadDigitalOutput.valid (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbReadDigitalOutput.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbReadDigitalOutput.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbReadDigitalOutput.error_id (ST DINT via direct)'}
+      - {direction: output, class: B, name: Value, support: Yes, evidence: 'FbReadDigitalOutput.value (ST BOOL via direct)'}
   - number: '3.23'
     name: 'MC_WriteDigitalOutput'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Output}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: E, name: OutputNumber}
-      - {direction: input, class: B, name: Value}
-      - {direction: input, class: E, name: ExecutionMode}
-      - {direction: output, class: B, name: Done}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Output, support: Yes, evidence: 'FbWriteDigitalOutput.axis_ref (ST MC_OUTPUT_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbWriteDigitalOutput.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: OutputNumber, support: Yes, evidence: 'FbWriteDigitalOutput.output_number (ST ULINT via direct)'}
+      - {direction: input, class: B, name: Value, support: Yes, evidence: 'FbWriteDigitalOutput.value (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ExecutionMode, support: Yes, evidence: 'FbWriteDigitalOutput.execution_mode (ST MC_EXECUTION_MODE via direct) -- immediately and queued supported via fixed-capacity axis management queue (KB-079 D-11)'}
+      - {direction: output, class: B, name: Done, support: Yes, evidence: 'FbWriteDigitalOutput.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbWriteDigitalOutput.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbWriteDigitalOutput.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbWriteDigitalOutput.error_id (ST DINT via direct)'}
   - number: '3.24'
     name: 'MC_ReadActualPosition'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Enable}
-      - {direction: output, class: B, name: Valid}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: B, name: Position}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbReadActualPosition.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Enable, support: Yes, evidence: 'FbReadActualPosition.enable (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Valid, support: Yes, evidence: 'FbReadActualPosition.valid (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbReadActualPosition.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbReadActualPosition.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbReadActualPosition.error_id (ST DINT via direct)'}
+      - {direction: output, class: B, name: Position, support: Yes, evidence: 'FbReadActualPosition.value (ST LREAL via direct)'}
   - number: '3.25'
     name: 'MC_ReadActualVelocity'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Enable}
-      - {direction: output, class: B, name: Valid}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: B, name: Velocity}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbReadActualVelocity.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Enable, support: Yes, evidence: 'FbReadActualVelocity.enable (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Valid, support: Yes, evidence: 'FbReadActualVelocity.valid (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbReadActualVelocity.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbReadActualVelocity.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbReadActualVelocity.error_id (ST DINT via direct)'}
+      - {direction: output, class: B, name: Velocity, support: Yes, evidence: 'FbReadActualVelocity.value (ST LREAL via direct)'}
   - number: '3.26'
     name: 'MC_ReadActualTorque'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Enable}
-      - {direction: output, class: B, name: Valid}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: B, name: Torque}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbReadActualTorque.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Enable, support: Yes, evidence: 'FbReadActualTorque.enable (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Valid, support: Yes, evidence: 'FbReadActualTorque.valid (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbReadActualTorque.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbReadActualTorque.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbReadActualTorque.error_id (ST DINT via direct)'}
+      - {direction: output, class: B, name: Torque, support: Yes, evidence: 'FbReadActualTorque.value (ST LREAL via direct)'}
   - number: '3.27'
     name: 'MC_ReadStatus'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Enable}
-      - {direction: output, class: B, name: Valid}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: B, name: ErrorStop}
-      - {direction: output, class: B, name: Disabled}
-      - {direction: output, class: B, name: Stopping}
-      - {direction: output, class: E, name: Homing}
-      - {direction: output, class: B, name: Standstill}
-      - {direction: output, class: E, name: DiscreteMotion}
-      - {direction: output, class: E, name: ContinuousMotion}
-      - {direction: output, class: E, name: SynchronizedMotion}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbReadStatus.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Enable, support: Yes, evidence: 'FbReadStatus.enable (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Valid, support: Yes, evidence: 'FbReadStatus.valid (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbReadStatus.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbReadStatus.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbReadStatus.error_id (ST DINT via direct)'}
+      - {direction: output, class: B, name: ErrorStop, support: Yes, evidence: 'FbReadStatus.error_stop (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Disabled, support: Yes, evidence: 'FbReadStatus.disabled (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Stopping, support: Yes, evidence: 'FbReadStatus.stopping (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Homing, support: Yes, evidence: 'FbReadStatus.homing (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Standstill, support: Yes, evidence: 'FbReadStatus.standstill (ST BOOL via direct)'}
+      - {direction: output, class: E, name: DiscreteMotion, support: Yes, evidence: 'FbReadStatus.discrete_motion (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ContinuousMotion, support: Yes, evidence: 'FbReadStatus.continuous_motion (ST BOOL via direct)'}
+      - {direction: output, class: E, name: SynchronizedMotion, support: Yes, evidence: 'FbReadStatus.synchronized_motion (ST BOOL via direct)'}
   - number: '3.28'
     name: 'MC_ReadMotionState'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Enable}
-      - {direction: input, class: E, name: Source}
-      - {direction: output, class: B, name: Valid}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: E, name: ConstantVelocity}
-      - {direction: output, class: E, name: Accelerating}
-      - {direction: output, class: E, name: Decelerating}
-      - {direction: output, class: E, name: DirectionPositive}
-      - {direction: output, class: E, name: DirectionNegative}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbReadMotionState.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Enable, support: Yes, evidence: 'FbReadMotionState.enable (ST BOOL via direct)'}
+      - {direction: input, class: E, name: Source, support: Yes, evidence: 'FbReadMotionState.source (ST MC_MASTER_VALUE_SOURCE via direct)'}
+      - {direction: output, class: B, name: Valid, support: Yes, evidence: 'FbReadMotionState.valid (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbReadMotionState.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbReadMotionState.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbReadMotionState.error_id (ST DINT via direct)'}
+      - {direction: output, class: E, name: ConstantVelocity, support: Yes, evidence: 'FbReadMotionState.constant_velocity (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Accelerating, support: Yes, evidence: 'FbReadMotionState.accelerating (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Decelerating, support: Yes, evidence: 'FbReadMotionState.decelerating (ST BOOL via direct)'}
+      - {direction: output, class: E, name: DirectionPositive, support: Yes, evidence: 'FbReadMotionState.direction_positive (ST BOOL via direct)'}
+      - {direction: output, class: E, name: DirectionNegative, support: Yes, evidence: 'FbReadMotionState.direction_negative (ST BOOL via direct)'}
   - number: '3.29'
     name: 'MC_ReadAxisInfo'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Enable}
-      - {direction: output, class: B, name: Valid}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: E, name: HomeAbsSwitch}
-      - {direction: output, class: E, name: LimitSwitchPos}
-      - {direction: output, class: E, name: LimitSwitchNeg}
-      - {direction: output, class: E, name: Simulation}
-      - {direction: output, class: E, name: CommunicationReady}
-      - {direction: output, class: E, name: ReadyForPowerOn}
-      - {direction: output, class: E, name: PowerOn}
-      - {direction: output, class: E, name: IsHomed}
-      - {direction: output, class: E, name: AxisWarning}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbReadAxisInfo.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Enable, support: Yes, evidence: 'FbReadAxisInfo.enable (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Valid, support: Yes, evidence: 'FbReadAxisInfo.valid (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbReadAxisInfo.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbReadAxisInfo.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbReadAxisInfo.error_id (ST DINT via direct)'}
+      - {direction: output, class: E, name: HomeAbsSwitch, support: Yes, evidence: 'FbReadAxisInfo.home_abs_switch (ST BOOL via direct)'}
+      - {direction: output, class: E, name: LimitSwitchPos, support: Yes, evidence: 'FbReadAxisInfo.limit_switch_pos (ST BOOL via direct)'}
+      - {direction: output, class: E, name: LimitSwitchNeg, support: Yes, evidence: 'FbReadAxisInfo.limit_switch_neg (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Simulation, support: Yes, evidence: 'FbReadAxisInfo.simulation (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommunicationReady, support: Yes, evidence: 'FbReadAxisInfo.communication_ready (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ReadyForPowerOn, support: Yes, evidence: 'FbReadAxisInfo.ready_for_power_on (ST BOOL via direct)'}
+      - {direction: output, class: E, name: PowerOn, support: Yes, evidence: 'FbReadAxisInfo.power_on (ST BOOL via direct)'}
+      - {direction: output, class: E, name: IsHomed, support: Yes, evidence: 'FbReadAxisInfo.is_homed (ST BOOL via direct)'}
+      - {direction: output, class: E, name: AxisWarning, support: Yes, evidence: 'FbReadAxisInfo.axis_warning (ST BOOL via direct)'}
   - number: '3.30'
     name: 'MC_ReadAxisError'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: input, class: B, name: Enable}
-      - {direction: output, class: B, name: Valid}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: B, name: ErrorID}
-      - {direction: output, class: E, name: AxisErrorID}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbReadAxisError.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Enable, support: Yes, evidence: 'FbReadAxisError.enable (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Valid, support: Yes, evidence: 'FbReadAxisError.valid (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbReadAxisError.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbReadAxisError.error (ST BOOL via direct)'}
+      - {direction: output, class: B, name: ErrorID, support: Yes, evidence: 'FbReadAxisError.error_id (ST DINT via direct)'}
+      - {direction: output, class: E, name: AxisErrorID, support: Yes, evidence: 'FbReadAxisError.axis_error_id (ST DINT via direct)'}
   - number: '3.31'
     name: 'MC_Reset'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF}
-      - {direction: input, class: B, name: Execute, st_type: BOOL}
-      - {direction: output, class: B, name: Done, st_type: BOOL}
-      - {direction: output, class: E, name: Busy, st_type: BOOL}
-      - {direction: output, class: B, name: Error, st_type: BOOL}
-      - {direction: output, class: E, name: ErrorID, st_type: DINT}
+      - {direction: in_out, class: B, name: Axis, st_type: AXIS_REF, support: Yes, evidence: 'FbReset.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, st_type: BOOL, support: Yes, evidence: 'FbReset.execute (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Done, st_type: BOOL, support: Yes, evidence: 'FbReset.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, st_type: BOOL, support: Yes, evidence: 'FbReset.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, st_type: BOOL, support: Yes, evidence: 'FbReset.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, st_type: DINT, support: Yes, evidence: 'FbReset.outputs.error_id (ST DINT via direct)'}
 # MC_DigitalCamSwitch aggregate elements (not FB pins): MC_CAMSWITCH_REF carries
 # TrackNumber/AxisDirection/CamSwitchMode/Duration. MC_TRACK_REF carries
 # OnCompensation/OffCompensation through Switches/TrackOptions.
@@ -502,213 +502,213 @@ rows:
     name: 'MC_DigitalCamSwitch'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: in_out, class: B, name: Switches}
-      - {direction: in_out, class: E, name: Outputs}
-      - {direction: in_out, class: E, name: TrackOptions}
-      - {direction: input, class: B, name: Enable}
-      - {direction: input, class: E, name: EnableMask}
-      - {direction: input, class: E, name: ValueSource}
-      - {direction: output, class: B, name: InOperation}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbDigitalCamSwitch.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: in_out, class: B, name: Switches, support: Yes, evidence: 'FbDigitalCamSwitch.switches (ST MC_CAM_SWITCH_TABLE_VIEW via direct) -- fixed-capacity 1..8 actions across 1..4 digital tracks in scan domain (KB-022)'}
+      - {direction: in_out, class: E, name: Outputs, support: Yes, evidence: 'FbDigitalCamSwitch.outputs (ST MC_CAM_SWITCH_OUTPUTS_VIEW via direct) -- fixed-capacity 1..4 boolean track outputs view (KB-022)'}
+      - {direction: in_out, class: E, name: TrackOptions, support: Yes, evidence: 'FbDigitalCamSwitch.track_options (ST MC_CAM_TRACK_OPTIONS_VIEW via direct) -- fixed-capacity 1..4 on/off compensation options in integer nanoseconds (KB-022)'}
+      - {direction: input, class: B, name: Enable, support: Yes, evidence: 'FbDigitalCamSwitch.enable (ST BOOL via direct)'}
+      - {direction: input, class: E, name: EnableMask, support: Yes, evidence: 'FbDigitalCamSwitch.enable_mask (ST UDINT via direct)'}
+      - {direction: input, class: E, name: ValueSource, support: Yes, evidence: 'FbDigitalCamSwitch.value_source (ST MC_MASTER_VALUE_SOURCE via direct)'}
+      - {direction: output, class: B, name: InOperation, support: Yes, evidence: 'FbDigitalCamSwitch.in_operation (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbDigitalCamSwitch.busy (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbDigitalCamSwitch.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbDigitalCamSwitch.error_id (ST DINT via direct)'}
   - number: '3.33'
     name: 'MC_TouchProbe'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: in_out, class: E, name: TriggerInput}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: E, name: WindowOnly}
-      - {direction: input, class: E, name: FirstPosition}
-      - {direction: input, class: E, name: LastPosition}
-      - {direction: output, class: B, name: Done}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: E, name: CommandAborted}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: B, name: RecordedPosition}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbTouchProbe.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: in_out, class: E, name: TriggerInput, support: Yes, evidence: 'FbTouchProbe.trigger_input (ST ULINT via direct) -- fixed digital channel evaluated in scan cycle without hardware timestamp offload (KB-022)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbTouchProbe.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: WindowOnly, support: Yes, evidence: 'FbTouchProbe.window_only (ST BOOL via direct)'}
+      - {direction: input, class: E, name: FirstPosition, support: Yes, evidence: 'FbTouchProbe.first_position (ST LREAL via direct)'}
+      - {direction: input, class: E, name: LastPosition, support: Yes, evidence: 'FbTouchProbe.last_position (ST LREAL via direct)'}
+      - {direction: output, class: B, name: Done, support: Yes, evidence: 'FbTouchProbe.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbTouchProbe.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, support: Yes, evidence: 'FbTouchProbe.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbTouchProbe.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbTouchProbe.outputs.error_id (ST DINT via direct)'}
+      - {direction: output, class: B, name: RecordedPosition, support: Yes, evidence: 'FbTouchProbe.recorded_position (ST LREAL via direct) -- scan-cycle captured position while drive latch verification lives in adapters (KB-022 KB-120)'}
   - number: '3.34'
     name: 'MC_AbortTrigger'
     category: single_axis
     pins:
-      - {direction: in_out, class: B, name: Axis}
-      - {direction: in_out, class: E, name: TriggerInput}
-      - {direction: input, class: B, name: Execute}
-      - {direction: output, class: B, name: Done}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Axis, support: Yes, evidence: 'FbAbortTrigger.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: in_out, class: E, name: TriggerInput, support: Yes, evidence: 'FbAbortTrigger.trigger_input (ST ULINT via direct)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbAbortTrigger.execute (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Done, support: Yes, evidence: 'FbAbortTrigger.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbAbortTrigger.outputs.busy (ST BOOL via direct) -- remains false for immediate single-cycle probe disarm'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbAbortTrigger.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbAbortTrigger.outputs.error_id (ST DINT via direct)'}
   - number: '3.35'
     name: 'MC_CamTableSelect'
     category: multi_axis
     pins:
-      - {direction: in_out, class: E, name: Master}
-      - {direction: in_out, class: E, name: Slave}
-      - {direction: in_out, class: B, name: CamTable}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: E, name: Periodic}
-      - {direction: input, class: E, name: MasterAbsolute}
-      - {direction: input, class: E, name: SlaveAbsolute}
-      - {direction: input, class: E, name: ExecutionMode}
-      - {direction: output, class: B, name: Done}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: E, name: CamTableID}
+      - {direction: in_out, class: E, name: Master, support: Yes, evidence: 'FbCamTableSelect.master_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: in_out, class: E, name: Slave, support: Yes, evidence: 'FbCamTableSelect.slave_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: in_out, class: B, name: CamTable, support: Yes, evidence: 'FbCamTableSelect.cam_table (ST MC_CAM_TABLE_VIEW via direct) -- caller-owned 2..64 point CamTableView without external vendor repository'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbCamTableSelect.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: Periodic, support: Yes, evidence: 'FbCamTableSelect.periodic (ST BOOL via direct)'}
+      - {direction: input, class: E, name: MasterAbsolute, support: Yes, evidence: 'FbCamTableSelect.master_absolute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: SlaveAbsolute, support: Yes, evidence: 'FbCamTableSelect.slave_absolute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ExecutionMode, support: Yes, evidence: 'FbCamTableSelect.execution_mode (ST MC_EXECUTION_MODE via direct) -- immediately supported and queued reports unsupported'}
+      - {direction: output, class: B, name: Done, support: Yes, evidence: 'FbCamTableSelect.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbCamTableSelect.busy (ST BOOL via direct) -- remains false for immediate table selection'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbCamTableSelect.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbCamTableSelect.error_id (ST DINT via direct)'}
+      - {direction: output, class: E, name: CamTableID, support: Yes, evidence: 'FbCamTableSelect.cam_table_id (ST UDINT via direct)'}
   - number: '3.36'
     name: 'MC_CamIn'
     category: multi_axis
     pins:
-      - {direction: in_out, class: B, name: Master}
-      - {direction: in_out, class: B, name: Slave}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: E, name: ContinuousUpdate}
-      - {direction: input, class: E, name: MasterOffset}
-      - {direction: input, class: E, name: SlaveOffset}
-      - {direction: input, class: E, name: MasterScaling}
-      - {direction: input, class: E, name: SlaveScaling}
-      - {direction: input, class: E, name: MasterStartDistance}
-      - {direction: input, class: E, name: MasterSyncPosition}
-      - {direction: input, class: E, name: StartMode}
-      - {direction: input, class: E, name: MasterValueSource}
-      - {direction: input, class: E, name: CamTableID}
-      - {direction: input, class: E, name: BufferMode}
-      - {direction: output, class: B, name: InSync}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: E, name: Active}
-      - {direction: output, class: E, name: CommandAborted}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: E, name: EndOfProfile}
+      - {direction: in_out, class: B, name: Master, support: Yes, evidence: 'FbCamIn.master_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: in_out, class: B, name: Slave, support: Yes, evidence: 'FbCamIn.slave_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbCamIn.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ContinuousUpdate, support: Yes, evidence: 'FbCamIn.continuous_update (ST BOOL via direct)'}
+      - {direction: input, class: E, name: MasterOffset, support: Yes, evidence: 'FbCamIn.master_offset (ST LREAL via direct)'}
+      - {direction: input, class: E, name: SlaveOffset, support: Yes, evidence: 'FbCamIn.slave_offset (ST LREAL via direct)'}
+      - {direction: input, class: E, name: MasterScaling, support: Yes, evidence: 'FbCamIn.master_scaling (ST LREAL via direct)'}
+      - {direction: input, class: E, name: SlaveScaling, support: Yes, evidence: 'FbCamIn.slave_scaling (ST LREAL via direct)'}
+      - {direction: input, class: E, name: MasterStartDistance, support: Yes, evidence: 'FbCamIn.master_start_distance (ST LREAL via direct)'}
+      - {direction: input, class: E, name: MasterSyncPosition, support: Yes, evidence: 'FbCamIn.master_sync_position (ST LREAL via direct)'}
+      - {direction: input, class: E, name: StartMode, support: Yes, evidence: 'FbCamIn.start_mode (ST MC_CAM_START_MODE via direct) -- absolute and relative supported while ramp_in reports unsupported'}
+      - {direction: input, class: E, name: MasterValueSource, support: Yes, evidence: 'FbCamIn.master_value_source (ST MC_MASTER_VALUE_SOURCE via direct)'}
+      - {direction: input, class: E, name: CamTableID, support: Yes, evidence: 'FbCamIn.cam_table_id (ST UDINT via direct)'}
+      - {direction: input, class: E, name: BufferMode, support: Yes, evidence: 'FbCamIn.buffer_mode (ST MC_BUFFER_MODE via enum_cast)'}
+      - {direction: output, class: B, name: InSync, support: Yes, evidence: 'FbCamIn.in_sync (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbCamIn.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, support: Yes, evidence: 'FbCamIn.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, support: Yes, evidence: 'FbCamIn.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbCamIn.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbCamIn.outputs.error_id (ST DINT via direct)'}
+      - {direction: output, class: E, name: EndOfProfile, support: Yes, evidence: 'FbCamIn.end_of_profile (ST BOOL via direct)'}
   - number: '3.37'
     name: 'MC_CamOut'
     category: multi_axis
     pins:
-      - {direction: in_out, class: B, name: Slave}
-      - {direction: input, class: B, name: Execute}
-      - {direction: output, class: B, name: Done}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Slave, support: Yes, evidence: 'FbCamOut.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbCamOut.execute (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Done, support: Yes, evidence: 'FbCamOut.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbCamOut.outputs.busy (ST BOOL via direct) -- remains false for immediate single-cycle detach to ContinuousMotion (KB-079 D-14)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbCamOut.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbCamOut.outputs.error_id (ST DINT via direct)'}
   - number: '3.38'
     name: 'MC_GearIn'
     category: multi_axis
     pins:
-      - {direction: in_out, class: B, name: Master}
-      - {direction: in_out, class: B, name: Slave}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: E, name: ContinuousUpdate}
-      - {direction: input, class: B, name: RatioNumerator}
-      - {direction: input, class: B, name: RatioDenominator}
-      - {direction: input, class: E, name: MasterValueSource}
-      - {direction: input, class: E, name: Acceleration}
-      - {direction: input, class: E, name: Deceleration}
-      - {direction: input, class: E, name: Jerk}
-      - {direction: input, class: E, name: BufferMode}
-      - {direction: output, class: B, name: InGear}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: E, name: Active}
-      - {direction: output, class: E, name: CommandAborted}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Master, support: Yes, evidence: 'FbGearIn.master_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: in_out, class: B, name: Slave, support: Yes, evidence: 'FbGearIn.slave_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbGearIn.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ContinuousUpdate, support: Yes, evidence: 'FbGearIn.continuous_update (ST BOOL via direct)'}
+      - {direction: input, class: B, name: RatioNumerator, support: Yes, evidence: 'FbGearIn.ratio_numerator (ST LREAL via direct)'}
+      - {direction: input, class: B, name: RatioDenominator, support: Yes, evidence: 'FbGearIn.ratio_denominator (ST LREAL via direct)'}
+      - {direction: input, class: E, name: MasterValueSource, support: Yes, evidence: 'FbGearIn.master_value_source (ST MC_MASTER_VALUE_SOURCE via direct)'}
+      - {direction: input, class: E, name: Acceleration, support: Yes, evidence: 'FbGearIn.acceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Deceleration, support: Yes, evidence: 'FbGearIn.deceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Jerk, support: Yes, evidence: 'FbGearIn.jerk (ST LREAL via direct)'}
+      - {direction: input, class: E, name: BufferMode, support: Yes, evidence: 'FbGearIn.buffer_mode (ST MC_BUFFER_MODE via enum_cast)'}
+      - {direction: output, class: B, name: InGear, support: Yes, evidence: 'FbGearIn.in_gear (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbGearIn.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, support: Yes, evidence: 'FbGearIn.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, support: Yes, evidence: 'FbGearIn.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbGearIn.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbGearIn.outputs.error_id (ST DINT via direct)'}
   - number: '3.39'
     name: 'MC_GearOut'
     category: multi_axis
     pins:
-      - {direction: in_out, class: B, name: Slave}
-      - {direction: input, class: B, name: Execute}
-      - {direction: output, class: B, name: Done}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Slave, support: Yes, evidence: 'FbGearOut.axis_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbGearOut.execute (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Done, support: Yes, evidence: 'FbGearOut.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbGearOut.outputs.busy (ST BOOL via direct) -- remains false for immediate single-cycle detach to ContinuousMotion (KB-079 D-14)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbGearOut.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbGearOut.outputs.error_id (ST DINT via direct)'}
   - number: '3.40'
     name: 'MC_GearInPos'
     category: multi_axis
     pins:
-      - {direction: in_out, class: B, name: Master}
-      - {direction: in_out, class: B, name: Slave}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: B, name: RatioNumerator}
-      - {direction: input, class: B, name: RatioDenominator}
-      - {direction: input, class: E, name: MasterValueSource}
-      - {direction: input, class: B, name: MasterSyncPosition}
-      - {direction: input, class: B, name: SlaveSyncPosition}
-      - {direction: input, class: E, name: SyncMode}
-      - {direction: input, class: E, name: MasterStartDistance}
-      - {direction: input, class: E, name: Velocity}
-      - {direction: input, class: E, name: Acceleration}
-      - {direction: input, class: E, name: Deceleration}
-      - {direction: input, class: E, name: Jerk}
-      - {direction: input, class: E, name: BufferMode}
-      - {direction: output, class: E, name: StartSync}
-      - {direction: output, class: B, name: InSync}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: E, name: Active}
-      - {direction: output, class: E, name: CommandAborted}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Master, support: Yes, evidence: 'FbGearInPos.master_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: in_out, class: B, name: Slave, support: Yes, evidence: 'FbGearInPos.slave_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbGearInPos.execute (ST BOOL via direct)'}
+      - {direction: input, class: B, name: RatioNumerator, support: Yes, evidence: 'FbGearInPos.ratio_numerator (ST LREAL via direct)'}
+      - {direction: input, class: B, name: RatioDenominator, support: Yes, evidence: 'FbGearInPos.ratio_denominator (ST LREAL via direct)'}
+      - {direction: input, class: E, name: MasterValueSource, support: Yes, evidence: 'FbGearInPos.master_value_source (ST MC_MASTER_VALUE_SOURCE via direct)'}
+      - {direction: input, class: B, name: MasterSyncPosition, support: Yes, evidence: 'FbGearInPos.master_sync_position (ST LREAL via direct)'}
+      - {direction: input, class: B, name: SlaveSyncPosition, support: Yes, evidence: 'FbGearInPos.slave_sync_position (ST LREAL via direct)'}
+      - {direction: input, class: E, name: SyncMode, support: Yes, evidence: 'FbGearInPos.sync_mode (ST MC_SYNC_MODE via direct)'}
+      - {direction: input, class: E, name: MasterStartDistance, support: Yes, evidence: 'FbGearInPos.master_start_distance (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Velocity, support: Yes, evidence: 'FbGearInPos.velocity (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Acceleration, support: Yes, evidence: 'FbGearInPos.acceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Deceleration, support: Yes, evidence: 'FbGearInPos.deceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Jerk, support: Yes, evidence: 'FbGearInPos.jerk (ST LREAL via direct)'}
+      - {direction: input, class: E, name: BufferMode, support: Yes, evidence: 'FbGearInPos.buffer_mode (ST MC_BUFFER_MODE via enum_cast)'}
+      - {direction: output, class: E, name: StartSync, support: Yes, evidence: 'FbGearInPos.start_sync (ST BOOL via direct)'}
+      - {direction: output, class: B, name: InSync, support: Yes, evidence: 'FbGearInPos.in_sync (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbGearInPos.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, support: Yes, evidence: 'FbGearInPos.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, support: Yes, evidence: 'FbGearInPos.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbGearInPos.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbGearInPos.outputs.error_id (ST DINT via direct)'}
   - number: '3.41'
     name: 'MC_PhasingAbsolute'
     category: multi_axis
     pins:
-      - {direction: in_out, class: B, name: Master}
-      - {direction: in_out, class: B, name: Slave}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: B, name: PhaseShift}
-      - {direction: input, class: E, name: Velocity}
-      - {direction: input, class: E, name: Acceleration}
-      - {direction: input, class: E, name: Deceleration}
-      - {direction: input, class: E, name: Jerk}
-      - {direction: input, class: E, name: BufferMode}
-      - {direction: output, class: B, name: Done}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: E, name: Active}
-      - {direction: output, class: E, name: CommandAborted}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: E, name: AbsolutePhaseShift}
+      - {direction: in_out, class: B, name: Master, support: Yes, evidence: 'FbPhasingAbsolute.master_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: in_out, class: B, name: Slave, support: Yes, evidence: 'FbPhasingAbsolute.slave_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbPhasingAbsolute.execute (ST BOOL via direct)'}
+      - {direction: input, class: B, name: PhaseShift, support: Yes, evidence: 'FbPhasingAbsolute.phase_shift (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Velocity, support: Yes, evidence: 'FbPhasingAbsolute.velocity (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Acceleration, support: Yes, evidence: 'FbPhasingAbsolute.acceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Deceleration, support: Yes, evidence: 'FbPhasingAbsolute.deceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Jerk, support: Yes, evidence: 'FbPhasingAbsolute.jerk (ST LREAL via direct)'}
+      - {direction: input, class: E, name: BufferMode, support: Yes, evidence: 'FbPhasingAbsolute.buffer_mode (ST MC_BUFFER_MODE via enum_cast)'}
+      - {direction: output, class: B, name: Done, support: Yes, evidence: 'FbPhasingAbsolute.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbPhasingAbsolute.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, support: Yes, evidence: 'FbPhasingAbsolute.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, support: Yes, evidence: 'FbPhasingAbsolute.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbPhasingAbsolute.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbPhasingAbsolute.outputs.error_id (ST DINT via direct)'}
+      - {direction: output, class: E, name: AbsolutePhaseShift, support: Yes, evidence: 'FbPhasingAbsolute.absolute_phase_shift (ST LREAL via direct)'}
   - number: '3.42'
     name: 'MC_PhasingRelative'
     category: multi_axis
     pins:
-      - {direction: in_out, class: B, name: Master}
-      - {direction: in_out, class: B, name: Slave}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: B, name: PhaseShift}
-      - {direction: input, class: E, name: Velocity}
-      - {direction: input, class: E, name: Acceleration}
-      - {direction: input, class: E, name: Deceleration}
-      - {direction: input, class: E, name: Jerk}
-      - {direction: input, class: E, name: BufferMode}
-      - {direction: output, class: B, name: Done}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: E, name: Active}
-      - {direction: output, class: E, name: CommandAborted}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
-      - {direction: output, class: E, name: CoveredPhaseShift}
+      - {direction: in_out, class: B, name: Master, support: Yes, evidence: 'FbPhasingRelative.master_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: in_out, class: B, name: Slave, support: Yes, evidence: 'FbPhasingRelative.slave_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbPhasingRelative.execute (ST BOOL via direct)'}
+      - {direction: input, class: B, name: PhaseShift, support: Yes, evidence: 'FbPhasingRelative.phase_shift (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Velocity, support: Yes, evidence: 'FbPhasingRelative.velocity (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Acceleration, support: Yes, evidence: 'FbPhasingRelative.acceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Deceleration, support: Yes, evidence: 'FbPhasingRelative.deceleration (ST LREAL via direct)'}
+      - {direction: input, class: E, name: Jerk, support: Yes, evidence: 'FbPhasingRelative.jerk (ST LREAL via direct)'}
+      - {direction: input, class: E, name: BufferMode, support: Yes, evidence: 'FbPhasingRelative.buffer_mode (ST MC_BUFFER_MODE via enum_cast)'}
+      - {direction: output, class: B, name: Done, support: Yes, evidence: 'FbPhasingRelative.outputs.done (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbPhasingRelative.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, support: Yes, evidence: 'FbPhasingRelative.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, support: Yes, evidence: 'FbPhasingRelative.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbPhasingRelative.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbPhasingRelative.outputs.error_id (ST DINT via direct)'}
+      - {direction: output, class: E, name: CoveredPhaseShift, support: Yes, evidence: 'FbPhasingRelative.covered_phase_shift (ST LREAL via direct)'}
   - number: '3.43'
     name: 'MC_CombineAxes'
     category: multi_axis
     pins:
-      - {direction: in_out, class: B, name: Master1}
-      - {direction: in_out, class: B, name: Master2}
-      - {direction: in_out, class: B, name: Slave}
-      - {direction: input, class: B, name: Execute}
-      - {direction: input, class: E, name: ContinuousUpdate}
-      - {direction: input, class: E, name: CombineMode}
-      - {direction: input, class: E, name: GearRationNumeratorM1}
-      - {direction: input, class: E, name: GearRatioDenominatorM1}
-      - {direction: input, class: E, name: GearRatioNumeratorM2}
-      - {direction: input, class: E, name: GearRatioDenominatorM2}
-      - {direction: input, class: E, name: MasterValueSourceM1}
-      - {direction: input, class: E, name: MasterValueSourceM2}
-      - {direction: input, class: E, name: BufferMode}
-      - {direction: output, class: B, name: InSync}
-      - {direction: output, class: E, name: Busy}
-      - {direction: output, class: E, name: Active}
-      - {direction: output, class: E, name: CommandAborted}
-      - {direction: output, class: B, name: Error}
-      - {direction: output, class: E, name: ErrorID}
+      - {direction: in_out, class: B, name: Master1, support: Yes, evidence: 'FbCombineAxes.master1_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: in_out, class: B, name: Master2, support: Yes, evidence: 'FbCombineAxes.master2_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: in_out, class: B, name: Slave, support: Yes, evidence: 'FbCombineAxes.slave_ref (ST AXIS_REF via binding_ref)'}
+      - {direction: input, class: B, name: Execute, support: Yes, evidence: 'FbCombineAxes.execute (ST BOOL via direct)'}
+      - {direction: input, class: E, name: ContinuousUpdate, support: Yes, evidence: 'FbCombineAxes.continuous_update (ST BOOL via direct)'}
+      - {direction: input, class: E, name: CombineMode, support: Yes, evidence: 'FbCombineAxes.combine_mode (ST MC_COMBINE_MODE via direct)'}
+      - {direction: input, class: E, name: GearRationNumeratorM1, support: Yes, evidence: 'FbCombineAxes.ratio_numerator_m1 (ST LREAL via direct)'}
+      - {direction: input, class: E, name: GearRatioDenominatorM1, support: Yes, evidence: 'FbCombineAxes.ratio_denominator_m1 (ST LREAL via direct)'}
+      - {direction: input, class: E, name: GearRatioNumeratorM2, support: Yes, evidence: 'FbCombineAxes.ratio_numerator_m2 (ST LREAL via direct)'}
+      - {direction: input, class: E, name: GearRatioDenominatorM2, support: Yes, evidence: 'FbCombineAxes.ratio_denominator_m2 (ST LREAL via direct)'}
+      - {direction: input, class: E, name: MasterValueSourceM1, support: Yes, evidence: 'FbCombineAxes.master_value_source_m1 (ST MC_MASTER_VALUE_SOURCE via direct)'}
+      - {direction: input, class: E, name: MasterValueSourceM2, support: Yes, evidence: 'FbCombineAxes.master_value_source_m2 (ST MC_MASTER_VALUE_SOURCE via direct)'}
+      - {direction: input, class: E, name: BufferMode, support: Yes, evidence: 'FbCombineAxes.buffer_mode (ST MC_BUFFER_MODE via enum_cast)'}
+      - {direction: output, class: B, name: InSync, support: Yes, evidence: 'FbCombineAxes.in_sync (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Busy, support: Yes, evidence: 'FbCombineAxes.outputs.busy (ST BOOL via direct)'}
+      - {direction: output, class: E, name: Active, support: Yes, evidence: 'FbCombineAxes.outputs.active (ST BOOL via direct)'}
+      - {direction: output, class: E, name: CommandAborted, support: Yes, evidence: 'FbCombineAxes.outputs.command_aborted (ST BOOL via direct)'}
+      - {direction: output, class: B, name: Error, support: Yes, evidence: 'FbCombineAxes.outputs.error (ST BOOL via direct)'}
+      - {direction: output, class: E, name: ErrorID, support: Yes, evidence: 'FbCombineAxes.outputs.error_id (ST DINT via direct)'}

@@ -160,7 +160,7 @@ sprint 记录）在 [doc/archive/roadmap-history.md](doc/archive/roadmap-history
    维护能力矩阵、特性表和限制注册表不漂移，不扩张到 IDE、Safety、CNC。
    商用门板已关闭的软件面保持不回退，台架、部署、认证和日历证据不以
    软件模拟冒充。
-   #3（标准合规）拆为 `#3a` 零成本自声明包就绪与 `#3b` 付费官方认证（商业/资助触发）。
+   #3（标准合规）拆为 `#3a` 零成本自声明包就绪（**已在仓库内闭合**，见 [`generated/plcopen-self-declaration-package.md`](doc/compliance/generated/plcopen-self-declaration-package.md) 与 [KB-123](doc/compliance/plcopen-self-declaration-package-semantics.md)，由默认 CTest `plcopen_self_declaration_tests` 持续防漂移）与 `#3b` 付费官方认证（人专属，待商业赞助/联合开发或资助触发，完成前 #3 总状态保持未关闭）。
 
 真机在手时补做 H1 硬件证据并插队，但不以软件模拟冒充台架结论。这里的
 “对等”限于核心可编程运动能力，不含 IDE、Safety、EtherCAT 产品化、

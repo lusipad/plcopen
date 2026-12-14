@@ -44,3 +44,11 @@
 |---|---|
 | PLCopen 会员资格咨询/缴费、供应商法人签署、向 PLCopen 官方提交审批及 Motion Control Logo 使用（`#3b`） | 属 `CLAUDE.md` 人专属对外法律/商务承诺与外部机构流程，仅在商业赞助、联合开发或资助触发后由维护者执行 |
 | Part 4 `⚠️` 条款剩余标准引用/动态组合扩展、Part 6 流体动力（`0/5` FB）、PLCopen OOP 接口族与 Safety/SafeMotion | 已有明确产品范围与 VISION 硬门控，在自声明卷宗中如实单列为 `partial` 或 `excluded`，绝不伪造兼容壳 |
+
+## 6. 实现记录（2026-12-14，KB-123）
+
+- **交付物**：
+  1. 补齐 [`plcopen-motion-part1-io.yml`](plcopen-motion-part1-io.yml) 全部 `43` 条规范条目（`45` 个独立 FB，`235 B + 297 E = 532` 引脚）的 `support` 与 `evidence` 字段，并升级 [`cmake/generate_part1_io_matrix.cmake`](../../cmake/generate_part1_io_matrix.cmake) 同步生成 [`generated/plcopen-motion-part1-io.md`](generated/plcopen-motion-part1-io.md)（`235/235` `B` 级引脚 `Yes`、`295/297` `E` 级引脚 `Yes`、`MC_AccelerationProfile` 两个仅暴露绑定字段而未在运行期消费的 `E` 级引脚 `ContinuousUpdate` 与 `BufferMode` 如实标 `No`），同时保持 `core/st/generated/mc_pins.h` 与 ST 绑定生成头零字节变动；
+  2. 新增跨 7 份权威源的纯标准库生成器与防漂移校验器 [`tools/generate_plcopen_self_declaration.py`](../../tools/generate_plcopen_self_declaration.py)（`--check` / `--write`），生成入库产物 [`generated/plcopen-self-declaration-manifest.json`](generated/plcopen-self-declaration-manifest.json) 与 [`generated/plcopen-self-declaration-package.md`](generated/plcopen-self-declaration-package.md)；
+  3. 新增进程内防漂移与 6 类篡改拒绝测试 [`tools/test_plcopen_self_declaration.py`](../../tools/test_plcopen_self_declaration.py)，并在 [`core/CMakeLists.txt`](../../core/CMakeLists.txt) 注册默认 CTest `plcopen_self_declaration_tests`。
+- **边界保持**：所有生成物首屏携带未签署 `#3a` 工程自声明免责声明；[`commercial-gate-evidence.md`](commercial-gate-evidence.md) 第 3 项总状态保持 `未关闭`（八项总账维持 `4/8` 关闭，不冒充 `#3b` 官方认证或 Logo 授权）。

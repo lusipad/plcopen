@@ -1,6 +1,6 @@
 # 商用级八项证据总账
 
-> 状态：截至 **2026-11-28**，八项硬指标关闭 **4/8（#2、#5、#7、#8）**。
+> 状态：截至 **2026-12-14**，八项硬指标关闭 **4/8（#2、#5、#7、#8）**。
 > 本页只汇总可复验事实；任何单项或软件切片通过，都不等于项目可对外
 > 声明“商用级”。八项定义以
 > [长期规划 §1.2](../planning/long-term-plan.md#12-商用级的可度量定义) 为准。
@@ -11,7 +11,7 @@
 |---|--------|------|----------|------------|
 | 1 | 实时确定性 | 部分证据 | 周期路径静态扫描、冻结周期零分配、25.92 亿周期等效 soak、jitter harness 已有 | 分为两级：**`S1a` 桌面最小真机基线**（x86 `PREEMPT_RT` + 1～2 轴标准 CiA402 EtherCAT 伺服 72h 抖动基准）与 **`S1b` 全量满配基线**（8 协调轴 + 32 单轴，p99.999 < 50µs） |
 | 2 | 轨迹精度 | **关闭（软件面）** | `plcopen_core_commercial_precision_tests`：Bezier 0.0775%、圆弧 `8.0e-14` 量级（`KB-097` 重心化改良后，1e6 偏置残差 `≤ 7.9e-12`）、cam 0 拍、blending 偏差 0.05/公差 0.05 | 真机跟随误差属 `Stage-1` 物理闭环基线及 #1/#4 台架证据，不改变本项的软件 setpoint 口径 |
-| 3 | 标准合规 | 未关闭 | 逐条款审计和机读矩阵已建立 | 拆分为 **`#3a` 自声明机读合规包与测试证据就绪**（仓库内零成本推进）与 **`#3b` PLCopen voting membership 缴费与官方复核**（由商业赞助/联合开发或开源基金触发） |
+| 3 | 标准合规 | 未关闭（`#3a` 已就绪） | **`#3a` 自声明机读合规包与防漂移门禁已闭合（`KB-123`）**：Part 1 附录 B3（`43` 条款/`45` FB，`235/235 B` + `295/297 E`）、Part 4（`68` 同名门面与逐块边界）、Part 5（`11` FB，`45/45 B` + `102/102 E`）、IEC 基础块（`10` FB）、数据类型替代规则与 ST `134/134` FB / `1476/1476` 引脚已统一生成未签署卷宗并通过 `plcopen_self_declaration_tests` 守门 | **`#3b` 外部流程未执行**：PLCopen 会员资格确认/缴费、供应商法人签署及向 PLCopen 官方提交复核（由商业赞助/联合开发或开源基金触发，完成前不声明官方合规或使用 Logo） |
 | 4 | 真实验证 | 未关闭 | ServoSim、回放、Feetech 纯软件协议层；T2a/T2b MuJoCo 闭环孪生；SO-ARM101 只读探测与离线 A/B 断流停车工具（`KB-035`）；V1 VMS Plant 锁步桥接（`KB-104`） | 先完成 **`Stage-1` 物理闭环中间基线**（见下节），再经灯塔部署推进至 3 家设备商产线部署满 12 个月且至少 1 个公开案例 |
 | 5 | 质量体系 | **关闭** | 固定生产运动栈 branch 85.014%（10319/12138）、`core/st` branch 85.003%（14810/17423）；百万级 fuzz、clang-tidy、18 份黄金回放 | 持续守住门槛；不得扩大口径或增加排除 |
 | 6 | 版本承诺 | 未关闭 | v1.0.0-alpha 仅为历史实验预览；当前校准为 v0.21.0 pre-1.0，字节码格式已版本化 | 形成稳定 ABI/源码兼容政策与明确维护周期后，再进入 1.0/LTS 承诺 |
@@ -53,6 +53,23 @@ C2 样条只承担同步相位和连续性证据。
 `KB-075` 将固定表增至 65 点后降至 0.077475%。这是声明变更：黄金语料
 `core-group-cartesian-window` 保持 384 样本与末端三轴逐位不变，中段
 102 个样本更新，最大位置变化 3.08987480019951e-05；其余 17 份语料不变。
+
+## #3a 零成本自声明机读合规包（未签署工程证据）
+
+机器入口：
+
+```text
+cmake -P cmake/generate_part1_io_matrix.cmake
+cmake -P cmake/generate_part5_io_matrix.cmake
+cmake -P cmake/verify_st_binding_fb_catalog.cmake
+python tools/generate_plcopen_self_declaration.py --check
+ctest --test-dir build-sync -C Debug \
+  -R plcopen_self_declaration_tests --output-on-failure
+```
+
+- 生成产物：[`generated/plcopen-self-declaration-manifest.json`](generated/plcopen-self-declaration-manifest.json) 与 [`generated/plcopen-self-declaration-package.md`](generated/plcopen-self-declaration-package.md)（规格见 [`plcopen-self-declaration-package-semantics.md`](plcopen-self-declaration-package-semantics.md)，`KB-123`）。
+- 核验范围：跨 7 份仓内权威源校验 `134` 个标准 FB（IEC 基础 `10` + Part 1/2 `45` + Part 4 `68` + Part 5 `11`）、`1476` 个已绑定引脚（`missing_adapters = 0`）、Part 1 `235/235` 与 Part 5 `45/45` `B` 级强制引脚完整性、Part 1 `MC_AccelerationProfile` 两个未消费 `E` 级引脚如实标 `No`、Part 4 `10` 项子集承接与 `58` 项部分边界及 `9` 个 `E` 级常量默认引脚如实保留、`3` 个 C++ 项目扩展块（`V`）与 Part 6 / OOP / Safety 排除集，以及 `core/fb/*.h` 与 `core/test/*.cpp` 证据载体存在性。
+- 硬边界：本包仅为 `#3a` 未签署供应商工程自声明材料，**不构成 `#3b` PLCopen 官方认证批准、会员资格或 Motion Control Logo 授权**；因此总表 #3 继续保持 `未关闭`。
 
 ## 维护规则
 

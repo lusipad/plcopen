@@ -318,6 +318,13 @@ if(BUILD_TESTING AND PLCOPEN_BUILD_CORE_TESTS)
     add_test(NAME plcopen_core_st_binding_fb_catalog_check
              COMMAND ${CMAKE_COMMAND}
                      -P ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/verify_st_binding_fb_catalog.cmake)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME plcopen_self_declaration_tests
+                 COMMAND ${Python3_EXECUTABLE} -m unittest
+                         tools.test_plcopen_self_declaration -v)
+        set_tests_properties(plcopen_self_declaration_tests PROPERTIES
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    endif()
 
     add_executable(plcopen_core_st_fuzz test/st_fuzz.cpp)
     target_link_libraries(plcopen_core_st_fuzz PRIVATE plcopen::core)
