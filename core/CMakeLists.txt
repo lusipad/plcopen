@@ -424,6 +424,13 @@ if(BUILD_TESTING AND PLCOPEN_BUILD_CORE_TESTS)
     add_test(NAME plcopen_core_cia402_fieldbus_bridge_tests
              COMMAND plcopen_core_cia402_fieldbus_bridge_tests)
 
+    add_executable(plcopen_core_cia402_cross_platform_replay_tests
+                   test/cia402_cross_platform_replay_tests.cpp)
+    target_link_libraries(plcopen_core_cia402_cross_platform_replay_tests PRIVATE plcopen::core)
+    plcopen_core_rt_compile_options(plcopen_core_cia402_cross_platform_replay_tests)
+    add_test(NAME plcopen_core_cia402_cross_platform_replay_tests
+             COMMAND plcopen_core_cia402_cross_platform_replay_tests)
+
     add_executable(plcopen_core_feedback_guard_tests test/feedback_guard_tests.cpp)
     target_link_libraries(plcopen_core_feedback_guard_tests PRIVATE plcopen::core)
     plcopen_core_rt_compile_options(plcopen_core_feedback_guard_tests)
@@ -638,6 +645,10 @@ if(PLCOPEN_BUILD_DEMOS)
     add_executable(plcopen_core_st_motion demo/st_motion.cpp)
     target_link_libraries(plcopen_core_st_motion PRIVATE plcopen::plcopen)
 
+    add_executable(plcopen_core_cia402_single_axis_demo demo/cia402_single_axis_demo.cpp)
+    target_link_libraries(plcopen_core_cia402_single_axis_demo PRIVATE plcopen::core)
+    plcopen_core_rt_compile_options(plcopen_core_cia402_single_axis_demo)
+
     if(NOT EMSCRIPTEN)
         add_executable(plcopen_st_workbench_runner ../tools/st_workbench/runner.cpp)
         target_link_libraries(plcopen_st_workbench_runner PRIVATE plcopen::plcopen)
@@ -654,6 +665,11 @@ if(PLCOPEN_BUILD_DEMOS)
         add_test(NAME plcopen_core_trajectory_stream_smoke COMMAND plcopen_core_trajectory_stream)
         add_test(NAME plcopen_core_group_path_motion_smoke COMMAND plcopen_core_group_path_motion)
         add_test(NAME plcopen_core_st_motion_smoke COMMAND plcopen_core_st_motion)
+        add_test(NAME plcopen_core_cia402_single_axis_demo_smoke
+                 COMMAND plcopen_core_cia402_single_axis_demo --check)
+        set_tests_properties(plcopen_core_cia402_single_axis_demo_smoke PROPERTIES
+            PASS_REGULAR_EXPRESSION
+                "dc_locked=1 timing_gate=1 admitted=1 aligned=1 probe_verified=1 glitch_held=1 wkc_fault_latched=1 fault_recovered=1 direct_ipc_matched=1 pdo_digest=0x0ecd578b3036de90")
         add_test(NAME plcopen_core_rt_executor_smoke
                  COMMAND plcopen_core_rt_executor_demo --cycles 2000 --trace
                          ${CMAKE_CURRENT_BINARY_DIR}/rt_executor_trace_smoke.bin)

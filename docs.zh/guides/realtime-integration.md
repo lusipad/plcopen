@@ -114,6 +114,35 @@ C++ 原语，并在 T18 独立合同关闭前保持扭矩消费禁用。
 `set_digital_input()` 等钩子回写。Feetech STS 当前只有纯软件协议层，
 不含串口 IO，也不能替代工业实时总线。
 
+## 单轴 CiA 402 现场总线适配器栈
+
+针对固定周期（如 `1 ms`）驱动 CiA 402 周期同步位置模式（CSP）伺服的宿主，
+`core/adapters/` 提供零堆分配、无 OS 依赖的协议与时序原语栈，可在同进程直连宿主与
+`X5` 固定 ABI 共享内存隔离进程（ADR-0006）两套形态下保持逐拍同源：
+
+- **静态拓扑运动准入（`adapters/cia402_static_mapping.h`）**：
+  `Cia402StaticDriveProfile` 与 `Cia402StaticPdoMapper` 在进入运动收发前强制核验厂商/产品/修订号、
+  DC `SYNC0` 周期、编码器比例与极性、完整 PDO 字节布局及 `0x6061 == 8` 模式显示；未通过准入时阻断
+  `unpack_tx()` 与 `pack_rx()`，生产头不内置未核实的厂商默认产品码。
+- **纯整型纳秒 DC 锁相与周期时序账本（`adapters/cia402_dc_sync.h`）**：
+  `DcPhaseServo` 以 `int64_t` 纳秒包裹参考从站 `SYNC0` 相位误差并计算有界定点 PI 周期微调量，
+  全程零浮点时间累加；`FieldbusCycleMonitor` 汇总唤醒延迟、相邻周期起点间隔偏差、总线 I/O 预算（`100 µs`）、
+  工作计数器（WKC）失配与供帧饥饿，给出动轴前准入门 `passes_timing_gate()`。
+- **单轴 CSP 协调与双形态主站桥接（`adapters/cia402_axis_coordinator.h`、`adapters/cia402_fieldbus_bridge.h`）**：
+  `Cia402AxisCoordinator` 组合 IEC 61800-7-201 16 位状态字掩码解码、无溢出 `INT32` 计数换算、
+  首次使能零跳变实位对齐、采样序号单调新鲜度检查、`FeedbackGuard` 单拍毛刺保帧与同拍故障锁存清队列。
+  `Cia402FieldbusBridge` 在可替换无分配回调 `Cia402ProcessExchangeFn` 之上统一驱动 CiA 402 上电梯形
+  （`0x0006 -> 0x0007 -> 0x000F`、`0x0002`、`0x0080`），同时支持同进程直连（`step_direct`）与
+  `X5` `ServoIpcRegion` 进程隔离形态，并提供 `0x60B8`～`0x60BB` 探针软硬锁存偏差核对原语。
+- **逐字节回放定位与台架离线审计（`adapters/cia402_pdo_replay.h`、`core/demo/cia402_single_axis_demo.cpp`）**：
+  `Cia402ProcessTraceRecord` 与 `compare_pdo_traces()` 可跨平台定位首个分叉逻辑拍、字段与字节偏移。
+  参考主程序 `plcopen_core_cia402_single_axis_demo` 在 Windows（MSVC）与 Linux（GCC/Clang）下校验直连及
+  `X5` IPC 双形态 64 拍 `TxPDO`/`RxPDO` 逐字节一致，并支持导出 `--dump-bench-csv` 直接交由
+  `plcopen_bench_audit --single` 复算。
+
+专用网卡枚举、SOEM `ecx_send_processdata` / `ecx_receive_processdata` 调用、操作系统实时线程优先级与硬件
+STO/SS1 安全回路仍归外部总线宿主所有。
+
 ## RT 清单
 
 - 周期路径零堆分配、零阻塞锁、无异常、无系统调用。

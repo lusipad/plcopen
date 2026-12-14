@@ -1,4 +1,5 @@
 #include "bench_audit.h"
+#include "../../core/demo/cia402_single_axis_runner.h"
 
 #include <cmath>
 #include <cstdio>
@@ -556,12 +557,51 @@ int check_csv_and_cli()
     return rc;
 }
 
+int check_cia402_demo_bench_csv_chain()
+{
+    static plcopen::core::demo::Cia402SingleAxisScenarioReport rep{};
+    static char csv_buf[16384] = {};
+    if (!plcopen::core::demo::run_cia402_single_axis_scenario(rep))
+    {
+        std::puts("FAIL KB-122 run_cia402_single_axis_scenario failed in bench_audit_tests");
+        return 1;
+    }
+    const std::size_t n =
+        plcopen::core::demo::format_cia402_bench_csv_buffer(rep, csv_buf, sizeof(csv_buf));
+    if (n == 0U || n >= sizeof(csv_buf))
+    {
+        std::puts("FAIL KB-122 format_cia402_bench_csv_buffer returned empty/overflow");
+        return 1;
+    }
+    std::istringstream in(std::string(csv_buf, n));
+    BenchRunLog log{};
+    std::string err;
+    SingleRunAudit audit{};
+    ProbeAuditSummary probe_sum{};
+    if (!parse_single_bench_run_csv(in, log, err) || !audit_single_run(log, audit) ||
+        !audit_probe_events(log.header, log.probe_events, log.probe_max_abs_unit_diff,
+                            log.probe_max_tick_delta, probe_sum))
+    {
+        std::puts("FAIL KB-122 bench_audit failed to parse or audit single-axis demo CSV");
+        return 1;
+    }
+    if (audit.total_cycles != plcopen::core::demo::Cia402DemoNominalCycles ||
+        audit.missing_samples != 0U || audit.freshness_unknown_samples != 0U ||
+        audit.wkc_anomaly_count != 0U || !probe_sum.all_passed)
+    {
+        std::puts("FAIL KB-122 audited single-axis demo CSV reported unexpected anomalies");
+        return 1;
+    }
+    return 0;
+}
+
 } // namespace
 
 int main()
 {
     if (check_single_run_ramp_and_freshness() != 0 || check_probe_events() != 0 ||
-        check_ab_evaluation_five_verdicts() != 0 || check_csv_and_cli() != 0)
+        check_ab_evaluation_five_verdicts() != 0 || check_csv_and_cli() != 0 ||
+        check_cia402_demo_bench_csv_chain() != 0)
         return 1;
     return 0;
 }

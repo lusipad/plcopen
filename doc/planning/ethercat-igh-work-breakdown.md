@@ -11,9 +11,9 @@
 
 ## 1. 先做什么
 
-1. **第 1～4 项进展（2026-12-12）**。已复验 F2 基线，完成 [T20 规格和单轴离线对拍](../compliance/t20-single-axis-feedback-semantics.md)。
+1. **第 1～7 项纯软件前置与跨平台离线主程序（2026-12-12 ~ 14）**。已复验 F2 基线，完成 [T20 规格和单轴离线对拍](../compliance/t20-single-axis-feedback-semantics.md)，并将单轴协调、逐拍回放比对、静态拓扑七类准入、纯整型纳秒 DC 锁相与周期时序账本、同进程直连/`X5` IPC 双形态桥接及跨平台单轴离线主程序 [`plcopen_core_cia402_single_axis_demo`](../../core/demo/cia402_single_axis_demo.cpp)（[KB-115](../compliance/cia402-axis-coordinator-semantics.md)～[KB-117](../compliance/f3-static-drive-mapping-semantics.md)、[KB-119](../compliance/dc-phase-sync-semantics.md)～[KB-120](../compliance/cia402-fieldbus-bridge-semantics.md)、[KB-122](../compliance/cia402-cross-platform-runner-semantics.md)）全量落入主仓并在 Windows MSVC 与 WSL2 Linux GCC/Clang 四种构建下完成逐字节对拍。
    [汇川 F3 预审](inovance-drive-compatibility.md)保留 SV660N 为候选。产品码存在资料冲突，具体型号、固件、配套 ESI 与采样新鲜度依据待核。
-2. **第 4～7 项在两端同步验证**。用现有虚拟从站做离线回归，两端共用一份测试输入和预期输出。按 §8 在多组仿真工况下筛选算法，无需等待独立工程 `plcopen-fieldbus` 接入 SOEM 或台架到位。
+2. **第 4～7 项在两端同步验证**。用现有虚拟从站与 `plcopen_core_cia402_single_axis_demo` 做离线回归，两端共用同一份测试输入和锁定 64 位 FNV-1a 预期摘要（`0x0ecd578b3036de90`）。按 §8 在多组仿真工况（`SIM-1`～`SIM-5`、`fake_plant.py --dynamics servo_load` 与 `plcopen_bench_audit`）下筛选算法，无需等待独立工程 `plcopen-fieldbus` 接入 SOEM 或台架到位。
 3. **第 8、9 项按平台分别验收**。Windows 本机无需 WSL 或外接控制器即可走直连调试路线。Linux 在原生主机上复验同一台架。两边可以独立排期，尚未实测的一端标为待验证。
 4. **第 10 项决定部署平台**。比较两端实测结果。优先复用 SOEM，只有 Linux 端有具体需求时才评估 IgH。
 
@@ -59,7 +59,7 @@ F2 的进程内夹具、F3 的选型调查可以前置，真栈工作仍按
 | 3 | T20 故障与反馈语义 | 无 | 为 §5 每个场景列输入、有效期、容忍拍数、当前状态、当拍输出、队列处置、故障锁存与复位条件。数值阈值写明来源。维护者批准记录是行为实现的入口。 |
 | 4 | 单轴指令与反馈对拍 | 1 通过、3 获批 | 在纯内存夹具中走通指令、位置计数、延迟反馈与轴状态。测试符号、零偏、舍入、溢出拒绝、缺失测量字段及故障恢复。故意延迟一拍的反例必须能测出非零误差。 |
 | 5 | F1 跨平台主站接入 | 2、§2 主站核验与台架决策完成 | 纯整型纳秒 DC `SYNC0` 相位漂移 PI 锁相器与 §6 周期时序/WKC/饥饿监控原语已按 [DC 锁相规格](../compliance/dc-phase-sync-semantics.md)（`KB-119`）落入 [`cia402_dc_sync.h`](../../core/adapters/cia402_dc_sync.h)。待 §2 许可与仓库前置就绪后，在独立工程使用同一 CMake 目标于 Windows/MSVC 和 Linux/GCC、Clang 构建并链接 SOEM 调试程序，同时支持同进程直连与 X5 IPC 接入边界。记录两仓提交、运行库及构建参数；缺库、权限不足或网卡不可用时给出可定位诊断。主仓离线测试仍无需主站和驱动。 |
-| 6 | F2 双平台离线联调 | 4、5 | 纯内存逐拍记录、小端编解码、首失配定位器（[KB-116](../compliance/f2-pdo-replay-comparator-semantics.md)，[`cia402_pdo_replay.h`](../../core/adapters/cia402_pdo_replay.h)）及同进程直连 / `X5` IPC 双形态可替换主站过程数据边界桥接器（[KB-120](../compliance/cia402-fieldbus-bridge-semantics.md)，[`cia402_fieldbus_bridge.h`](../../core/adapters/cia402_fieldbus_bridge.h)）已在主仓闭环验证（双形态逐拍 PDO 100% 一致）。F1 就绪后仅替换过程数据回调即可在双平台回放同一组轨迹与故障序列并定位首个分叉拍与字段。 |
+| 6 | F2 双平台离线联调 | 4、5 | 纯内存逐拍记录、小端编解码、首失配定位器（[KB-116](../compliance/f2-pdo-replay-comparator-semantics.md)，[`cia402_pdo_replay.h`](../../core/adapters/cia402_pdo_replay.h)）、同进程直连 / `X5` IPC 双形态可替换主站过程数据边界桥接器（[KB-120](../compliance/cia402-fieldbus-bridge-semantics.md)，[`cia402_fieldbus_bridge.h`](../../core/adapters/cia402_fieldbus_bridge.h)）及跨平台单轴离线主程序 [`plcopen_core_cia402_single_axis_demo`](../../core/demo/cia402_single_axis_demo.cpp)（[KB-122](../compliance/cia402-cross-platform-runner-semantics.md)）已在 Windows MSVC 与 Linux GCC/Clang 四构建下完成逐字节对拍（直连与 `X5` IPC 64 拍 `TxPDO`/`RxPDO` 100% 相等，锁定 FNV-1a `0x0ecd578b3036de90`，`--dump-bench-csv` 直通 `plcopen_bench_audit`）。F1 就绪后仅替换过程数据回调即可在双平台回放同一组轨迹与故障序列并定位首个分叉拍与字段。 |
 | 7 | F3 首驱动静态映射 | 2、6 | 纯内存版本化拓扑自检、七类失配准入拒绝与门控 PDO 编解码器已按 [F3 静态映射与准入规格](../compliance/f3-static-drive-mapping-semantics.md)（`KB-117`）落入 [`cia402_static_mapping.h`](../../core/adapters/cia402_static_mapping.h)，并用 F2 `6/6` 字节与 SV660N 手册 `0x1702/1B02`（`19/25` 字节）双样例独立核对布局与 `0x6061` 模式显示（零内置未核默认产品码）。待具体订货号、固件与官方 ESI 核定后锁定实机生产配置。 |
 | 8 | 双平台直连无运动验收 | 7、设备与现场验证条件就绪 | 每次只接一个主站，显式指定专用网卡，核实设备身份、实际 PDO/SDO 回读、模式显示、通信工作计数器（WKC）、反馈更新和分布式时钟（DC）锁相收敛（唤醒相位相对 `SYNC0` 无单向累计漂移）。分平台记录系统版本、网卡与驱动、实测周期、超期及同步偏差。任一必需项不符时该平台停在本阶段。 |
 | 9 | 单轴调试与设备效果报告 | 该平台第 8 项通过、现场负责人确认试验条件与限值（Windows 另满足 §2 空载与超期护栏） | 离线可信度审计与同设备 A/B 重复运行复算工具 [`plcopen_bench_audit`](../../tools/twin/README.md) 已按 [台架审计规格](../compliance/bench-audit-vms-plant-semantics.md)（`KB-121`）就绪。台架实测时按 §5 核对跟随误差、硬件锁存、上层断流与通信异常；按 §7 在同一台设备上对照基准和候选算法，用 `plcopen_bench_audit --compare` 统一复算两端记录（周期或负载不同时自动单列 `condition_mismatch`，未能独立观测的项目列为 `pending_verification`）。 |
@@ -69,38 +69,38 @@ F2 的进程内夹具、F3 的选型调查可以前置，真栈工作仍按
 
 在仓库根目录执行。[F2 测试](../../core/test/cia402_pdo_tests.cpp)使用[虚拟从站](../../core/test/virtual_cia402_slave.h)，
 与适配器、反馈防护测试一起在 [CMake](../../core/CMakeLists.txt) 中登记。
-前三项验证适配器、虚拟 PDO 和反馈防护。第四～九项 [T20 单轴对拍](../../core/test/cia402_feedback_tests.cpp)、
-[KB-115 协调原语测试](../../core/test/cia402_coordinator_tests.cpp)、[KB-116 逐拍回放比对测试](../../core/test/cia402_pdo_replay_tests.cpp)、[KB-117 静态映射准入测试](../../core/test/cia402_static_mapping_tests.cpp)、[KB-119 DC 锁相与时序账本测试](../../core/test/cia402_dc_sync_tests.cpp) 与 [KB-120 双形态主站边界桥接测试](../../core/test/cia402_fieldbus_bridge_tests.cpp)验证 16 位状态字掩码、`0x6061` 模式确认超时、计数换算、反馈准入、故障锁存、小端字节向量、首失配定位、七类静态拓扑准入拒绝、整型纳秒 DC 频偏锁相收敛及直连/X5 IPC 双形态逐拍对拍与探针锁存核对。
+前三项验证适配器、虚拟 PDO 和反馈防护。第四～十一项 [T20 单轴对拍](../../core/test/cia402_feedback_tests.cpp)、
+[KB-115 协调原语测试](../../core/test/cia402_coordinator_tests.cpp)、[KB-116 逐拍回放比对测试](../../core/test/cia402_pdo_replay_tests.cpp)、[KB-117 静态映射准入测试](../../core/test/cia402_static_mapping_tests.cpp)、[KB-119 DC 锁相与时序账本测试](../../core/test/cia402_dc_sync_tests.cpp)、[KB-120 双形态主站边界桥接测试](../../core/test/cia402_fieldbus_bridge_tests.cpp)、[KB-122 跨平台单轴回放与导出测试](../../core/test/cia402_cross_platform_replay_tests.cpp) 与[跨平台单轴离线主程序](../../core/demo/cia402_single_axis_demo.cpp)（`plcopen_core_cia402_single_axis_demo_smoke`）验证 16 位状态字掩码、`0x6061` 模式确认超时、计数换算、反馈准入、故障锁存、小端字节向量、首失配定位、七类静态拓扑准入拒绝、整型纳秒 DC 频偏锁相收敛、直连/X5 IPC 双形态逐拍对拍与探针锁存核对以及跨系统 64 拍全生命周期 FNV-1a 摘要与审计 CSV 导出。
 
 ### Windows · PowerShell / Visual Studio
 
 ```powershell
-cmake -S . -B build-igh-plan -DPLCOPEN_BUILD_DEMOS=OFF -DBUILD_TESTING=ON
+cmake -S . -B build-igh-plan -DPLCOPEN_BUILD_DEMOS=ON -DBUILD_TESTING=ON
 if ($LASTEXITCODE) { throw "配置失败" }
 foreach ($config in 'Debug', 'Release') {
-    cmake --build build-igh-plan --config $config --parallel 1 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests plcopen_core_cia402_feedback_tests plcopen_core_cia402_coordinator_tests plcopen_core_cia402_pdo_replay_tests plcopen_core_cia402_static_mapping_tests plcopen_core_cia402_dc_sync_tests plcopen_core_cia402_fieldbus_bridge_tests
+    cmake --build build-igh-plan --config $config --parallel 1 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests plcopen_core_cia402_feedback_tests plcopen_core_cia402_coordinator_tests plcopen_core_cia402_pdo_replay_tests plcopen_core_cia402_static_mapping_tests plcopen_core_cia402_dc_sync_tests plcopen_core_cia402_fieldbus_bridge_tests plcopen_core_cia402_cross_platform_replay_tests plcopen_core_cia402_single_axis_demo
     if ($LASTEXITCODE) { throw "$config 构建失败" }
-    ctest --test-dir build-igh-plan -C $config -R '^plcopen_core_(adapters|cia402_pdo|feedback_guard|cia402_feedback|cia402_coordinator|cia402_pdo_replay|cia402_static_mapping|cia402_dc_sync|cia402_fieldbus_bridge)_tests$' --no-tests=error --output-on-failure
+    ctest --test-dir build-igh-plan -C $config -R '^(plcopen_core_(adapters|cia402_pdo|feedback_guard|cia402_feedback|cia402_coordinator|cia402_pdo_replay|cia402_static_mapping|cia402_dc_sync|cia402_fieldbus_bridge|cia402_cross_platform_replay)_tests|plcopen_core_cia402_single_axis_demo_smoke)$' --no-tests=error --output-on-failure
     if ($LASTEXITCODE) { throw "$config 测试失败" }
 }
 ```
 
-在 Visual Studio 打开生成的 `build-igh-plan/plcopen.slnx`，选 Debug x64，将 `plcopen_core_cia402_pdo_tests` 设为启动项目。
+在 Visual Studio 打开生成的 `build-igh-plan/plcopen.slnx`，选 Debug x64，将 `plcopen_core_cia402_single_axis_demo` 或 `plcopen_core_cia402_pdo_tests` 设为启动项目。
 
 ### Linux · Bash / GCC
 
 ```bash
 set -eu
-cmake -S . -B build-ethercat-linux -DCMAKE_BUILD_TYPE=Release -DPLCOPEN_BUILD_DEMOS=OFF -DBUILD_TESTING=ON
-cmake --build build-ethercat-linux --parallel 3 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests plcopen_core_cia402_feedback_tests plcopen_core_cia402_coordinator_tests plcopen_core_cia402_pdo_replay_tests plcopen_core_cia402_static_mapping_tests plcopen_core_cia402_dc_sync_tests plcopen_core_cia402_fieldbus_bridge_tests
-ctest --test-dir build-ethercat-linux -R '^plcopen_core_(adapters|cia402_pdo|feedback_guard|cia402_feedback|cia402_coordinator|cia402_pdo_replay|cia402_static_mapping|cia402_dc_sync|cia402_fieldbus_bridge)_tests$' --no-tests=error --output-on-failure
+cmake -S . -B build-ethercat-linux -DCMAKE_BUILD_TYPE=Release -DPLCOPEN_BUILD_DEMOS=ON -DBUILD_TESTING=ON
+cmake --build build-ethercat-linux --parallel 3 --target plcopen_core_adapters_tests plcopen_core_cia402_pdo_tests plcopen_core_feedback_guard_tests plcopen_core_cia402_feedback_tests plcopen_core_cia402_coordinator_tests plcopen_core_cia402_pdo_replay_tests plcopen_core_cia402_static_mapping_tests plcopen_core_cia402_dc_sync_tests plcopen_core_cia402_fieldbus_bridge_tests plcopen_core_cia402_cross_platform_replay_tests plcopen_core_cia402_single_axis_demo
+ctest --test-dir build-ethercat-linux -R '^(plcopen_core_(adapters|cia402_pdo|feedback_guard|cia402_feedback|cia402_coordinator|cia402_pdo_replay|cia402_static_mapping|cia402_dc_sync|cia402_fieldbus_bridge|cia402_cross_platform_replay)_tests|plcopen_core_cia402_single_axis_demo_smoke)$' --no-tests=error --output-on-failure
 ```
 
 Clang 复验时将上述三条命令的构建目录均换为 `build-ethercat-clang`，配置时指定本机编译器，例如 `-DCMAKE_CXX_COMPILER=/usr/bin/clang++-18`。
 
 ### 验证边界
 
-- **本地基线（2026-12-12）**。从干净的 `b97e789a` 新建构建目录，Windows/MSVC Debug 与 Release、WSL2 Ubuntu 24.04 下 GCC 13.3 和 Clang 18.1.3 Release 各通过原三项。加入 T20 后，上述四种构建的四项测试均通过。尚未验证 SOEM 构建、真实主站跨平台逐拍比对和真机通信。
+- **本地基线（2026-12-14 更新）**。在 2026-12-12 `b97e789a` 四构建四项基线之上，Windows/MSVC Debug 与 Release、WSL2 Ubuntu 24.04 下 GCC 13.3.0 与 Clang 18.1.3 Release 四种构建已全部通过上述 11 项核心测试目标（加 `plcopen_core_ipc_transport_tests`、`plcopen_core_a2_alloc_guard` 与 `tools/twin` 6 项测试合计 19 项定向套件）、`clang-tidy-18` 静态检查与已安装 `find_package(plcopen)` 消费者冒烟；四端导出的 `plcopen_core_cia402_single_axis_demo --dump-pdo-csv`（FNV-1a `0x0ecd578b3036de90`）及 `--dump-bench-csv` 经 `diff -u` 复验逐字节零差异。尚未验证 SOEM 链接构建、真实网卡主站跨平台逐拍比对和真机通信。
 - **默认测试**限于确定、有界的进程内测试。涉及周期路径的实现还需通过零分配检查、RT 扫描和黄金回放，未声明变更零差异。
 - **显式集成**。网卡枚举、驱动访问、外部进程及真机联调均须单独启用，不进入默认 CTest 或普通 CI。未指定专用网卡时不访问总线。
 - **正式部署**。若选择 [S1a](../compliance/commercial-gate-evidence.md) 路线，在 x86 Linux PREEMPT_RT 上先评估复用 SOEM，再按需对照 [IgH](https://etherlab.org/en_GB/ethercat)。进入 S1 前核对 `main` 分支保护与必需检查。

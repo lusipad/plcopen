@@ -28,6 +28,14 @@
 #define PLCOPEN_SMOKE_HAS_SERIAL_CHAIN 0
 #endif
 
+#if __has_include("adapters/cia402_fieldbus_bridge.h") && __has_include("adapters/cia402_dc_sync.h")
+#include "adapters/cia402_dc_sync.h"
+#include "adapters/cia402_fieldbus_bridge.h"
+#define PLCOPEN_SMOKE_HAS_CIA402_BRIDGE 1
+#else
+#define PLCOPEN_SMOKE_HAS_CIA402_BRIDGE 0
+#endif
+
 #include <cmath>
 
 namespace
@@ -104,6 +112,72 @@ bool verify_h3_dynamics()
 #endif
 }
 
+bool verify_cia402_fieldbus_stack()
+{
+#if PLCOPEN_SMOKE_HAS_CIA402_BRIDGE
+    using namespace plcopen::core;
+
+    adapters::DcPhaseServo dc;
+    adapters::DcPhaseStepOutput dc_out{};
+    if (dc.configure(adapters::DcPhaseServoConfig{}) != rt::ErrorCode::ok ||
+        dc.step(true, 1000000LL, dc_out) != rt::ErrorCode::ok || dc_out.phase_error_ns != 0)
+    {
+        return false;
+    }
+
+    adapters::Cia402StaticDriveProfile prof{};
+    prof.config_version = 1U;
+    prof.vendor_id = 0x100U;
+    prof.product_code = 0x402U;
+    prof.min_revision = 1U;
+    prof.max_revision = 1U;
+    prof.expected_dc_cycle_ns = 1000000U;
+    prof.reference_counts_per_motor_rev = 4096U;
+    prof.gear_motor_revolutions = 1U;
+    prof.gear_shaft_revolutions = 1U;
+    prof.engineering_units_per_shaft_rev = 1024.0;
+    prof.scale = {4.0, 0};
+    prof.mode_display_source = adapters::Cia402ModeDisplaySource::verified_sdo;
+    prof.assigned_rx_pdo = 0x1600U;
+    prof.rx_byte_length = 6U;
+    prof.rx_entry_count = 2U;
+    prof.rx_entries[0] = {adapters::Cia402ObjControlword, 0U, 16U, 0U};
+    prof.rx_entries[1] = {adapters::Cia402ObjTargetPosition, 0U, 32U, 2U};
+    prof.assigned_tx_pdo = 0x1A00U;
+    prof.tx_byte_length = 6U;
+    prof.tx_entry_count = 2U;
+    prof.tx_entries[0] = {adapters::Cia402ObjStatusword, 0U, 16U, 0U};
+    prof.tx_entries[1] = {adapters::Cia402ObjActualPosition, 0U, 32U, 2U};
+
+    adapters::Cia402SlaveReadback rb{};
+    rb.vendor_id = prof.vendor_id;
+    rb.product_code = prof.product_code;
+    rb.revision = 1U;
+    rb.dc_sync0_enabled = true;
+    rb.dc_cycle_ns = 1000000U;
+    rb.reference_counts_per_motor_rev = 4096U;
+    rb.gear_motor_revolutions = 1U;
+    rb.gear_shaft_revolutions = 1U;
+    rb.assigned_rx_pdo = prof.assigned_rx_pdo;
+    rb.rx_byte_length = 6U;
+    rb.rx_entry_count = 2U;
+    rb.rx_entries[0] = prof.rx_entries[0];
+    rb.rx_entries[1] = prof.rx_entries[1];
+    rb.assigned_tx_pdo = prof.assigned_tx_pdo;
+    rb.tx_byte_length = 6U;
+    rb.tx_entry_count = 2U;
+    rb.tx_entries[0] = prof.tx_entries[0];
+    rb.tx_entries[1] = prof.tx_entries[1];
+    rb.mode_display_valid = true;
+    rb.mode_display_6061 = adapters::Cia402ModeCsp;
+
+    adapters::Cia402StaticPdoMapper mapper;
+    return mapper.admit(prof, rb) == rt::ErrorCode::ok && mapper.admitted();
+#else
+    return true;
+#endif
+}
+
 } // namespace
 
 int main()
@@ -158,7 +232,7 @@ int main()
     }
 
     return move.outputs.done && !move.outputs.error && verify_h1_joint_stream() &&
-                   verify_h3_dynamics() &&
+                   verify_h3_dynamics() && verify_cia402_fieldbus_stack() &&
                    std::fabs(x.snapshot().command_position - 3.0) < 1e-8 &&
                    std::fabs(y.snapshot().command_position - 4.0) < 1e-8
                ? 0

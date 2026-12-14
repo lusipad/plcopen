@@ -127,6 +127,48 @@ live outside this repository. At the cycle boundary, the host executor calls
 adapter is a software protocol layer only: it has no serial I/O and does not
 replace an industrial real-time bus.
 
+## Single-axis CiA 402 fieldbus adapter stack
+
+For hosts driving a CiA 402 Cyclic Synchronous Position (CSP) servo at a fixed
+cycle (such as `1 ms`), `core/adapters/` provides an allocation-free,
+OS-independent protocol and timing stack that runs identically in an in-process
+host or across the `X5` fixed-ABI shared-memory boundary (ADR-0006):
+
+- **Static topology admission (`adapters/cia402_static_mapping.h`)**:
+  `Cia402StaticDriveProfile` and `Cia402StaticPdoMapper` gate `unpack_tx()` and
+  `pack_rx()` behind explicit startup checks on vendor/product/revision codes,
+  DC `SYNC0` period, encoder scale and polarity, full PDO byte layout, and
+  `0x6061 == 8` mode display. No unverified vendor product code is hard-coded.
+- **Integer-nanosecond DC phase lock and cycle ledger
+  (`adapters/cia402_dc_sync.h`)**: `DcPhaseServo` wraps reference-slave `SYNC0`
+  phase error in `int64_t` nanoseconds and computes bounded fixed-point PI period
+  trims without floating-point time accumulation; `FieldbusCycleMonitor` tracks
+  wakeup latency, start-to-start period error, bus I/O budget (`100 us`),
+  working-counter (WKC) mismatches, and frame starvation via
+  `passes_timing_gate()`.
+- **Cyclic CSP coordination and dual-topology master bridge
+  (`adapters/cia402_axis_coordinator.h`, `adapters/cia402_fieldbus_bridge.h`)**:
+  `Cia402AxisCoordinator` combines 16-bit IEC 61800-7-201 statusword masking,
+  overflow-checked `INT32` count scaling, zero-jump enable alignment, monotonic
+  sample freshness checks, `FeedbackGuard` single-cycle spike holding, and
+  same-cycle fault latching. `Cia402FieldbusBridge` drives the CiA 402 power
+  ladder (`0x0006 -> 0x0007 -> 0x000F`, `0x0002`, `0x0080`) over a replaceable
+  `Cia402ProcessExchangeFn` callback in either direct mode (`step_direct`) or
+  `X5` `ServoIpcRegion` process-isolated mode, and includes `0x60B8`–`0x60BB`
+  touch-probe hardware-versus-software latch verification.
+- **Byte-exact replay and offline bench audit
+  (`adapters/cia402_pdo_replay.h`, `core/demo/cia402_single_axis_demo.cpp`)**:
+  `Cia402ProcessTraceRecord` and `compare_pdo_traces()` pinpoint the first
+  diverging cycle, field, and byte offset across platforms. The reference runner
+  `plcopen_core_cia402_single_axis_demo` verifies byte-identical 64-cycle
+  `TxPDO`/`RxPDO` traces across Windows (MSVC) and Linux (GCC/Clang) in both
+  direct and `X5` IPC modes, and exports `--dump-bench-csv` logs directly
+  consumable by `plcopen_bench_audit --single`.
+
+NIC selection, SOEM `ecx_send_processdata` / `ecx_receive_processdata` calls, OS
+real-time thread priority, and hardware STO/SS1 safety circuits remain owned by
+the external fieldbus host.
+
 ## RT checklist
 
 - No heap allocation, blocking lock, exception, or system call on the cyclic

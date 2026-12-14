@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 新增跨平台单轴 CiA 402 全生命周期离线主程序 [`plcopen_core_cia402_single_axis_demo`](core/demo/cia402_single_axis_demo.cpp)（[KB-122](doc/compliance/cia402-cross-platform-runner-semantics.md)），串联 DC 锁相、静态拓扑准入、同进程直连与 `X5` IPC 双形态 64 拍同源互证（锁定跨平台 FNV-1a 摘要 `0x0ecd578b3036de90`）、探针锁存核对、故障锁存复位以及直通 `plcopen_bench_audit` 的 CSV 导出，并在 Windows MSVC 与 WSL2 Linux GCC 13.3 / Clang 18.1.3 四构建下完成逐字节对拍，同步已安装 `find_package` 消费者与双语实时集成指南。
 - 新增台架周期记录审计与同设备 A/B 配对复算工具 [`plcopen_bench_audit`](tools/twin/README.md) 及 VMS `plcopen.plant/v1` 可选二阶伺服+柔性间隙负载+编码器量化模型（[`tools/vms/fake_plant.py`](tools/vms/fake_plant.py) `--dynamics servo_load`，[KB-121](doc/compliance/bench-audit-vms-plant-semantics.md)），覆盖 §5 固定步长斜坡自检、新鲜度未知标记、探针软硬锁存对账与 §7 周期/负载不一致单列及重复波动显著性门控。
 - 新增公开适配器头 [`core/adapters/cia402_fieldbus_bridge.h`](core/adapters/cia402_fieldbus_bridge.h)（[KB-120](doc/compliance/cia402-fieldbus-bridge-semantics.md)），提供可替换过程数据回调边界上的 CiA 402 自动上电梯形、WKC 门控、同进程直连与 `X5` `ServoIpcRegion` 双形态同源步进（逐拍 PDO 轨迹 100% 一致）、IPC 饥饿快速停止保护及 `0x60B8/60B9/60BA/60BB` 探针锁存容差核对原语。
 - 新增公开适配器头 [`core/adapters/cia402_dc_sync.h`](core/adapters/cia402_dc_sync.h)（[KB-119](doc/compliance/dc-phase-sync-semantics.md)），提供零浮点纯整型纳秒参考从站 DC `SYNC0` PI 相位漂移锁相器 `DcPhaseServo` 与 §6 实时周期/WKC/供帧饥饿统计准入器 `FieldbusCycleMonitor`。

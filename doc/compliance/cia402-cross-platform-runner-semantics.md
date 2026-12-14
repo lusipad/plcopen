@@ -41,3 +41,12 @@
 | 暂缓 | 原因 |
 |---|---|
 | 真实网卡枚举、SOEM `ecx_send/receive_processdata` 链接与实轴运动 | 归独立仓 `plcopen-fieldbus` 与 `S1a` 台架（待 §2 许可证核验与汇川具体订货号/ESI 就绪） |
+
+## 6. 实现记录（2026-12-14，KB-122）
+
+- **交付物**：新增确定性单轴全生命周期离线运行器 [`core/demo/cia402_single_axis_runner.h`](../../core/demo/cia402_single_axis_runner.h) 与跨平台主程序 [`core/demo/cia402_single_axis_demo.cpp`](../../core/demo/cia402_single_axis_demo.cpp)（CMake 目标 `plcopen_core_cia402_single_axis_demo`、默认冒烟测试 `plcopen_core_cia402_single_axis_demo_smoke`），配套跨平台回放与导出单元测试 [`core/test/cia402_cross_platform_replay_tests.cpp`](../../core/test/cia402_cross_platform_replay_tests.cpp)（`plcopen_core_cia402_cross_platform_replay_tests`）、`plcopen_bench_audit_tests` 端到端串联测试 `check_cia402_demo_bench_csv_chain()`、已安装包消费者检查 [`test_package/find_package/main.cpp`](../../test_package/find_package/main.cpp) 以及双语实时集成指南同步。
+- **跨系统四构建逐字节对拍证据**：
+  1. 在 Windows/MSVC（Debug & Release）、WSL2 Ubuntu 24.04 GCC 13.3.0（Release）与 Clang 18.1.3（Release）四种构建下运行全部 EtherCAT 核心测试、单轴主程序与 `tools/twin` 测试，全部 100% 通过；
+  2. 直连（`step_direct`）与 `X5` `ServoIpcRegion<8>` 共享内存锁步（`step_ipc_lockstep`）64 拍 `TxPDO`/`RxPDO` 轨迹经 `compare_pdo_traces` 核对 100% 一致，规范化 64 位 FNV-1a 摘要在四端恒为 `0x0ecd578b3036de90`；
+  3. Windows MSVC、Linux GCC 13.3 与 Linux Clang 18.1.3 导出的 `--dump-pdo-csv`、`--dump-bench-csv`、`plcopen_servo_compare --identify` 与 `plcopen_bench_audit --self-check`（统一 LF 行尾后）经 `diff -u` 校验逐字节零差异；
+  4. 新增 `KB-115`～`122` 全部核心测试与主程序编译单元经 `clang-tidy-18`（`.clang-tidy` `WarningsAsErrors`）静态分析零告警通过，已安装 `find_package(plcopen)` 消费者冒烟通过。
