@@ -91,6 +91,21 @@ bool validate_single_stroke(const IdentificationStroke &stroke, std::size_t &val
     return valid_count >= static_cast<std::size_t>(MinValidStrokeSamples);
 }
 
+// KB-124: keep sparse CSV records readable, but require feedback during motion.
+bool has_motion_coverage(const IdentificationStroke &stroke) noexcept
+{
+    const double threshold = 0.01 * stroke.target_delta;
+    for (int k = 0; k <= EndMs; ++k)
+    {
+        if (threshold > 0.0 ? stroke.command[k] < threshold : stroke.command[k] > threshold)
+            continue;
+        const int last = std::min(k + 60, EndMs);
+        return std::count(stroke.valid.begin() + k + 1, stroke.valid.begin() + last + 1, true) >=
+               MinValidStrokeSamples;
+    }
+    return false;
+}
+
 bool has_unique_stroke_ids(const std::vector<IdentificationStroke> &strokes)
 {
     std::vector<std::string> ids;
@@ -217,7 +232,7 @@ bool fit_calibration_strokes(const std::vector<IdentificationStroke> &calibratio
     {
         std::size_t valid_count = 0;
         if (stroke.split != DatasetSplit::calibration ||
-            !validate_single_stroke(stroke, valid_count))
+            !validate_single_stroke(stroke, valid_count) || !has_motion_coverage(stroke))
             return false;
     }
     if (!has_unique_stroke_ids(calibration_strokes))
@@ -406,7 +421,8 @@ bool evaluate_identification_stroke(const FrozenIdentifiedModel &model,
                                     const ValidationThresholds &thresholds, StrokeEvaluation &out)
 {
     std::size_t valid_n = 0;
-    if (!valid_thresholds(thresholds) || !validate_single_stroke(stroke, valid_n))
+    if (!valid_thresholds(thresholds) || !validate_single_stroke(stroke, valid_n) ||
+        !has_motion_coverage(stroke))
         return false;
 
     Series pred{};
@@ -513,7 +529,7 @@ bool run_parameter_identification(const std::vector<IdentificationStroke> &strok
                 ++summary.holdout_unconfirmed_strokes;
             else if (!summary.holdout_max_confirm_time_diff_ms ||
                      *eval.confirm_time_diff_ms > *summary.holdout_max_confirm_time_diff_ms)
-                summary.holdout_max_confirm_time_diff_ms = *eval.confirm_time_diff_ms;
+                summary.holdout_max_confirm_time_diff_ms = eval.confirm_time_diff_ms;
 
             summary.holdout_max_norm_following_rmse_diff =
                 std::max(summary.holdout_max_norm_following_rmse_diff, eval.norm_following_rmse_diff);
@@ -643,25 +659,29 @@ bool build_synthetic_identification_dataset(std::vector<IdentificationStroke> &s
 bool format_identification_strokes_csv(std::ostream &out,
                                        const std::vector<IdentificationStroke> &strokes)
 {
-    if (!validate_identification_strokes(strokes))
+    if (!out || !validate_identification_strokes(strokes))
         return false;
 
-    out << std::setprecision(15) << "stroke_id,split,target_delta,t_ms,command,valid,feedback\n";
+    // Keep caller formatting (e.g. fixed notation) out of the raw exchange format.
+    std::ostream csv(out.rdbuf());
+    csv.imbue(std::locale::classic());
+    csv << std::setprecision(std::numeric_limits<double>::max_digits10)
+        << "stroke_id,split,target_delta,t_ms,command,valid,feedback\n";
     for (const IdentificationStroke &stroke : strokes)
     {
         const char *split_tag = dataset_split_name(stroke.split);
-        if (!split_tag)
+        if (split_tag == nullptr)
             return false;
         for (int k = 0; k <= EndMs; ++k)
         {
-            out << stroke.stroke_id << ',' << split_tag << ',' << stroke.target_delta << ',' << k
+            csv << stroke.stroke_id << ',' << split_tag << ',' << stroke.target_delta << ',' << k
                 << ',' << stroke.command[k] << ',' << (stroke.valid[k] ? 1 : 0) << ',';
             if (stroke.valid[k])
-                out << stroke.feedback[k];
-            out << '\n';
+                csv << stroke.feedback[k];
+            csv << '\n';
         }
     }
-    return out.good();
+    return csv.good();
 }
 
 bool parse_identification_strokes_csv(std::istream &in, std::vector<IdentificationStroke> &strokes)
@@ -787,7 +807,7 @@ bool parse_identification_strokes_csv(std::istream &in, std::vector<Identificati
         }
     }
 
-    if (!validate_identification_strokes(strokes))
+    if (in.bad() || !in.eof() || !validate_identification_strokes(strokes))
     {
         strokes.clear();
         return false;

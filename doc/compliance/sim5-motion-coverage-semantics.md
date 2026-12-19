@@ -27,3 +27,9 @@
 | 范围外 | 原因 |
 |---|---|
 | 充分激励证明、真机保真结论、自动切分台架日志 | 起段覆盖只能排除一类缺测。仍需核对驱动、负载、采样新鲜度和独立实测行程 |
+
+## 实现记录（KB-124）
+
+[`fit_calibration_strokes` 与 `evaluate_identification_stroke`](../../tools/twin/parameter_identification.cpp) 共用起段检查。
+[`plcopen_parameter_identification_tests`](../../tools/twin/parameter_identification_tests.cpp) 覆盖双向起动、窗口首尾、记录截短、静止段缺测反例及八条合成行程逐拍 CSV 往返后重新辨识。
+原始 CSV 的结构校验独立保留。复验步骤见[离线工具手册](../../tools/twin/README.md#sim-6-接入前的离线核验)。

@@ -180,7 +180,9 @@ plcopen 规划指令，伺服驱动器执行位置环和速度环。先验证指
 用 `plcopen_servo_compare --sweep` 在 486 组电机模态失配、负载惯量/间隙漂移与固定种子三档反馈扰动下统计 A/B 排名稳定性、反转边界和未确认计数。
 
 **[SIM-5 离线参数辨识与留出集复验](../compliance/sim5-parameter-identification-semantics.md)管线已实现（KB-118）**。
-用 `plcopen_servo_compare --identify` 按完整行程隔离标定集与独立留出集，拟合整拍延迟、固有频率与阻尼比并在留出集复验三项指标偏差及 `out_of_tolerance` 降级门（默认内置合成夹具不冒充真机标定，预留 CSV 导入接口待 `S1a` 实测日志接入 `SIM-6`）。
+用 `plcopen_servo_compare --identify` 按完整行程隔离标定集与独立留出集，拟合整拍延迟、固有频率与阻尼比并在留出集复验三项指标偏差及 `out_of_tolerance` 降级门。
+2026-12-20 补齐[起段覆盖检查（KB-124）](../compliance/sim5-motion-coverage-semantics.md)与[台架数据接入说明](../../tools/twin/README.md#sim-6-接入前的离线核验)。
+下一步 `SIM-6` 需要 `S1a` 的实测记录和驱动配置。先审计原始逐拍日志，再按预先划分的完整行程准备 1 ms 行程表。默认 CLI 只验证合成数据。
 
 日常用同一份运动程序和 1 ms 虚拟时钟逐拍推进，比较 §7 的任务指标。模型参数标明来自假设、手册还是实测。
 每轮保存输入、程序版本、模型版本、参数、扰动种子和最差工况。仿真可加速运行，墙钟耗时不能作为 §6 的实时证据。

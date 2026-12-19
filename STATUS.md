@@ -3,7 +3,7 @@
 > 本页是"现在在哪"的唯一入口，每个批次收口时更新。术语见
 > [CONTEXT.md](CONTEXT.md)；边界细节见
 > [已知边界注册表](doc/compliance/known-boundaries.md)。
-> 最后更新：**2026-12-14**。
+> 最后更新：**2026-12-20**。
 
 ## 一句话
 
@@ -182,6 +182,7 @@ sink 门面，生产层无反向引用）。分层健康度见
 
 | 项 | 状态 |
 |----|------|
+| **SIM-6 台架数据准备** | 2026-12-20 完成 [SIM-5 起段观测覆盖（KB-124）](doc/compliance/sim5-motion-coverage-semantics.md)、逐拍 CSV 往返与[台架审计离线核验](tools/twin/README.md#sim-6-接入前的离线核验)。真机复验仍需 S1a 设备配置和独立采集的完整行程。 |
 | **v0.22.0** | **已发布（2026-12-02）**：annotated tag `v0.22.0` 已推送（object `621b33c75df35fb5385161c75f4b1bb951e02cee` → target `4bcd0900ff1e8b02e5e82696d0afcececfe55b43`）；`main` 5/5 主线 CI 与 tag workflow 5/5 job 全绿；[GitHub Release](https://github.com/lusipad/plcopen/releases/tag/v0.22.0) 为 Latest，[PyPI `pyplcopen==0.22.0`](https://pypi.org/project/pyplcopen/0.22.0/) 已公开 20 个 wheels 与 1 个 sdist（见 [v0.22.0 发布记录](doc/planning/v0.22.0-release-draft.md)） |
 | **F 轨前置、单轴伺服孪生与 `#3a` 自声明包（KB-110～123）** | **主仓纯软件基线已全量收口（2026-12-12 ~ 14）**：`F2` 虚拟 CiA402 PDO 往返与逐拍回放定位头 `cia402_pdo_replay.h`（`KB-116`）、`T20` 单轴使能对齐/反馈锁存对拍（`KB-111`）、公开协调头 `cia402_axis_coordinator.h`（`KB-115`）、`F3` 静态驱动拓扑映射与七类运动准入头 `cia402_static_mapping.h`（`KB-117`）、纯整型纳秒 DC 锁相与周期时序账本头 `cia402_dc_sync.h`（`KB-119`）、同进程直连/X5 IPC 双形态主站边界桥接头 `cia402_fieldbus_bridge.h`（`KB-120`）、跨平台单轴全生命周期离线主程序 `plcopen_core_cia402_single_axis_demo`（`KB-122`，Windows MSVC 与 WSL2 GCC 13.3 / Clang 18.1.3 四构建逐字节对拍一致）、[F3 汇川 SV660N 选型预审](doc/planning/inovance-drive-compatibility.md)、`SIM-1`～`SIM-5`（`KB-110/112/113/114/118`）、台架周期记录审计与 A/B 复算 CLI `plcopen_bench_audit` + VMS `plcopen.plant/v1` 二阶柔性量化从站（`KB-121`）以及 `#3a` 未签署供应商自声明机读合规包与防漂移门禁 `plcopen_self_declaration_tests`（`KB-123`）全部通过 Windows Debug `126/126` CTest 与 RT 扫描 43 文件；SOEM/Npcap 许可核验、独立仓 `plcopen-fieldbus` 初始化、具体订货号/固件/ESI、真机通信及 `#3b` 官方认证提交待人工前置解锁 |
 | **v0.21.0** | **已发布（2026-07-30）**：annotated tag `v0.21.0` 已推送（object `9985312fd8c862ae435bec28adcd5f2943966288` → target `08d62b1b16e841a88509284b4c8c75d778592efc`）；候选提交 `b4f2b87ea7a2cf5bdd0a9ee262dc5ddbcf1ca807` 的 9/9 候选门禁、tag workflow 5/5 job 与公开 [Cold User run 30497974380](https://github.com/lusipad/plcopen/actions/runs/30497974380) 全绿；GitHub Release 与 PyPI 已公开 20 个 wheels 与 1 个 sdist |

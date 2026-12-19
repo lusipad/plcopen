@@ -1,5 +1,6 @@
 #include "parameter_identification.h"
 
+#include "failing_csv_buffer.h"
 #include "feedback_link.h"
 #include "mechanical_load.h"
 #include "otg/time_optimal.h"
@@ -101,7 +102,7 @@ bool check_leakage_and_malformed_rejections()
         std::strcmp(dataset_split_name(DatasetSplit::calibration), "calibration") != 0 ||
         !dataset_split_name(DatasetSplit::holdout) ||
         std::strcmp(dataset_split_name(DatasetSplit::holdout), "holdout") != 0 ||
-        dataset_split_name(static_cast<DatasetSplit>(77)) != nullptr)
+        dataset_split_name(static_cast<DatasetSplit>(77)) != nullptr) // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
         return false;
 
     if (!verdict_name(IdentificationVerdict::validated) ||
@@ -109,7 +110,7 @@ bool check_leakage_and_malformed_rejections()
         !verdict_name(IdentificationVerdict::out_of_tolerance) ||
         std::strcmp(verdict_name(IdentificationVerdict::out_of_tolerance), "out_of_tolerance") !=
             0 ||
-        verdict_name(static_cast<IdentificationVerdict>(77)) != nullptr)
+        verdict_name(static_cast<IdentificationVerdict>(77)) != nullptr) // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
         return false;
 
     constexpr Model plant{Model::second_order, 22.5, 0.08, 3};
@@ -168,7 +169,7 @@ bool check_leakage_and_malformed_rejections()
     // Invalid split enum.
     {
         auto bad_split = valid_pair;
-        bad_split[1].split = static_cast<DatasetSplit>(99);
+        bad_split[1].split = static_cast<DatasetSplit>(99); // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
         if (validate_identification_strokes(bad_split))
             return false;
     }
@@ -247,6 +248,9 @@ bool check_csv_import_and_rejections()
     if (!make_test_stroke("csv_cal", DatasetSplit::calibration, 0.6, plant, cal) ||
         !make_test_stroke("csv_hold", DatasetSplit::holdout, -0.9, plant, hold))
         return false;
+    // Rounding the smallest admissible delta to 1e-9 would invalidate this stroke.
+    cal.target_delta = std::nextafter(1e-9, 1.0);
+    hold.feedback[1] = std::nextafter(-1.0, 0.0);
     cal.valid[75] = false;
     cal.feedback[75] = 0.0;
     hold.valid[120] = false;
@@ -254,6 +258,7 @@ bool check_csv_import_and_rejections()
 
     const std::vector<IdentificationStroke> original = {cal, hold};
     std::ostringstream out;
+    out << std::fixed;
     if (!format_identification_strokes_csv(out, original))
         return false;
 
@@ -276,22 +281,18 @@ bool check_csv_import_and_rejections()
         std::istringstream in(text);
         std::vector<IdentificationStroke> parsed;
         if (!parse_identification_strokes_csv(in, parsed) || parsed.size() != 2)
+        {
+            std::puts("FAIL SIM-5 could not re-import a near-threshold stroke");
             return false;
+        }
         for (std::size_t s = 0; s < 2; ++s)
         {
             if (parsed[s].stroke_id != original[s].stroke_id ||
                 parsed[s].split != original[s].split ||
-                std::abs(parsed[s].target_delta - original[s].target_delta) > 1e-12)
+                parsed[s].target_delta != original[s].target_delta ||
+                parsed[s].command != original[s].command || parsed[s].valid != original[s].valid ||
+                parsed[s].feedback != original[s].feedback)
                 return false;
-            for (int k = 0; k <= EndMs; ++k)
-            {
-                if (parsed[s].valid[k] != original[s].valid[k] ||
-                    std::abs(parsed[s].command[k] - original[s].command[k]) > 1e-12)
-                    return false;
-                if (parsed[s].valid[k] &&
-                    std::abs(parsed[s].feedback[k] - original[s].feedback[k]) > 1e-12)
-                    return false;
-            }
         }
     }
 
@@ -304,6 +305,20 @@ bool check_csv_import_and_rejections()
 
     const std::string valid_csv = out.str();
     const std::string header = "stroke_id,split,target_delta,t_ms,command,valid,feedback\n";
+
+    // A complete pair may still be only the prefix of an interrupted batch.
+    {
+        std::vector<IdentificationStroke> parsed;
+        std::istringstream no_final_lf(valid_csv.substr(0, valid_csv.size() - 1));
+        if (!parse_identification_strokes_csv(no_final_lf, parsed) || parsed.size() != 2)
+            return false;
+        FailingCsvBuffer buffer(valid_csv);
+        if (parse_identification_strokes_csv(buffer.stream, parsed) || !parsed.empty())
+        {
+            std::puts("FAIL SIM-5 accepted a read error after two complete strokes");
+            return false;
+        }
+    }
 
     // Empty, wrong header, wrong column counts, invalid split, out-of-range ticks, NaN.
     if (!expect_bad_csv("") || !expect_bad_csv("bad,header\n") ||
@@ -343,6 +358,80 @@ bool check_csv_import_and_rejections()
     }
 
     return true;
+}
+
+bool check_motion_coverage()
+{
+    // KB-124: all these strokes meet the CSV minimum, even when only rest is visible.
+    const FrozenIdentifiedModel model{22.5, 0.08, 3};
+    FrozenIdentifiedModel fitted{};
+    StrokeEvaluation evaluation{};
+    IdentificationStroke stroke{};
+    stroke.stroke_id = "coverage";
+    const auto rejected = [&]()
+    {
+        auto holdout = stroke;
+        holdout.split = DatasetSplit::holdout;
+        return !fit_calibration_strokes({stroke}, fitted) &&
+               !evaluate_identification_stroke(model, holdout, {}, evaluation);
+    };
+    for (double target : {1.0, -1.0})
+    {
+        stroke.target_delta = target;
+        stroke.command.fill(0.0);
+        stroke.valid.fill(true);
+        if (!rejected())
+            return false;
+
+        constexpr int k = 100;
+        stroke.command[k - 1] = -target; // opposite direction cannot trigger the window
+        stroke.command[k] = 0.01 * target;
+        std::fill(stroke.command.begin() + k + 1, stroke.command.end(), target);
+        stroke.valid.fill(false);
+        std::fill_n(stroke.valid.begin(), 40, true);
+        if (!rejected())
+            return false;
+        stroke.valid.fill(false);
+        std::fill(stroke.valid.end() - 40, stroke.valid.end(), true);
+        if (!rejected())
+            return false;
+
+        stroke.valid[k] = stroke.valid[k + 61] = true;
+        std::fill_n(stroke.valid.begin() + k + 1, 39, true);
+        if (!rejected())
+            return false;
+        stroke.valid[k + 60] = true;
+        if (!evaluate_identification_stroke(model, stroke, {}, evaluation) ||
+            !fit_calibration_strokes({stroke}, fitted))
+            return false;
+
+        // Only the 39 or 40 remaining ticks after onset can count.
+        stroke.valid.fill(true);
+        stroke.command.fill(0.0);
+        std::fill(stroke.command.end() - 40, stroke.command.end(), target);
+        if (!rejected())
+            return false;
+        stroke.command[EndMs - 40] = target;
+        if (!evaluate_identification_stroke(model, stroke, {}, evaluation))
+            return false;
+    }
+
+    std::vector<IdentificationStroke> strokes;
+    if (!build_synthetic_identification_dataset(strokes))
+        return false;
+    for (auto &s : strokes)
+    {
+        if (s.split != DatasetSplit::holdout)
+            continue;
+        std::fill(s.valid.begin(), s.valid.end() - 40, false);
+        if (evaluate_identification_stroke(model, s, {}, evaluation))
+            return false;
+    }
+    std::vector<StrokeEvaluation> evaluations;
+    IdentificationSummary summary{};
+    return validate_identification_strokes(strokes) &&
+           !run_parameter_identification(strokes, {}, "tail_only", evaluations, summary) &&
+           evaluations.empty() && summary.verdict != IdentificationVerdict::validated;
 }
 
 bool check_observation_metrics_and_window_interrupt()
@@ -392,9 +481,15 @@ bool check_observation_metrics_and_window_interrupt()
 bool check_synthetic_identification_and_anti_leakage()
 {
     std::vector<IdentificationStroke> strokes;
-    if (!build_synthetic_identification_dataset(strokes) ||
-        !validate_identification_strokes(strokes))
-        return false;
+    {
+        std::ostringstream csv;
+        if (!build_synthetic_identification_dataset(strokes) ||
+            !format_identification_strokes_csv(csv, strokes))
+            return false;
+        std::istringstream in(csv.str());
+        if (!parse_identification_strokes_csv(in, strokes))
+            return false;
+    }
 
     std::size_t cal_count = 0;
     std::size_t hold_count = 0;
@@ -407,7 +502,7 @@ bool check_synthetic_identification_and_anti_leakage()
             static_cast<std::size_t>(std::count(s.valid.begin(), s.valid.end(), true));
         if (valid_n < MinValidStrokeSamples)
             return false;
-        if (valid_n < static_cast<std::size_t>(EndMs + 1))
+        if (valid_n < s.valid.size())
             any_dropped = true;
         if (s.split == DatasetSplit::calibration)
         {
@@ -782,6 +877,11 @@ int main()
     if (!check_csv_import_and_rejections())
     {
         std::puts("FAIL SIM-5 per-tick stroke CSV import or malformed CSV rejection");
+        return 1;
+    }
+    if (!check_motion_coverage())
+    {
+        std::puts("FAIL KB-124 SIM-5 motion onset coverage");
         return 1;
     }
     if (!check_observation_metrics_and_window_interrupt())

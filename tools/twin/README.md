@@ -105,6 +105,10 @@ build-sim1-gcc/tools/twin/plcopen_bench_audit --self-check > build-sim1-gcc/benc
 
 ## SIM-5 · 离线伺服参数辨识与留出集复验
 
+拟合与复验先检查[起段观测覆盖（KB-124）](../../doc/compliance/sim5-motion-coverage-semantics.md)。
+已发指令首次沿目标方向达到行程的 1% 后，接下来 60 拍内至少 40 拍反馈有效。
+任一行程未达到起点或观测不足，整批返回 `false`，不出具辨识结论。原始 CSV 仍可保存和复查。
+
 `--identify` 按完整行程严格隔离标定集（`calibration`）与独立留出集（`holdout`），仅在标定集有效观测拍上枚举整拍附加延迟（0～12 拍）并对二阶固有频率（5.0～80.0 Hz）与阻尼比（0.01～0.95）执行确定性多尺度网格与坐标步长折半精化，冻结 `FrozenIdentifiedModel` 后在未参与拟合的留出集上逐行程复验归一化跟随误差 RMSE 差（默认阈值 `≤ 0.02`）、百分比过冲绝对差（`≤ 5.0` 个百分点）和停稳确认时刻绝对差（`≤ 15 ms`，进入终点 `±1%` 容差带并连续保持满 20 ms 有效样本，缺测打断计窗）。详见 [KB-118 规格](../../doc/compliance/sim5-parameter-identification-semantics.md)。`--identify` 与 `--load`、`--feedback`、`--sweep` 两两互斥。
 
 - `--identify` 输出单行 18 列汇总 CSV：数据来源标记（默认 `synthetic_fixture`）、标定/留出行程计数与达标数、拟合 `identified_hz,identified_damping,identified_delay_ms`、标定归一化位置 RMSE、留出集三项最坏偏差、留出行程覆盖区间 `[min_abs_stroke, max_abs_stroke]`、正反向覆盖位与最终判定（`validated` 或 `out_of_tolerance`）。
@@ -118,3 +122,29 @@ build-sim1-gcc/tools/twin/plcopen_bench_audit --self-check > build-sim1-gcc/benc
 - `--self-check`：执行内置 §5“每拍固定步长、反馈落后一拍（首拍后误差恒为一拍步长）”校准与 §7 A/B 有效改善 vs 周期/负载不一致单列基准，输出自检汇总 CSV。
 - `--single <run.csv>`：核算有效样本跟随误差峰值/RMS、缺样数、新鲜度未知拍数（不以 WKC 正常冒充新采样）、WKC 异常、周期超期、DC 漂移、传感器覆盖范围（`motor_only` / `load_and_motor`）与探针硬件锁存对账表。
 - `--compare <a.csv> <b.csv>`：对基准 A 与候选 B 的重复运行记录统一复算停稳时间与过冲，当 `period_ns` 或 `load_tag` 不一致时强制输出 `condition_mismatch`，并以同配置重复极差 `repeat_noise_ms` 门控 `effective`、`within_noise`、`constraint_violated` 与 `pending_verification`。
+
+### SIM-6 接入前的离线核验
+
+先用 [KB-122 单轴程序](../../core/adapters/README.md#f2f3-跨平台单轴-cia-402-离线主程序与双系统逐字节对拍kb-122) 检查台架格式。
+在上面的 Windows 构建目录中执行以下命令，Linux 使用对应构建目录并去掉 `Release/` 和 `.exe`。
+
+```powershell
+cmake --build build-sim1-win --config Release --target plcopen_core_cia402_single_axis_demo plcopen_bench_audit
+build-sim1-win/core/Release/plcopen_core_cia402_single_axis_demo.exe --dump-bench-csv > build-sim1-win/bench-demo.csv
+build-sim1-win/tools/twin/Release/plcopen_bench_audit.exe --single build-sim1-win/bench-demo.csv
+```
+
+程序回放 64 拍，台架 CSV 只导出其中的 44 拍正常记录。预期 44 个有效样本、零缺测、零 WKC 异常、
+1 个探针事件通过，`sensor_scope=motor_only`。这份文件用于验证审计链路，长度不足以辨识。
+
+| 数据 | 接入要求 |
+|---|---|
+| 台架原始记录 | 保留导出样例的表头。固定 `period_ns`、`load_tag`、带符号的 `counts_per_unit`、`zero_offset_counts` 和 `expected_wkc`。另存设备、固件、整定与负载信息。按采集顺序逐拍记录，缺反馈仍保留该拍指令并标 `valid=0`。无采样序号时标 `has_sample_seq=0` |
+| 采样核对 | 先核对原始时间戳、周期数和指令完整性。整行丢失时不能直接按行号推算时间。缺测、采样新鲜度未知、重复或乱序均使 A/B 停稳确认失效，从下一有效新样本重新计窗。不得用目标值回填反馈 |
+| SIM-5 行程表 | 表头为 `stroke_id,split,target_delta,t_ms,command,valid,feedback`。每条行程有唯一 ID，按整条划入 `calibration` 或 `holdout`。每条必须覆盖 `t_ms=0…2000`，一拍 1 ms，每拍恰一行，全程至少 40 拍有效。缺测行写 `valid=0`，反馈留空 |
+| 单位与零点 | 对指令和反馈使用同一已核定的起点及比例。先用 `(counts - zero_offset_counts) / counts_per_unit` 换算绝对位置，再减行程起点。用预定终点减起点得到带符号的 `target_delta`，保留原始延迟 |
+
+台架日志与行程表分开保存。当前 `--identify` 只运行内置合成样本。外部行程表经
+[`parse_identification_strokes_csv`](parameter_identification.h) 读入后调用 `run_parameter_identification`，
+传入可追溯的来源标记。两种读取器遇到流读取错误都拒绝整批。
+真机校准和独立复验仍需 [S1a 的完整实测记录](../../doc/planning/ethercat-igh-work-breakdown.md#8-以仿真为主时怎样减少真机试验)。

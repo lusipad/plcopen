@@ -268,8 +268,8 @@ bool evaluate_single_ab_run(const BenchRunLog &log, const AbProcessGate &gate, A
 
         if (!is_fresh_valid)
         {
-            if (confirmed_tick < 0)
-                enter_tick = -1;
+            enter_tick = -1;
+            confirmed_tick = -1;
             continue;
         }
 
@@ -1000,6 +1000,12 @@ bool parse_bench_runs_csv(std::istream &in, std::vector<BenchRunLog> &runs_out,
         target_run->rows.push_back(row);
     }
 
+    if (in.bad() || !in.eof())
+    {
+        runs_out.clear();
+        error_out = "failed to read bench CSV";
+        return false;
+    }
     if (!saw_column_header || runs_out.empty())
     {
         error_out = "empty or headerless CSV log";

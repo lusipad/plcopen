@@ -1,8 +1,10 @@
 #include "bench_audit.h"
+#include "failing_csv_buffer.h"
 #include "../../core/demo/cia402_single_axis_runner.h"
 
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <limits>
 #include <sstream>
@@ -143,10 +145,8 @@ int check_single_run_ramp_and_freshness()
         row.wkc = (k == 2) ? 1 : 3;
         row.valid = (k != 5);
         row.has_sample_seq = (k >= 2 && k <= 4);
-        if (k == 2)
-            row.sample_seq = 10;
-        else if (k == 3)
-            row.sample_seq = 10; // stale duplicate
+        if (k == 2 || k == 3)
+            row.sample_seq = 10; // stale duplicate at tick 3
         else if (k == 4)
             row.sample_seq = 9; // out-of-order
         mixed.rows.push_back(row);
@@ -295,8 +295,7 @@ int check_ab_evaluation_five_verdicts()
     BenchRunLog b_drop = make_settling_run("b_drop", 1'000'000, "disc_1kg", 100, 1.005);
     b_drop.rows[110].valid = false; // breaks [100..120], restarts at 111 -> confirms at 131 ms
     if (!evaluate_ab_runs({a_eff[0]}, {b_drop}, gate, res) ||
-        !res.metrics_b[0].confirmed_ms ||
-        std::abs(*res.metrics_b[0].confirmed_ms - 131.0) > 1e-9)
+        res.metrics_b[0].confirmed_ms != 131.0)
     {
         std::puts("FAIL missing sample did not reset confirmation window");
         return 1;
@@ -453,11 +452,27 @@ int check_csv_and_cli()
         }
     }
 
-    // Test-owned local temporary CSVs in current working directory (CMake build dir) only.
-    const char *single_path = "plcopen_bench_audit_test_single_owned.csv";
-    const char *comp_a_path = "plcopen_bench_audit_test_a_owned.csv";
-    const char *comp_b_path = "plcopen_bench_audit_test_b_owned.csv";
-    const char *bad_path = "plcopen_bench_audit_test_bad_owned.csv";
+    // Never open or remove files in a pre-existing directory.
+    std::string dir;
+    std::error_code ec;
+    for (int i = 0; i < 8; ++i)
+    {
+        const auto candidate = "plcopen_bench_audit_tmp_" + std::to_string(i);
+        if (std::filesystem::create_directory(candidate, ec))
+        {
+            dir = candidate;
+            break;
+        }
+    }
+    if (dir.empty())
+    {
+        std::puts("FAIL could not create exclusive bench CSV test directory");
+        return 1;
+    }
+    const std::string single_path = dir + "/single.csv";
+    const std::string comp_a_path = dir + "/a.csv";
+    const std::string comp_b_path = dir + "/b.csv";
+    const std::string bad_path = dir + "/bad.csv";
 
     {
         std::ofstream f(single_path, std::ios::binary);
@@ -518,7 +533,7 @@ int check_csv_and_cli()
     {
         std::ostringstream out;
         std::ostringstream err;
-        const char *argv_single[] = {"plcopen_bench_audit", "--single", single_path};
+        const char *argv_single[] = {"plcopen_bench_audit", "--single", single_path.c_str()};
         if (run_bench_audit_cli(3, argv_single, out, err) != 0 ||
             out.str().find("single_ramp") == std::string::npos ||
             out.str().find("motor_only") == std::string::npos)
@@ -530,7 +545,8 @@ int check_csv_and_cli()
     {
         std::ostringstream out;
         std::ostringstream err;
-        const char *argv_cmp[] = {"plcopen_bench_audit", "--compare", comp_a_path, comp_b_path};
+        const char *argv_cmp[] = {"plcopen_bench_audit", "--compare", comp_a_path.c_str(),
+                                  comp_b_path.c_str()};
         if (run_bench_audit_cli(4, argv_cmp, out, err) != 0 ||
             out.str().find("effective") == std::string::npos)
         {
@@ -541,7 +557,7 @@ int check_csv_and_cli()
     {
         std::ostringstream out;
         std::ostringstream err;
-        const char *argv_bad[] = {"plcopen_bench_audit", "--single", bad_path};
+        const char *argv_bad[] = {"plcopen_bench_audit", "--single", bad_path.c_str()};
         if (run_bench_audit_cli(3, argv_bad, out, err) != 1 || !out.str().empty() ||
             err.str().empty())
         {
@@ -550,11 +566,39 @@ int check_csv_and_cli()
         }
     }
 
-    std::remove(single_path);
-    std::remove(comp_a_path);
-    std::remove(comp_b_path);
-    std::remove(bad_path);
+    for (const auto &path : {single_path, comp_a_path, comp_b_path, bad_path, dir})
+        if (!std::filesystem::remove(path, ec))
+            rc = 1;
     return rc;
+}
+
+int check_feedback_after_confirmation()
+{
+    const auto a = make_settling_run("a", 1'000'000, "disc", 220, 1.01);
+    auto b = make_settling_run("b", 1'000'000, "disc", 100, 1.01);
+    AbEvaluationResult result{};
+    // A gap after the initial confirmation at 120 ms invalidates that window.
+    b.rows[160].valid = false;
+    if (!evaluate_ab_runs({a}, {b}, {}, result) || result.metrics_b[0].confirmed_ms != 181.0)
+        return 1;
+    b.rows[190].has_sample_seq = false;
+    if (!evaluate_ab_runs({a}, {b}, {}, result) || result.metrics_b[0].confirmed_ms != 211.0)
+        return 1;
+    b.rows[220].sample_seq = b.rows[219].sample_seq;
+    if (!evaluate_ab_runs({a}, {b}, {}, result) || result.metrics_b[0].confirmed_ms != 241.0 ||
+        result.verdict != AbVerdict::within_noise)
+    {
+        std::puts("FAIL bench retained confirmation across missing or stale feedback");
+        return 1;
+    }
+    b.rows.back().valid = false;
+    if (!evaluate_ab_runs({a}, {b}, {}, result) || result.metrics_b[0].confirmed_ms ||
+        result.verdict != AbVerdict::constraint_violated || result.median_gain_ms)
+    {
+        std::puts("FAIL unconfirmed tail reported an A/B improvement");
+        return 1;
+    }
+    return 0;
 }
 
 int check_cia402_demo_bench_csv_chain()
@@ -573,7 +617,8 @@ int check_cia402_demo_bench_csv_chain()
         std::puts("FAIL KB-122 format_cia402_bench_csv_buffer returned empty/overflow");
         return 1;
     }
-    std::istringstream in(std::string(csv_buf, n));
+    const std::string csv(csv_buf, n);
+    std::istringstream in(csv);
     BenchRunLog log{};
     std::string err;
     SingleRunAudit audit{};
@@ -592,6 +637,12 @@ int check_cia402_demo_bench_csv_chain()
         std::puts("FAIL KB-122 audited single-axis demo CSV reported unexpected anomalies");
         return 1;
     }
+    FailingCsvBuffer interrupted(csv);
+    if (parse_single_bench_run_csv(interrupted.stream, log, err) || err.empty())
+    {
+        std::puts("FAIL bench accepted a read error after a complete run");
+        return 1;
+    }
     return 0;
 }
 
@@ -601,7 +652,7 @@ int main()
 {
     if (check_single_run_ramp_and_freshness() != 0 || check_probe_events() != 0 ||
         check_ab_evaluation_five_verdicts() != 0 || check_csv_and_cli() != 0 ||
-        check_cia402_demo_bench_csv_chain() != 0)
+        check_cia402_demo_bench_csv_chain() != 0 || check_feedback_after_confirmation() != 0)
         return 1;
     return 0;
 }
