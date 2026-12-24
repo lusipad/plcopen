@@ -1,15 +1,13 @@
 #include "bench_audit.h"
 
 #include <algorithm>
-#include <cerrno>
 #include <charconv>
 #include <cmath>
-#include <cstdlib>
-#include <cstring>
 #include <fstream>
 #include <iomanip>
 #include <istream>
 #include <limits>
+#include <locale>
 #include <ostream>
 #include <sstream>
 #include <string_view>
@@ -81,6 +79,48 @@ std::string_view trim_view(std::string_view s) noexcept
 bool has_interior_space(std::string_view s) noexcept
 {
     return s.find_first_of(" \t\r\n") != std::string_view::npos;
+}
+
+bool is_clean_token(std::string_view text) noexcept
+{
+    if (text.empty())
+        return false;
+    for (char ch : text)
+    {
+        if (ch == ',' || ch == '\r' || ch == '\n')
+            return false;
+    }
+    return true;
+}
+
+bool compute_overrun_threshold_ns(const BenchRunHeader &header, std::int64_t &out) noexcept
+{
+    if (header.period_ns <= 0 || header.overrun_threshold_ns < 0)
+        return false;
+    if (header.overrun_threshold_ns > 0)
+    {
+        out = header.overrun_threshold_ns;
+        return true;
+    }
+    const std::int64_t half_period = header.period_ns / 2;
+    if (header.period_ns > std::numeric_limits<std::int64_t>::max() - half_period)
+        return false;
+    out = header.period_ns + half_period;
+    return true;
+}
+
+bool is_whole_row_time_gap(std::int64_t dt_ns, std::int64_t period_ns) noexcept
+{
+    return period_ns > 0 && period_ns <= std::numeric_limits<std::int64_t>::max() / 2 &&
+           dt_ns >= 2 * period_ns;
+}
+
+bool gates_equal(const AbProcessGate &a, const AbProcessGate &b) noexcept
+{
+    return a.target_units == b.target_units && a.tolerance_units == b.tolerance_units &&
+           a.confirm_window_ms == b.confirm_window_ms && a.timeout_ms == b.timeout_ms &&
+           a.max_overshoot_pct == b.max_overshoot_pct &&
+           a.min_meaningful_gain_ms == b.min_meaningful_gain_ms;
 }
 
 bool parse_i64_strict(std::string_view raw, std::int64_t &out) noexcept
@@ -159,18 +199,16 @@ bool parse_bool_strict(std::string_view raw, bool &out) noexcept
     return false;
 }
 
-bool parse_double_strict(std::string_view raw, double &out) noexcept
+bool parse_double_strict(std::string_view raw, double &out)
 {
     const std::string_view s = trim_view(raw);
     if (s.empty() || s.size() >= 128 || has_interior_space(s))
         return false;
-    char buf[128];
-    std::memcpy(buf, s.data(), s.size());
-    buf[s.size()] = '\0';
-    errno = 0;
-    char *end = nullptr;
-    const double val = std::strtod(buf, &end);
-    if (end != buf + s.size() || errno == ERANGE || !std::isfinite(val))
+    std::istringstream stream(std::string(s.data(), s.size()));
+    stream.imbue(std::locale::classic());
+    double val = 0.0;
+    char extra = '\0';
+    if (!(stream >> val) || (stream >> extra) || !std::isfinite(val))
         return false;
     out = val;
     return true;
@@ -220,8 +258,8 @@ bool evaluate_single_ab_run(const BenchRunLog &log, const AbProcessGate &gate, A
 
     const double scale = log.header.counts_per_unit;
     const std::int64_t offset = log.header.zero_offset_counts;
-    const double period_ms = static_cast<double>(log.header.period_ns) * 1e-6;
-    if (!std::isfinite(period_ms) || period_ms <= 0.0)
+    std::int64_t overrun_threshold = 0;
+    if (!compute_overrun_threshold_ns(log.header, overrun_threshold))
         return false;
 
     std::int64_t init_delta_counts = 0;
@@ -245,9 +283,12 @@ bool evaluate_single_ab_run(const BenchRunLog &log, const AbProcessGate &gate, A
     const double direction = (stroke >= 0.0) ? 1.0 : -1.0;
     const double amplitude = std::abs(stroke);
 
+    const std::int64_t host0 = log.rows[0].host_ns;
+    std::uint64_t max_seen_cmd_seq = log.rows[0].cmd_seq;
     std::optional<std::uint64_t> max_seen_sample_seq;
-    std::int64_t enter_tick = -1;
-    std::int64_t confirmed_tick = -1;
+    std::int64_t enter_elapsed_ns = -1;
+    std::int64_t confirmed_elapsed_ns = -1;
+    std::int64_t confirmed_row_idx = -1;
     double max_excursion = 0.0;
 
     std::vector<std::pair<std::int64_t, double>> fresh_positions;
@@ -256,6 +297,31 @@ bool evaluate_single_ab_run(const BenchRunLog &log, const AbProcessGate &gate, A
     for (std::size_t k = 0; k < log.rows.size(); ++k)
     {
         const BenchCycleRow &row = log.rows[k];
+        std::int64_t host_elapsed_ns = 0;
+        if (!checked_sub_i64(row.host_ns, host0, host_elapsed_ns) || host_elapsed_ns < 0)
+            return false;
+
+        bool cmd_out_of_order = false;
+        bool cmd_gap = false;
+        bool timing_jump = false;
+        if (k > 0)
+        {
+            std::int64_t dt_ns = 0;
+            if (!checked_sub_i64(row.host_ns, log.rows[k - 1].host_ns, dt_ns) || dt_ns < 0)
+                return false;
+            timing_jump = (dt_ns > overrun_threshold) ||
+                          is_whole_row_time_gap(dt_ns, log.header.period_ns);
+            if (row.cmd_seq <= max_seen_cmd_seq)
+            {
+                cmd_out_of_order = true;
+            }
+            else
+            {
+                cmd_gap = (row.cmd_seq - max_seen_cmd_seq) > 1ULL;
+                max_seen_cmd_seq = row.cmd_seq;
+            }
+        }
+
         bool is_fresh_valid = false;
         if (row.valid && row.has_sample_seq)
         {
@@ -266,10 +332,18 @@ bool evaluate_single_ab_run(const BenchRunLog &log, const AbProcessGate &gate, A
             }
         }
 
-        if (!is_fresh_valid)
+        if (cmd_out_of_order || cmd_gap || timing_jump)
         {
-            enter_tick = -1;
-            confirmed_tick = -1;
+            enter_elapsed_ns = -1;
+            confirmed_elapsed_ns = -1;
+            confirmed_row_idx = -1;
+        }
+
+        if (!is_fresh_valid || cmd_out_of_order)
+        {
+            enter_elapsed_ns = -1;
+            confirmed_elapsed_ns = -1;
+            confirmed_row_idx = -1;
             continue;
         }
 
@@ -289,26 +363,32 @@ bool evaluate_single_ab_run(const BenchRunLog &log, const AbProcessGate &gate, A
         max_excursion = std::max(max_excursion, excursion);
 
         const bool in_band = std::abs(pos_units - gate.target_units) <= gate.tolerance_units;
-        if (confirmed_tick < 0)
+        if (confirmed_elapsed_ns < 0)
         {
             if (!in_band)
             {
-                enter_tick = -1;
+                enter_elapsed_ns = -1;
             }
             else
             {
-                if (enter_tick < 0)
-                    enter_tick = static_cast<std::int64_t>(k);
-                const double held_ms =
-                    static_cast<double>(static_cast<std::int64_t>(k) - enter_tick) * period_ms;
+                if (enter_elapsed_ns < 0)
+                    enter_elapsed_ns = host_elapsed_ns;
+                std::int64_t held_ns = 0;
+                if (!checked_sub_i64(host_elapsed_ns, enter_elapsed_ns, held_ns))
+                    return false;
+                const double held_ms = static_cast<double>(held_ns) / 1'000'000.0;
                 if (held_ms + 1e-12 >= gate.confirm_window_ms)
-                    confirmed_tick = static_cast<std::int64_t>(k);
+                {
+                    confirmed_elapsed_ns = host_elapsed_ns;
+                    confirmed_row_idx = static_cast<std::int64_t>(k);
+                }
             }
         }
         else if (!in_band)
         {
-            confirmed_tick = -1;
-            enter_tick = -1;
+            confirmed_elapsed_ns = -1;
+            confirmed_row_idx = -1;
+            enter_elapsed_ns = -1;
         }
     }
 
@@ -317,17 +397,17 @@ bool evaluate_single_ab_run(const BenchRunLog &log, const AbProcessGate &gate, A
     if (!std::isfinite(out.overshoot_pct))
         return false;
 
-    if (confirmed_tick >= 0)
+    if (confirmed_elapsed_ns >= 0)
     {
-        const double confirm_ms = static_cast<double>(confirmed_tick) * period_ms;
+        const double confirm_ms = static_cast<double>(confirmed_elapsed_ns) / 1'000'000.0;
         if (std::isfinite(confirm_ms) && confirm_ms <= gate.timeout_ms + 1e-12)
         {
             out.confirmed_ms = confirm_ms;
             out.within_timeout = true;
             double max_ripple = 0.0;
-            for (const auto &[tick, pos] : fresh_positions)
+            for (const auto &[row_idx, pos] : fresh_positions)
             {
-                if (tick > confirmed_tick)
+                if (row_idx > confirmed_row_idx)
                     max_ripple = std::max(max_ripple, std::abs(pos - gate.target_units));
             }
             out.post_settle_ripple_units = max_ripple;
@@ -336,6 +416,9 @@ bool evaluate_single_ab_run(const BenchRunLog &log, const AbProcessGate &gate, A
 
     out.within_overshoot = out.overshoot_pct <= gate.max_overshoot_pct + 1e-12;
     out.wkc_clean = (out.audit.wkc_anomaly_count == 0);
+    out.timing_clean = (out.audit.cycle_overrun_count == 0 && out.audit.host_time_gap_count == 0 &&
+                        out.audit.cmd_seq_gap_count == 0 &&
+                        out.audit.cmd_seq_out_of_order_count == 0);
     return true;
 }
 
@@ -349,18 +432,15 @@ void write_opt_double(std::ostream &out, const std::optional<double> &val)
 
 bool audit_single_run(const BenchRunLog &log, SingleRunAudit &out)
 {
-    if (log.header.run_id.empty() || log.header.period_ns <= 0 || log.header.load_tag.empty() ||
-        !std::isfinite(log.header.counts_per_unit) || log.header.counts_per_unit == 0.0 ||
-        log.header.expected_wkc <= 0 || log.header.overrun_threshold_ns < 0 || log.rows.empty())
+    if (!is_clean_token(log.header.run_id) || log.header.period_ns <= 0 ||
+        !is_clean_token(log.header.load_tag) || !std::isfinite(log.header.counts_per_unit) ||
+        log.header.counts_per_unit == 0.0 || log.header.expected_wkc <= 0 ||
+        log.header.overrun_threshold_ns < 0 || log.rows.empty())
         return false;
 
-    const std::int64_t half_period = log.header.period_ns / 2;
-    if (log.header.overrun_threshold_ns == 0 &&
-        log.header.period_ns > std::numeric_limits<std::int64_t>::max() - half_period)
+    std::int64_t overrun_threshold = 0;
+    if (!compute_overrun_threshold_ns(log.header, overrun_threshold))
         return false;
-    const std::int64_t overrun_threshold = log.header.overrun_threshold_ns > 0
-                                               ? log.header.overrun_threshold_ns
-                                               : (log.header.period_ns + half_period);
 
     out = {};
     out.run_id = log.header.run_id;
@@ -372,6 +452,7 @@ bool audit_single_run(const BenchRunLog &log, SingleRunAudit &out)
 
     const std::int64_t host0 = log.rows[0].host_ns;
     const std::int64_t dc0 = log.rows[0].dc_ns;
+    std::uint64_t max_seen_cmd_seq = log.rows[0].cmd_seq;
     std::optional<std::uint64_t> max_seen_sample_seq;
     double peak_err = 0.0;
     double sum_sq_err = 0.0;
@@ -388,6 +469,28 @@ bool audit_single_run(const BenchRunLog &log, SingleRunAudit &out)
                 return false;
             if (dt_ns > overrun_threshold)
                 ++out.cycle_overrun_count;
+            if (is_whole_row_time_gap(dt_ns, log.header.period_ns))
+                ++out.host_time_gap_count;
+
+            if (row.cmd_seq <= max_seen_cmd_seq)
+            {
+                ++out.cmd_seq_out_of_order_count;
+            }
+            else
+            {
+                const std::uint64_t cmd_step = row.cmd_seq - max_seen_cmd_seq;
+                if (cmd_step > 1ULL)
+                {
+                    ++out.cmd_seq_gap_count;
+                    const std::uint64_t omitted = cmd_step - 1ULL;
+                    if (out.omitted_cmd_cycles >
+                        std::numeric_limits<std::uint64_t>::max() - omitted)
+                        out.omitted_cmd_cycles = std::numeric_limits<std::uint64_t>::max();
+                    else
+                        out.omitted_cmd_cycles += omitted;
+                }
+                max_seen_cmd_seq = row.cmd_seq;
+            }
         }
 
         std::int64_t dc_elapsed = 0;
@@ -444,7 +547,8 @@ bool audit_single_run(const BenchRunLog &log, SingleRunAudit &out)
     if (!std::isfinite(out.rms_following_error_units))
         return false;
 
-    if (log.rows.size() >= 2)
+    if (log.rows.size() >= 2 && out.cycle_overrun_count == 0 && out.host_time_gap_count == 0 &&
+        out.cmd_seq_gap_count == 0 && out.cmd_seq_out_of_order_count == 0)
     {
         std::int64_t step_counts = 0;
         std::int64_t abs_step = 0;
@@ -578,7 +682,7 @@ bool evaluate_ab_runs(const std::vector<BenchRunLog> &runs_a,
         out.max_post_settle_ripple_b_units = std::max(out.max_post_settle_ripple_b_units,
                                                       out.metrics_b[i].post_settle_ripple_units);
         if (!out.metrics_b[i].within_timeout || !out.metrics_b[i].within_overshoot ||
-            !out.metrics_b[i].wkc_clean)
+            !out.metrics_b[i].wkc_clean || !out.metrics_b[i].timing_clean)
         {
             ++out.constraint_violation_count_b;
         }
@@ -591,7 +695,7 @@ bool evaluate_ab_runs(const std::vector<BenchRunLog> &runs_a,
     }
 
     for (const AbRunMetrics &m : out.metrics_a)
-        if (m.audit.valid_samples == 0 || m.fresh_valid_samples == 0)
+        if (m.audit.valid_samples == 0 || m.fresh_valid_samples == 0 || !m.timing_clean)
         {
             out.verdict = AbVerdict::pending_verification;
             return true;
@@ -720,9 +824,9 @@ bool parse_bench_runs_csv(std::istream &in, std::vector<BenchRunLog> &runs_out,
 
             if (key == "run_id")
             {
-                if (val.empty())
+                if (!is_clean_token(val))
                 {
-                    error_out = "empty run_id in header";
+                    error_out = "invalid run_id in header";
                     return false;
                 }
                 base_header.run_id.assign(val.data(), val.size());
@@ -738,9 +842,9 @@ bool parse_bench_runs_csv(std::istream &in, std::vector<BenchRunLog> &runs_out,
             }
             else if (key == "load_tag")
             {
-                if (val.empty())
+                if (!is_clean_token(val))
                 {
-                    error_out = "empty load_tag in header";
+                    error_out = "invalid load_tag in header";
                     return false;
                 }
                 base_header.load_tag.assign(val.data(), val.size());
@@ -940,9 +1044,9 @@ bool parse_bench_runs_csv(std::istream &in, std::vector<BenchRunLog> &runs_out,
         std::string rep_id = base_header.run_id;
         if (has_rep_id_col)
         {
-            if (fields[0].empty())
+            if (!is_clean_token(fields[0]))
             {
-                error_out = "empty rep_id cell";
+                error_out = "invalid rep_id cell";
                 return false;
             }
             rep_id.assign(fields[0].data(), fields[0].size());
@@ -1059,6 +1163,7 @@ bool write_single_run_audit_csv(const BenchRunLog &log, std::ostream &out)
         return false;
 
     std::ostringstream buf;
+    buf.imbue(std::locale::classic());
     buf << std::setprecision(15);
     buf << "run_id,period_ns,load_tag,sensor_scope,total_cycles,valid_samples,missing_samples,"
            "freshness_unknown_samples,stale_or_out_of_order_samples,wkc_anomaly_count,"
@@ -1083,7 +1188,11 @@ bool write_single_run_audit_csv(const BenchRunLog &log, std::ostream &out)
 
 bool write_ab_evaluation_csv(const AbEvaluationResult &result, std::ostream &out)
 {
+    if (!is_clean_token(result.load_tag_a) || !is_clean_token(result.load_tag_b))
+        return false;
+
     std::ostringstream buf;
+    buf.imbue(std::locale::classic());
     buf << std::setprecision(15);
     buf << "verdict,period_ns_a,period_ns_b,period_mismatch,load_tag_a,load_tag_b,load_mismatch,"
            "runs_a,runs_b,constraint_violations_b,repeat_noise_ms,median_confirm_a_ms,"
@@ -1196,6 +1305,7 @@ bool write_bench_self_check_csv(std::ostream &out)
         return false;
 
     std::ostringstream buf;
+    buf.imbue(std::locale::classic());
     buf << std::setprecision(15);
     buf << "check_id,category,verdict,ramp_one_step_verified,period_ns_a,period_ns_b,"
            "load_tag_a,load_tag_b,repeat_noise_ms,median_gain_ms\n";
@@ -1357,6 +1467,12 @@ int run_bench_audit_cli(int argc, const char *const *argv, std::ostream &out, st
             return 1;
         }
 
+        if (gate_a.has_value() && gate_b.has_value() && !gates_equal(*gate_a, *gate_b))
+        {
+            err << "bench_audit: baseline A and candidate B declare conflicting process gate "
+                   "metadata\n";
+            return 1;
+        }
         AbProcessGate gate = gate_a.value_or(gate_b.value_or(AbProcessGate{}));
         if (opt_target)
             gate.target_units = *opt_target;

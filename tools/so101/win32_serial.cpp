@@ -92,7 +92,11 @@ bool Win32Serial::open_port(const char *path)
     }
     configured_read_timeout_ms_ = 50;
 
-    return discard_input();
+    if(!discard_input()) {
+        close_handle();
+        return false;
+    }
+    return true;
 }
 
 bool Win32Serial::discard_input()

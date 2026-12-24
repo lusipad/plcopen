@@ -87,6 +87,10 @@ struct SingleRunAudit
     std::size_t stale_or_out_of_order_samples = 0;
     std::size_t wkc_anomaly_count = 0;
     std::size_t cycle_overrun_count = 0;
+    std::size_t cmd_seq_gap_count = 0;
+    std::size_t cmd_seq_out_of_order_count = 0;
+    std::uint64_t omitted_cmd_cycles = 0;
+    std::size_t host_time_gap_count = 0;
     std::int64_t max_abs_dc_drift_ns = 0;
     double peak_following_error_units = 0.0;
     double rms_following_error_units = 0.0;
@@ -127,6 +131,7 @@ struct AbRunMetrics
     bool within_timeout = false;
     bool within_overshoot = false;
     bool wkc_clean = false;
+    bool timing_clean = false;
 };
 
 struct AbEvaluationResult

@@ -187,6 +187,12 @@ def _parse_st_pins(text: str) -> dict[str, dict[str, dict[str, str]]]:
         for pin_name, meta in pins.items():
             if meta.get("resolution") != "mapped" or meta.get("adapter") == "unresolved":
                 raise SelfDeclarationError(f"unresolved ST pin {fb_name}.{pin_name}")
+    parsed_pin_count = sum(len(pins) for pins in fbs.values())
+    if len(fbs) != vals[0] or parsed_pin_count != vals[1]:
+        raise SelfDeclarationError(
+            f"ST pin catalog parsed count mismatch: FBs={len(fbs)}/{vals[0]}, "
+            f"pins={parsed_pin_count}/{vals[1]}"
+        )
     return fbs
 
 
@@ -679,7 +685,7 @@ def _render_markdown(manifest: Mapping[str, object]) -> str:
         "| Package tier | `#3a` Zero-cost machine-readable supplier self-declaration & test evidence |",
         "| Official PLCopen certification (`#3b`) | **No** (pending membership confirmation, legal signature, and PLCopen submission) |",
         "| Motion Control Logo authorization | **No** |",
-        f"| Total ST & C++ bound standard FBs | `{totals['st_bound_fbs']}` (`10` IEC Basic + `45` Part 1/2 + `68` Part 4 + `11` Part 5) |",
+        f"| Total ST & C++ bound standard FBs | `{totals['st_bound_fbs']}` (`{basic['fb_count']}` IEC Basic + `{p1['fb_variants']}` Part 1/2 + `{p4['fb_count']}` Part 4 + `{p5['fb_count']}` Part 5) |",
         f"| Total bound standard pins | `{totals['st_bound_pins']}` (`unresolved = {totals['st_unresolved_pins']}`, `missing_adapters = {totals['st_missing_adapters']}`) |",
         f"| Canonical ST non-builtin binding types | `{totals['st_binding_types']}` (`ABI: enum_base=DINT, handle_type=ULINT`) |",
         "",
@@ -698,12 +704,12 @@ def _render_markdown(manifest: Mapping[str, object]) -> str:
         "",
         "| Specification Suite | Clauses / FBs | Basic (`B`) Pins | Extended (`E`) Pins | Declaration Verdict | Primary Normative Matrix |",
         "|---|---:|---:|---:|---|---|",
-        f"| Part 1 v2.0 Appendix B3 | `{p1['clause_entries']}` clauses / `{p1['fb_variants']}` FBs | `{p1['basic_pins_supported']}/{p1['basic_pins_total']}` (`100%`) | `{p1['extended_pins_supported']}/{p1['extended_pins_total']}` (`2` `No`) | Software B-level complete (`KB-079`); `2` unconsumed E pins declared `No` | `generated/plcopen-motion-part1-io.md` |",
-        f"| Part 4 v2.0 Coordinated Motion | `{p4['fb_count']}` FBs | `{p4['basic_pins_bound']}/{p4['basic_pins_total']}` bound | `{p4['st_dynamic_bound_extended_pins']}/{p4['extended_pins_total']}` dynamic + `{p4['st_constant_default_extended_pins']}` const | Facade & ST surface `68/68`; `{p4['implemented_subset_fbs']}` subset-complete + `{p4['partial_clause_fbs']}` partial boundaries | `plcopen-part4-clause-audit.md` |",
+        f"| Part 1 v2.0 Appendix B3 | `{p1['clause_entries']}` clauses / `{p1['fb_variants']}` FBs | `{p1['basic_pins_supported']}/{p1['basic_pins_total']}` (`100%`) | `{p1['extended_pins_supported']}/{p1['extended_pins_total']}` (`{p1['extended_pins_unsupported']}` `No`) | Software B-level complete (`KB-079`); `{p1['extended_pins_unsupported']}` unconsumed E pins declared `No` | `generated/plcopen-motion-part1-io.md` |",
+        f"| Part 4 v2.0 Coordinated Motion | `{p4['fb_count']}` FBs | `{p4['basic_pins_bound']}/{p4['basic_pins_total']}` bound | `{p4['st_dynamic_bound_extended_pins']}/{p4['extended_pins_total']}` dynamic + `{p4['st_constant_default_extended_pins']}` const | Facade & ST surface `{p4['fb_count']}/{p4['fb_count']}`; `{p4['implemented_subset_fbs']}` subset-complete + `{p4['partial_clause_fbs']}` partial boundaries | `plcopen-part4-clause-audit.md` |",
         f"| Part 5 v2.0 Homing Procedures | `{p5['fb_count']}` FBs | `{p5['basic_pins_supported']}/{p5['basic_pins_total']}` (`100%`) | `{p5['extended_pins_supported']}/{p5['extended_pins_total']}` (`100%`) | Software contract complete (`KB-080`); physical latch/stall external | `generated/plcopen-motion-part5-io.md` |",
         f"| IEC 61131-3 Basic FBs | `{basic['fb_count']}` FBs | `{basic['pins_total']}` total pins | n/a | Deterministic edge/latch/timer/counter subset complete (`RTC` excluded) | `iec-basic-fb-io.yml` |",
         "",
-        "## 4. Part 1 v2.0 Function-Block Compliance List (`43` Clauses / `45` FBs)",
+        f"## 4. Part 1 v2.0 Function-Block Compliance List (`{p1['clause_entries']}` Clauses / `{p1['fb_variants']}` FBs)",
         "",
         "| Clause | Function Block | Native C++ Facade | `B` Pins (`Yes/Total`) | `E` Pins (`Yes/Total`) | Unsupported `E` Pins | KB / Notes |",
         "|---|---|---|---:|---:|---|---|",
@@ -720,7 +726,7 @@ def _render_markdown(manifest: Mapping[str, object]) -> str:
     lines.extend(
         [
             "",
-            "## 5. Part 5 v2.0 Homing Function-Block Compliance List (`11` FBs)",
+            f"## 5. Part 5 v2.0 Homing Function-Block Compliance List (`{p5['fb_count']}` FBs)",
             "",
             "| Clause | Function Block | Native C++ Facade | `B` Pins (`Yes/Total`) | `E` Pins (`Yes/Total`) | Software & Hardware Boundary |",
             "|---|---|---|---:|---:|---|",
@@ -737,7 +743,7 @@ def _render_markdown(manifest: Mapping[str, object]) -> str:
     lines.extend(
         [
             "",
-            "## 6. Part 4 v2.0 Coordinated Motion Facade & Boundary Ledger (`68` FBs)",
+            f"## 6. Part 4 v2.0 Coordinated Motion Facade & Boundary Ledger (`{p4['fb_count']}` FBs)",
             "",
             "| Clause | Function Block | Native C++ Facade | Clause Audit Status | `B` Pins | `E` Pins (Dynamic / Const) | Audited Boundary |",
             "|---|---|---|---|---:|---:|---|",
@@ -876,7 +882,7 @@ def build_declaration_bundle(
         "disclaimer": DISCLAIMER,
         "totals": {
             "st_bound_fbs": len(st_fbs),
-            "st_bound_pins": 1476,
+            "st_bound_pins": sum(len(pins) for pins in st_pins.values()),
             "st_unresolved_pins": 0,
             "st_missing_adapters": 0,
             "st_binding_types": len(st_types),

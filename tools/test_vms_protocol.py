@@ -310,6 +310,41 @@ class ServoLoadPlantTest(unittest.TestCase):
         self.assertLess(confirm_a_hi, confirm_b_hi)
         self.assertGreater(os_b_hi, 5.0 * os_b_20)
 
+    def test_servo_load_rejects_non_positive_or_invalid_period(self):
+        parser = fake_plant.build_parser()
+        args = parser.parse_args(["--plant", "axis", "--dynamics", "servo_load"])
+
+        # Direct step without prior hello (period_s == 0.0) must be rejected.
+        plant = fake_plant.FakePlant(args)
+        plant.reset({"type": "reset", "positions": [0.0]})
+        with self.assertRaises(ValueError):
+            plant.step({
+                "type": "step", "tick": 0,
+                "command": {"position": [0.1], "velocity": [0.0]},
+            })
+
+        # Non-positive period_ns in hello or step must be rejected.
+        for bad_period_ns in (0, -1_000_000, True):
+            with self.subTest(bad_period_ns=bad_period_ns):
+                plant = fake_plant.FakePlant(args)
+                plant.hello({
+                    "type": "hello", "protocol": bridge.PROTOCOL, "plant": "axis",
+                    "profile": "Servo", "period_ns": 1_000_000,
+                })
+                plant.reset({"type": "reset", "positions": [0.0]})
+                with self.assertRaises(ValueError):
+                    plant.step({
+                        "type": "step", "tick": 0, "period_ns": bad_period_ns,
+                        "command": {"position": [0.1], "velocity": [0.0]},
+                    })
+
+        # Direct _step_servo_load guard rejects <= 0, NaN, Inf, and bool.
+        for bad_period_s in (0.0, -0.001, math.nan, math.inf, -math.inf, True):
+            with self.subTest(bad_period_s=bad_period_s):
+                plant = fake_plant.FakePlant(args)
+                with self.assertRaises(ValueError):
+                    plant._step_servo_load([0.1], bad_period_s)
+
 
 if __name__ == "__main__":
     unittest.main()

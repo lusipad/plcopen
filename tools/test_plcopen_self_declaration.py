@@ -138,6 +138,22 @@ class PlcopenSelfDeclarationTests(unittest.TestCase):
             rc = gen.main(["--check", "--write"])
         self.assertEqual(rc, 2)
 
+    def test_render_markdown_uses_manifest_counts_not_hardcoded_literals(self) -> None:
+        manifest, _, _ = gen.build_declaration_bundle(ROOT)
+        mutated = json.loads(json.dumps(manifest))
+        mutated["suites"]["part1_v2"]["extended_pins_unsupported"] = 0
+        mutated["suites"]["part1_v2"]["extended_pins_supported"] = 297
+        mutated["suites"]["part1_v2"]["fb_variants"] = 46
+        mutated["suites"]["part4_v2"]["fb_count"] = 69
+        mutated["suites"]["part5_v2"]["fb_count"] = 12
+        mutated["suites"]["iec_61131_3_basic"]["fb_count"] = 11
+        md = gen._render_markdown(mutated)
+        self.assertIn("(`11` IEC Basic + `46` Part 1/2 + `69` Part 4 + `12` Part 5)", md)
+        self.assertIn("`297/297` (`0` `No`)", md)
+        self.assertIn("`0` unconsumed E pins declared `No`", md)
+        self.assertIn("Facade & ST surface `69/69`", md)
+        self.assertNotIn("(`2` `No`)", md)
+
 
 if __name__ == "__main__":
     unittest.main()

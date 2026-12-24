@@ -2,6 +2,7 @@
 #include "failing_csv_buffer.h"
 #include "../../core/demo/cia402_single_axis_runner.h"
 
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -11,10 +12,99 @@
 #include <string>
 #include <vector>
 
+#ifdef _WIN32
+#include <process.h>
+#else
+#include <unistd.h>
+#endif
+
 using namespace plcopen::tools::twin;
 
 namespace
 {
+
+unsigned long current_pid() noexcept
+{
+#ifdef _WIN32
+    return static_cast<unsigned long>(_getpid());
+#else
+    return static_cast<unsigned long>(::getpid());
+#endif
+}
+
+struct ScopedTempDir
+{
+    std::filesystem::path dir;
+    std::vector<std::filesystem::path> owned_files;
+    bool active = false;
+
+    bool create()
+    {
+        std::error_code ec;
+        const std::filesystem::path base = std::filesystem::temp_directory_path(ec);
+        if (ec || base.empty())
+            return false;
+
+        static std::atomic<std::uint64_t> counter{0};
+        const unsigned long pid = current_pid();
+        for (int attempt = 0; attempt < 64; ++attempt)
+        {
+            const std::uint64_t seq = ++counter;
+            const std::filesystem::path candidate =
+                base / ("plcopen_bench_audit_tmp_" + std::to_string(pid) + "_" + std::to_string(seq));
+            ec.clear();
+            if (std::filesystem::create_directory(candidate, ec) && !ec)
+            {
+                dir = candidate;
+                active = true;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool write_file(const char *filename, const std::string &content, std::filesystem::path &out_path)
+    {
+        if (!active)
+            return false;
+        const std::filesystem::path path = dir / filename;
+        std::ofstream f(path, std::ios::binary);
+        if (!f.is_open())
+            return false;
+        f.write(content.data(), static_cast<std::streamsize>(content.size()));
+        f.flush();
+        const bool ok = f.good();
+        f.close();
+        owned_files.push_back(path);
+        out_path = path;
+        return ok;
+    }
+
+    bool cleanup()
+    {
+        if (!active)
+            return true;
+        bool ok = true;
+        std::error_code ec;
+        for (const std::filesystem::path &p : owned_files)
+        {
+            ec.clear();
+            if (!std::filesystem::remove(p, ec) || ec)
+                ok = false;
+        }
+        owned_files.clear();
+        ec.clear();
+        if (!std::filesystem::remove(dir, ec) || ec)
+            ok = false;
+        active = false;
+        return ok;
+    }
+
+    ~ScopedTempDir()
+    {
+        (void)cleanup();
+    }
+};
 
 BenchRunHeader make_header(const char *run_id = "run_a0", std::int64_t period_ns = 1'000'000,
                            const char *load_tag = "disc_1kg", double counts_per_unit = 4096.0)
@@ -200,6 +290,36 @@ int check_single_run_ramp_and_freshness()
     {
         std::puts("FAIL non-positive expected_wkc accepted");
         return 1;
+    }
+    // ST-01: Reject run_id / load_tag containing CSV/line delimiters.
+    for (const char *bad_tok : {"id,with,comma", "id\rbad", "id\nbad"})
+    {
+        bad = ramp;
+        bad.header.run_id = bad_tok;
+        if (audit_single_run(bad, audit))
+        {
+            std::puts("FAIL dirty run_id accepted");
+            return 1;
+        }
+        bad = ramp;
+        bad.header.load_tag = bad_tok;
+        if (audit_single_run(bad, audit))
+        {
+            std::puts("FAIL dirty load_tag accepted");
+            return 1;
+        }
+    }
+    // Omitted cycle in a ramp must break ramp_one_step_verified and be counted.
+    {
+        BenchRunLog gapped_ramp = ramp;
+        gapped_ramp.rows.erase(gapped_ramp.rows.begin() + 10);
+        if (!audit_single_run(gapped_ramp, audit) || audit.ramp_one_step_verified ||
+            audit.cmd_seq_gap_count != 1 || audit.omitted_cmd_cycles != 1 ||
+            audit.cycle_overrun_count != 1 || audit.host_time_gap_count != 1)
+        {
+            std::puts("FAIL gapped ramp not detected or falsely verified");
+            return 1;
+        }
     }
     return 0;
 }
@@ -428,7 +548,8 @@ int check_csv_and_cli()
         }
     }
 
-    // Stream CSV rejections: empty, missing column header, NaN value, zero counts_per_unit.
+    // Stream CSV rejections: empty, missing column header, NaN value, zero counts_per_unit,
+    // comma-decimal (locale-independent classic parsing), and delimiter-polluted tags (ST-01).
     const char *bad_csvs[] = {
         "",
         "# run_id=r0\n# period_ns=1000000\n# load_tag=l\n# counts_per_unit=4096\n# expected_wkc=3\n"
@@ -439,6 +560,18 @@ int check_csv_and_cli()
         "# run_id=r0\n# period_ns=1000000\n# load_tag=l\n# counts_per_unit=nan\n# expected_wkc=3\n"
         "cmd_seq,has_sample_seq,sample_seq,host_ns,dc_ns,sent_counts,raw_encoder_counts,statusword,wkc,valid\n"
         "0,1,1,0,0,64,0,4663,3,1\n",
+        "# run_id=r0\n# period_ns=1000000\n# load_tag=l\n# counts_per_unit=4096,5\n# expected_wkc=3\n"
+        "cmd_seq,has_sample_seq,sample_seq,host_ns,dc_ns,sent_counts,raw_encoder_counts,statusword,wkc,valid\n"
+        "0,1,1,0,0,64,0,4663,3,1\n",
+        "# run_id=r0,bad\n# period_ns=1000000\n# load_tag=l\n# counts_per_unit=4096\n# expected_wkc=3\n"
+        "cmd_seq,has_sample_seq,sample_seq,host_ns,dc_ns,sent_counts,raw_encoder_counts,statusword,wkc,valid\n"
+        "0,1,1,0,0,64,0,4663,3,1\n",
+        "# run_id=r0\n# period_ns=1000000\n# load_tag=disc,1kg\n# counts_per_unit=4096\n# expected_wkc=3\n"
+        "cmd_seq,has_sample_seq,sample_seq,host_ns,dc_ns,sent_counts,raw_encoder_counts,statusword,wkc,valid\n"
+        "0,1,1,0,0,64,0,4663,3,1\n",
+        "# run_id=r0\n# period_ns=1000000\n# load_tag=disc\n# counts_per_unit=4096\n# expected_wkc=3\n"
+        "rep_id,cmd_seq,has_sample_seq,sample_seq,host_ns,dc_ns,sent_counts,raw_encoder_counts,statusword,wkc,valid\n"
+        "a\r0,0,1,1,0,0,64,0,4663,3,1\n",
     };
     for (const char *text : bad_csvs)
     {
@@ -452,31 +585,24 @@ int check_csv_and_cli()
         }
     }
 
-    // Never open or remove files in a pre-existing directory.
-    std::string dir;
-    std::error_code ec;
-    for (int i = 0; i < 8; ++i)
-    {
-        const auto candidate = "plcopen_bench_audit_tmp_" + std::to_string(i);
-        if (std::filesystem::create_directory(candidate, ec))
-        {
-            dir = candidate;
-            break;
-        }
-    }
-    if (dir.empty())
+    // ST-02: Exclusive temp directory under temp_directory_path() with PID + counter and RAII cleanup.
+    ScopedTempDir tmp;
+    if (!tmp.create())
     {
         std::puts("FAIL could not create exclusive bench CSV test directory");
         return 1;
     }
-    const std::string single_path = dir + "/single.csv";
-    const std::string comp_a_path = dir + "/a.csv";
-    const std::string comp_b_path = dir + "/b.csv";
-    const std::string bad_path = dir + "/bad.csv";
+
+    std::filesystem::path single_path;
+    std::filesystem::path comp_a_path;
+    std::filesystem::path comp_b_path;
+    std::filesystem::path comp_b_same_gate_path;
+    std::filesystem::path comp_b_conflict_gate_path;
+    std::filesystem::path bad_path;
 
     {
-        std::ofstream f(single_path, std::ios::binary);
-        f << "# plcopen_test_owned=1\n"
+        std::ostringstream s;
+        s << "# plcopen_test_owned=1\n"
           << "# run_id=single_ramp\n"
           << "# period_ns=1000000\n"
           << "# load_tag=no_load\n"
@@ -491,9 +617,14 @@ int check_csv_and_cli()
           << "0,1,10,0,0,64,0,0x1237,3,1\n"
           << "1,1,11,1000000,1000000,128,64,0x1237,3,1\n"
           << "2,1,12,2000000,2000000,192,128,0x1237,3,1\n";
+        if (!tmp.write_file("single.csv", s.str(), single_path))
+        {
+            std::puts("FAIL writing single.csv");
+            return 1;
+        }
     }
     {
-        std::ofstream fa(comp_a_path, std::ios::binary);
+        std::ostringstream fa;
         fa << "# period_ns=1000000\n# load_tag=disc_1kg\n# counts_per_unit=1000\n# expected_wkc=3\n"
            << "# target_units=1.0\n# tolerance_units=0.02\n# confirm_window_ms=2.0\n"
            << "# timeout_ms=20.0\n# max_overshoot_pct=5.0\n# min_meaningful_gain_ms=2.0\n"
@@ -507,69 +638,136 @@ int check_csv_and_cli()
                    << (k * 1'000'000) << ",1000," << enc << ",4663,3,1\n";
             }
         }
+        if (!tmp.write_file("a.csv", fa.str(), comp_a_path))
+        {
+            std::puts("FAIL writing a.csv");
+            return 1;
+        }
     }
+    const auto make_comp_b_body = []()
     {
-        std::ofstream fb(comp_b_path, std::ios::binary);
-        fb << "# period_ns=1000000\n# load_tag=disc_1kg\n# counts_per_unit=1000\n# expected_wkc=3\n"
-           << "rep_id,cmd_seq,has_sample_seq,sample_seq,host_ns,dc_ns,sent_counts,raw_encoder_counts,statusword,wkc,valid\n";
+        std::ostringstream rows;
+        rows << "rep_id,cmd_seq,has_sample_seq,sample_seq,host_ns,dc_ns,sent_counts,raw_encoder_counts,statusword,wkc,valid\n";
         for (int rep = 0; rep < 2; ++rep)
         {
             for (int k = 0; k < 10; ++k)
             {
                 const int enc = (k < 2 + rep) ? 500 : 1000;
-                fb << "b" << rep << ',' << k << ",1," << (k + 1) << ',' << (k * 1'000'000) << ','
-                   << (k * 1'000'000) << ",1000," << enc << ",4663,3,1\n";
+                rows << "b" << rep << ',' << k << ",1," << (k + 1) << ',' << (k * 1'000'000) << ','
+                     << (k * 1'000'000) << ",1000," << enc << ",4663,3,1\n";
             }
         }
-    }
+        return rows.str();
+    };
+    const std::string comp_b_rows = make_comp_b_body();
+    if (!tmp.write_file(
+            "b.csv",
+            "# period_ns=1000000\n# load_tag=disc_1kg\n# counts_per_unit=1000\n# expected_wkc=3\n" +
+                comp_b_rows,
+            comp_b_path) ||
+        !tmp.write_file(
+            "b_same_gate.csv",
+            "# period_ns=1000000\n# load_tag=disc_1kg\n# counts_per_unit=1000\n# expected_wkc=3\n"
+            "# target_units=1.0\n# tolerance_units=0.02\n# confirm_window_ms=2.0\n"
+            "# timeout_ms=20.0\n# max_overshoot_pct=5.0\n# min_meaningful_gain_ms=2.0\n" +
+                comp_b_rows,
+            comp_b_same_gate_path) ||
+        !tmp.write_file(
+            "b_conflict_gate.csv",
+            "# period_ns=1000000\n# load_tag=disc_1kg\n# counts_per_unit=1000\n# expected_wkc=3\n"
+            "# target_units=1.0\n# tolerance_units=0.02\n# confirm_window_ms=2.0\n"
+            "# timeout_ms=20.0\n# max_overshoot_pct=12.0\n# min_meaningful_gain_ms=2.0\n" +
+                comp_b_rows,
+            comp_b_conflict_gate_path))
     {
-        std::ofstream fbad(bad_path, std::ios::binary);
-        fbad << "# run_id=bad\n# period_ns=0\n# load_tag=disc\n# counts_per_unit=1000\n# expected_wkc=3\n"
-             << "cmd_seq,has_sample_seq,sample_seq,host_ns,dc_ns,sent_counts,raw_encoder_counts,statusword,wkc,valid\n"
-             << "0,1,1,0,0,100,0,4663,3,1\n";
+        std::puts("FAIL writing b comparison CSVs");
+        return 1;
+    }
+    if (!tmp.write_file(
+            "bad.csv",
+            "# run_id=bad\n# period_ns=0\n# load_tag=disc\n# counts_per_unit=1000\n# expected_wkc=3\n"
+            "cmd_seq,has_sample_seq,sample_seq,host_ns,dc_ns,sent_counts,raw_encoder_counts,statusword,wkc,valid\n"
+            "0,1,1,0,0,100,0,4663,3,1\n",
+            bad_path))
+    {
+        std::puts("FAIL writing bad.csv");
+        return 1;
     }
 
-    int rc = 0;
+    const std::string single_str = single_path.string();
+    const std::string comp_a_str = comp_a_path.string();
+    const std::string comp_b_str = comp_b_path.string();
+    const std::string comp_b_same_str = comp_b_same_gate_path.string();
+    const std::string comp_b_conflict_str = comp_b_conflict_gate_path.string();
+    const std::string bad_str = bad_path.string();
+
     {
         std::ostringstream out;
         std::ostringstream err;
-        const char *argv_single[] = {"plcopen_bench_audit", "--single", single_path.c_str()};
+        const char *argv_single[] = {"plcopen_bench_audit", "--single", single_str.c_str()};
         if (run_bench_audit_cli(3, argv_single, out, err) != 0 ||
             out.str().find("single_ramp") == std::string::npos ||
             out.str().find("motor_only") == std::string::npos)
         {
             std::puts("FAIL --single valid CSV CLI execution");
-            rc = 1;
+            return 1;
         }
     }
     {
         std::ostringstream out;
         std::ostringstream err;
-        const char *argv_cmp[] = {"plcopen_bench_audit", "--compare", comp_a_path.c_str(),
-                                  comp_b_path.c_str()};
+        const char *argv_cmp[] = {"plcopen_bench_audit", "--compare", comp_a_str.c_str(),
+                                  comp_b_str.c_str()};
         if (run_bench_audit_cli(4, argv_cmp, out, err) != 0 ||
             out.str().find("effective") == std::string::npos)
         {
             std::puts("FAIL --compare multi-rep valid CSV CLI execution");
-            rc = 1;
+            return 1;
+        }
+    }
+    // SP-01: Matching file-level gates in A and B pass; conflicting gates in A and B must exit 1.
+    {
+        std::ostringstream out;
+        std::ostringstream err;
+        const char *argv_same[] = {"plcopen_bench_audit", "--compare", comp_a_str.c_str(),
+                                   comp_b_same_str.c_str()};
+        if (run_bench_audit_cli(4, argv_same, out, err) != 0 ||
+            out.str().find("effective") == std::string::npos)
+        {
+            std::puts("FAIL --compare matching file gates must succeed");
+            return 1;
         }
     }
     {
         std::ostringstream out;
         std::ostringstream err;
-        const char *argv_bad[] = {"plcopen_bench_audit", "--single", bad_path.c_str()};
+        const char *argv_conflict_gate[] = {"plcopen_bench_audit", "--compare", comp_a_str.c_str(),
+                                            comp_b_conflict_str.c_str()};
+        if (run_bench_audit_cli(4, argv_conflict_gate, out, err) != 1 || !out.str().empty() ||
+            err.str().empty())
+        {
+            std::puts("FAIL --compare conflicting A/B file gates must exit 1 with empty stdout");
+            return 1;
+        }
+    }
+    {
+        std::ostringstream out;
+        std::ostringstream err;
+        const char *argv_bad[] = {"plcopen_bench_audit", "--single", bad_str.c_str()};
         if (run_bench_audit_cli(3, argv_bad, out, err) != 1 || !out.str().empty() ||
             err.str().empty())
         {
             std::puts("FAIL --single malformed CSV must exit 1 with empty stdout");
-            rc = 1;
+            return 1;
         }
     }
 
-    for (const auto &path : {single_path, comp_a_path, comp_b_path, bad_path, dir})
-        if (!std::filesystem::remove(path, ec))
-            rc = 1;
-    return rc;
+    if (!tmp.cleanup())
+    {
+        std::puts("FAIL cleaning up temporary bench CSV test directory");
+        return 1;
+    }
+    return 0;
 }
 
 int check_feedback_after_confirmation()
@@ -597,6 +795,170 @@ int check_feedback_after_confirmation()
     {
         std::puts("FAIL unconfirmed tail reported an A/B improvement");
         return 1;
+    }
+    return 0;
+}
+
+int check_omitted_rows_and_cmd_seq_integrity()
+{
+    AbProcessGate gate{};
+    gate.target_units = 1.0;
+    gate.tolerance_units = 0.01;
+    gate.confirm_window_ms = 20.0;
+    gate.timeout_ms = 350.0;
+    gate.max_overshoot_pct = 5.0;
+    gate.min_meaningful_gain_ms = 10.0;
+
+    const auto a = make_settling_run("a0", 1'000'000, "disc_1kg", 220, 1.01); // confirms at 240 ms
+    const auto b_clean = make_settling_run("b0", 1'000'000, "disc_1kg", 100, 1.01); // confirms at 120 ms
+
+    // 1. Regression for probe-adversarial #6 (P4.2e):
+    // Candidate B actually settles at 280 ms (40 ms SLOWER than A's 240 ms),
+    // but 150 cycles [110..259] are omitted from the CSV.
+    {
+        BenchRunLog b_omitted{};
+        b_omitted.header = b_clean.header;
+        b_omitted.header.run_id = "b_omitted_150";
+        for (int k = 0; k < 400; ++k)
+        {
+            if (k >= 110 && k < 260)
+                continue;
+            BenchCycleRow row{};
+            row.cmd_seq = static_cast<std::uint64_t>(k);
+            row.has_sample_seq = true;
+            row.sample_seq = static_cast<std::uint64_t>(k) + 1ULL;
+            row.host_ns = static_cast<std::int64_t>(k) * 1'000'000;
+            row.dc_ns = row.host_ns;
+            row.sent_counts = b_omitted.header.zero_offset_counts + 10000;
+            row.raw_encoder_counts =
+                b_omitted.header.zero_offset_counts + ((k < 260) ? 5000 : 10000);
+            row.statusword = 0x1637;
+            row.wkc = 3;
+            row.valid = true;
+            b_omitted.rows.push_back(row);
+        }
+        AbEvaluationResult res{};
+        const bool ok_eval = evaluate_ab_runs({a}, {b_omitted}, gate, res);
+        const auto confirmed_b0 =
+            (ok_eval && !res.metrics_b.empty()) ? res.metrics_b[0].confirmed_ms : std::nullopt;
+        if (!ok_eval || res.verdict != AbVerdict::constraint_violated ||
+            res.constraint_violation_count_b != 1 || res.median_gain_ms.has_value() ||
+            res.metrics_b[0].timing_clean ||
+            res.metrics_b[0].audit.cycle_overrun_count != 1 ||
+            res.metrics_b[0].audit.host_time_gap_count != 1 ||
+            res.metrics_b[0].audit.cmd_seq_gap_count != 1 ||
+            res.metrics_b[0].audit.omitted_cmd_cycles != 150 ||
+            !confirmed_b0.has_value() || std::abs(*confirmed_b0 - 280.0) > 1e-9)
+        {
+            std::puts("FAIL P4.2e omitted-rows regression misreported timing or verdict");
+            return 1;
+        }
+    }
+
+    // 2. Omitted rows inside the 20 ms confirmation window break the window even when host_ns
+    //    jumps forward across the gap (must not merge pre-gap and post-gap into one 20 ms hold).
+    {
+        auto b_mid_gap = b_clean;
+        b_mid_gap.rows.erase(b_mid_gap.rows.begin() + 110, b_mid_gap.rows.begin() + 120);
+        AbEvaluationResult res{};
+        const bool ok_eval = evaluate_ab_runs({a}, {b_mid_gap}, gate, res);
+        const auto confirmed_b0 =
+            (ok_eval && !res.metrics_b.empty()) ? res.metrics_b[0].confirmed_ms : std::nullopt;
+        if (!ok_eval || res.verdict != AbVerdict::constraint_violated ||
+            res.metrics_b[0].timing_clean || !confirmed_b0.has_value() ||
+            std::abs(*confirmed_b0 - 140.0) > 1e-9)
+        {
+            std::puts("FAIL mid-window omitted rows did not restart host_ns confirmation window");
+            return 1;
+        }
+    }
+
+    // 3. Omitted rows at the tail revoke prior confirmation.
+    {
+        auto b_tail_gap = b_clean;
+        b_tail_gap.rows.erase(b_tail_gap.rows.begin() + 385, b_tail_gap.rows.begin() + 395);
+        AbEvaluationResult res{};
+        if (!evaluate_ab_runs({a}, {b_tail_gap}, gate, res) ||
+            res.verdict != AbVerdict::constraint_violated ||
+            res.metrics_b[0].confirmed_ms.has_value())
+        {
+            std::puts("FAIL tail omitted rows did not revoke confirmation");
+            return 1;
+        }
+    }
+
+    // 4. Forged contiguous host_ns (zero cycle overruns) with cmd_seq gap, duplicate, or backward
+    //    breaks the confirmation window and blocks effective verdict.
+    {
+        auto b_cmd_gap = b_clean;
+        for (std::size_t k = 110; k < b_cmd_gap.rows.size(); ++k)
+            b_cmd_gap.rows[k].cmd_seq += 5;
+        AbEvaluationResult res{};
+        const bool ok_eval = evaluate_ab_runs({a}, {b_cmd_gap}, gate, res);
+        const auto confirmed_b0 =
+            (ok_eval && !res.metrics_b.empty()) ? res.metrics_b[0].confirmed_ms : std::nullopt;
+        if (!ok_eval || res.verdict != AbVerdict::constraint_violated ||
+            res.metrics_b[0].audit.cmd_seq_gap_count != 1 ||
+            res.metrics_b[0].audit.omitted_cmd_cycles != 5 || !confirmed_b0.has_value() ||
+            std::abs(*confirmed_b0 - 130.0) > 1e-9)
+        {
+            std::puts("FAIL cmd_seq gap with contiguous host_ns not gated or did not reset window");
+            return 1;
+        }
+
+        auto b_cmd_dup = b_clean;
+        b_cmd_dup.rows[399].cmd_seq = b_cmd_dup.rows[398].cmd_seq;
+        if (!evaluate_ab_runs({a}, {b_cmd_dup}, gate, res) ||
+            res.verdict != AbVerdict::constraint_violated ||
+            res.metrics_b[0].audit.cmd_seq_out_of_order_count != 1 ||
+            res.metrics_b[0].confirmed_ms.has_value())
+        {
+            std::puts("FAIL duplicate cmd_seq at tail did not revoke confirmation");
+            return 1;
+        }
+
+        auto b_cmd_back = b_clean;
+        b_cmd_back.rows[399].cmd_seq = b_cmd_back.rows[397].cmd_seq;
+        if (!evaluate_ab_runs({a}, {b_cmd_back}, gate, res) ||
+            res.verdict != AbVerdict::constraint_violated ||
+            res.metrics_b[0].audit.cmd_seq_out_of_order_count != 1 ||
+            res.metrics_b[0].confirmed_ms.has_value())
+        {
+            std::puts("FAIL backward cmd_seq at tail did not revoke confirmation");
+            return 1;
+        }
+    }
+
+    // 5. Forged contiguous cmd_seq + huge custom overrun_threshold_ns still cannot hide a >=2*period
+    //    whole-row host_ns jump.
+    {
+        auto b_forged = b_clean;
+        b_forged.header.overrun_threshold_ns = 500'000'000;
+        b_forged.rows.erase(b_forged.rows.begin() + 110, b_forged.rows.begin() + 130);
+        for (std::size_t k = 0; k < b_forged.rows.size(); ++k)
+            b_forged.rows[k].cmd_seq = static_cast<std::uint64_t>(k);
+        AbEvaluationResult res{};
+        if (!evaluate_ab_runs({a}, {b_forged}, gate, res) ||
+            res.verdict != AbVerdict::constraint_violated ||
+            res.metrics_b[0].audit.host_time_gap_count != 1 ||
+            res.metrics_b[0].timing_clean)
+        {
+            std::puts("FAIL host_ns whole-row jump hidden by large overrun_threshold_ns");
+            return 1;
+        }
+    }
+
+    // 6. Baseline A with a cycle overrun / omitted row must not yield effective.
+    {
+        auto a_gap = a;
+        a_gap.rows.erase(a_gap.rows.begin() + 50, a_gap.rows.begin() + 55);
+        AbEvaluationResult res{};
+        if (!evaluate_ab_runs({a_gap}, {b_clean}, gate, res) ||
+            res.verdict != AbVerdict::pending_verification)
+        {
+            std::puts("FAIL omitted rows in baseline A did not downgrade to pending_verification");
+            return 1;
+        }
     }
     return 0;
 }
@@ -652,7 +1014,8 @@ int main()
 {
     if (check_single_run_ramp_and_freshness() != 0 || check_probe_events() != 0 ||
         check_ab_evaluation_five_verdicts() != 0 || check_csv_and_cli() != 0 ||
-        check_cia402_demo_bench_csv_chain() != 0 || check_feedback_after_confirmation() != 0)
+        check_cia402_demo_bench_csv_chain() != 0 || check_feedback_after_confirmation() != 0 ||
+        check_omitted_rows_and_cmd_seq_integrity() != 0)
         return 1;
     return 0;
 }

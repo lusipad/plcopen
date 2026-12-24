@@ -196,6 +196,13 @@ class FakePlant:
         return {"type": "reset", "positions": list(self.position)}
 
     def _step_servo_load(self, positions: list[float], period_s: float) -> None:
+        if (
+            isinstance(period_s, bool)
+            or not isinstance(period_s, (int, float))
+            or not math.isfinite(period_s)
+            or period_s <= 0.0
+        ):
+            raise ValueError(f"period_s must be finite and > 0, got {period_s!r}")
         w = 2.0 * math.pi * self.servo_hz
         a = self.servo_damping * w
         if self.servo_damping < 1.0:
@@ -275,11 +282,17 @@ class FakePlant:
             self.fault = str(inject)
 
         if self.dynamics == "servo_load":
-            period_s = (
-                self.period_s
-                if self.period_s > 0.0
-                else int(message.get("period_ns", 0)) * 1e-9
-            )
+            if "period_ns" in message:
+                raw_period_ns = message["period_ns"]
+                if (
+                    isinstance(raw_period_ns, bool)
+                    or not isinstance(raw_period_ns, int)
+                    or raw_period_ns <= 0
+                ):
+                    raise ValueError(f"period_ns must be an integer > 0, got {raw_period_ns!r}")
+                period_s = raw_period_ns * 1e-9
+            else:
+                period_s = self.period_s
             self._step_servo_load(positions, period_s)
         else:
             for joint, target in enumerate(positions):

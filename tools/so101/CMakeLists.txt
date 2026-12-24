@@ -1,3 +1,7 @@
+if(MSVC)
+  add_compile_options(/utf-8)
+endif()
+
 if(BUILD_TESTING AND PLCOPEN_BUILD_TESTS)
   add_executable(plcopen_so101_read_only_probe_tests
                  read_only_probe_tests.cpp)
