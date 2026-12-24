@@ -29,6 +29,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- 修复 VMS fake plant 对握手周期不一致的 Step 静默接受问题（KB-104/121），拒绝前不更新状态；台架审计 CSV 保留原列并补齐单次与 A/B 分侧的漏拍、乱序和时序诊断计数。
+
 - [SIM-5 起段观测覆盖](doc/compliance/sim5-motion-coverage-semantics.md)（KB-124）拒绝仅靠运动前后静止样本拟合或复验。逐拍 CSV 保留双精度，读取出错时拒绝整批数据。
 - [台架审计](tools/twin/README.md#sim-6-接入前的离线核验)（KB-121）加固 `cmd_seq` 连续性与 `host_ns` 真实耗时计窗（校验整行漏采并将漏行/`cycle_overrun` 纳入 A/B 门控），在确认停稳后遇到缺测、未知新鲜度或重复乱序反馈时重新计窗，`--compare` 拒绝 A/B 文件级工艺门冲突，拒绝非法元数据标签与坏流（读取失败不再出具部分报告）。
 

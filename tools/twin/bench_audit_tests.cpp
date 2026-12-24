@@ -799,6 +799,20 @@ int check_feedback_after_confirmation()
     return 0;
 }
 
+// Read the actual CSV header and the corresponding value, not a source literal.
+std::string csv_value(const std::string &csv, const std::string &key)
+{
+    std::istringstream stream(csv);
+    std::string header, row, column, value;
+    if (!std::getline(stream, header) || !std::getline(stream, row))
+        return {};
+    std::istringstream headers(header), values(row);
+    while (std::getline(headers, column, ',') && std::getline(values, value, ','))
+        if (column == key)
+            return value;
+    return {};
+}
+
 int check_omitted_rows_and_cmd_seq_integrity()
 {
     AbProcessGate gate{};
@@ -851,6 +865,43 @@ int check_omitted_rows_and_cmd_seq_integrity()
             !confirmed_b0.has_value() || std::abs(*confirmed_b0 - 280.0) > 1e-9)
         {
             std::puts("FAIL P4.2e omitted-rows regression misreported timing or verdict");
+            return 1;
+        }
+        std::ostringstream single, comparison;
+        if (!write_single_run_audit_csv(b_omitted, single) ||
+            csv_value(single.str(), "cmd_seq_gap_count") != "1" ||
+            csv_value(single.str(), "cmd_seq_out_of_order_count") != "0" ||
+            csv_value(single.str(), "omitted_cmd_cycles") != "150" ||
+            csv_value(single.str(), "host_time_gap_count") != "1" ||
+            !write_ab_evaluation_csv(res, comparison) ||
+            csv_value(comparison.str(), "cmd_seq_gap_count_a") != "0" ||
+            csv_value(comparison.str(), "cmd_seq_gap_count_b") != "1" ||
+            csv_value(comparison.str(), "omitted_cmd_cycles_b") != "150" ||
+            csv_value(comparison.str(), "host_time_gap_count_b") != "1" ||
+            csv_value(comparison.str(), "cycle_overrun_count_b") != "1" ||
+            csv_value(comparison.str(), "cmd_seq_out_of_order_count_b") != "0")
+        {
+            std::puts("FAIL omitted-row diagnostics missing from CSV exports");
+            return 1;
+        }
+        AbEvaluationResult repeated{};
+        std::ostringstream repeated_csv;
+        if (!evaluate_ab_runs({a, a}, {b_omitted, b_omitted}, gate, repeated) ||
+            !write_ab_evaluation_csv(repeated, repeated_csv) ||
+            csv_value(repeated_csv.str(), "omitted_cmd_cycles_a") != "0" ||
+            csv_value(repeated_csv.str(), "omitted_cmd_cycles_b") != "300" ||
+            csv_value(repeated_csv.str(), "cmd_seq_gap_count_b") != "2")
+        {
+            std::puts("FAIL repeated-run timing diagnostics not aggregated per side");
+            return 1;
+        }
+        // Extreme sequence ranges may occur in malformed logs. Never wrap totals.
+        repeated.metrics_b[0].audit.omitted_cmd_cycles = std::numeric_limits<std::uint64_t>::max();
+        std::ostringstream saturated_csv;
+        if (!write_ab_evaluation_csv(repeated, saturated_csv) ||
+            csv_value(saturated_csv.str(), "omitted_cmd_cycles_b") != "18446744073709551615")
+        {
+            std::puts("FAIL omitted-cycle total wrapped around");
             return 1;
         }
     }
@@ -914,6 +965,14 @@ int check_omitted_rows_and_cmd_seq_integrity()
             res.metrics_b[0].confirmed_ms.has_value())
         {
             std::puts("FAIL duplicate cmd_seq at tail did not revoke confirmation");
+            return 1;
+        }
+        std::ostringstream duplicate_csv;
+        if (!write_single_run_audit_csv(b_cmd_dup, duplicate_csv) ||
+            csv_value(duplicate_csv.str(), "cmd_seq_out_of_order_count") != "1" ||
+            csv_value(duplicate_csv.str(), "cmd_seq_gap_count") != "0")
+        {
+            std::puts("FAIL duplicate sequence diagnostics missing from CSV");
             return 1;
         }
 

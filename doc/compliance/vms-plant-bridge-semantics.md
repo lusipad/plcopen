@@ -156,6 +156,8 @@ python tools/vms/vms_plant_bridge.py --fake-plant ...   # CI 用
     fake plant 另回显 `positions`，桥接不要求或消费该附加字段。
   - `{type:"step", tick, period_ns, command{position[], velocity[]}, inject?}` →
     `{type:"state", tick, applied{position[], velocity[]}, measured{position[], velocity[]}, fault, encoderStatus?, inputs?}`。
+    参考 fake plant 的 `period_ns` 必须为握手协商的整数周期，任何不同的 Step 周期在更新
+    状态前拒绝（进程内兼容省略时沿用协商值）。
     `fault` 必须存在，`null` 表示无故障；单轴还必须带 `encoderStatus`
     与 `inputs{positiveLimit, negativeLimit, homeSignal, ready, warning?}`。
   - `{type:"bye"}`：桥接结束时发送，无应答，host 退出。
