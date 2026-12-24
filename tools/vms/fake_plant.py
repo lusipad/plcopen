@@ -135,14 +135,19 @@ class FakePlant:
         self.cmd_fifo: list[deque[float]] = [
             deque([0.0] * self.cmd_delay_ticks) for _ in range(count)
         ]
+        self.period_ns: int | None = None
         self.period_s = 0.0
         self.fault: str | None = None
         self.encoder = "Normal"
         self.profile = ""
 
     def hello(self, message: dict[str, Any]) -> dict[str, Any]:
+        period_ns = message.get("period_ns")
+        if type(period_ns) is not int or period_ns not in SUPPORTED_PERIODS_NS:
+            raise ValueError(f"unsupported hello period_ns: {period_ns!r}")
         self.profile = str(message.get("profile", ""))
-        self.period_s = int(message.get("period_ns", 0)) * 1e-9
+        self.period_ns = period_ns
+        self.period_s = period_ns * 1e-9
         joints = [dict(joint) for joint in self.joints]
         reply: dict[str, Any] = {
             "type": "hello",
@@ -271,6 +276,14 @@ class FakePlant:
             self.velocity[joint] = (quantized - previous) / period_s
 
     def step(self, message: dict[str, Any]) -> dict[str, Any] | None:
+        if self.period_ns is None:
+            raise ValueError("step requires a negotiated hello period_ns")
+        raw_period_ns = message.get("period_ns", self.period_ns)
+        if type(raw_period_ns) is not int or raw_period_ns != self.period_ns:
+            raise ValueError(
+                f"step period_ns {raw_period_ns!r} differs from negotiated {self.period_ns}"
+            )
+
         tick = int(message["tick"])
         command = message["command"]
         positions = [float(value) for value in command["position"]]
@@ -282,18 +295,7 @@ class FakePlant:
             self.fault = str(inject)
 
         if self.dynamics == "servo_load":
-            if "period_ns" in message:
-                raw_period_ns = message["period_ns"]
-                if (
-                    isinstance(raw_period_ns, bool)
-                    or not isinstance(raw_period_ns, int)
-                    or raw_period_ns <= 0
-                ):
-                    raise ValueError(f"period_ns must be an integer > 0, got {raw_period_ns!r}")
-                period_s = raw_period_ns * 1e-9
-            else:
-                period_s = self.period_s
-            self._step_servo_load(positions, period_s)
+            self._step_servo_load(positions, self.period_s)
         else:
             for joint, target in enumerate(positions):
                 previous = self.position[joint]

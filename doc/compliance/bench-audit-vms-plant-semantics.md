@@ -38,6 +38,16 @@
 | §7 A/B 配对复算与四态门控测试 | 逐一构造：① 同周期同负载且改善显著大于重复噪声与门槛 → `effective`；② 改善落入重复测量波动带内 → `within_noise`；③ A 为 1 ms、B 为 2 ms 或负载不同 → `condition_mismatch`；④ 反馈全缺测 → `pending_verification`；⑤ 过冲越工艺上限 → `constraint_violated`，并校验 CLI 退出码与 CSV 字段 |
 | §8 VMS `plcopen.plant/v1` 二阶柔性从站与排名反转 | 在 `tools/test_vms_protocol.py` 验证默认 `fake_plant.py` 输出与 `KB-104` 逐位一致；启用 `--dynamics servo_load` 后核对整拍延迟、量化台阶、`applied == command` 无损回显，以及在设计模态（`20 Hz`）与严重高频失配工况下直接轨迹 A 与整形轨迹 B 的过冲/停稳排名反转 |
 
+### 时序诊断导出与固定周期约束
+
+单次审计输出追加命令序号缺口、重复/乱序、漏拍及整行时间缺口计数；
+A/B 导出分别汇总两侧的上述计数与周期超期数（包括失败的运行，合计饱和而非回绕）。
+不改变现有列顺序、门控逻辑或 `--self-check` 格式。
+VMS fake plant 在有效握手后锁定整数 `period_ns`，Step 提供的周期不符时在任何仿真状态
+或故障注入更新前拒绝；支持的 0.5 ms / 1 ms 正常轨迹不变。进程内调用省略
+Step 周期时仍使用已协商周期。
+验收覆盖错周期、无握手、拒绝后的无状态污染、单次和重复运行 CSV 诊断字段。
+
 ## 5. 范围外
 
 | 暂缓 | 原因 |

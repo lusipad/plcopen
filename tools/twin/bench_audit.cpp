@@ -1,6 +1,7 @@
 #include "bench_audit.h"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cmath>
 #include <fstream>
@@ -1170,7 +1171,8 @@ bool write_single_run_audit_csv(const BenchRunLog &log, std::ostream &out)
            "cycle_overrun_count,max_abs_dc_drift_ns,peak_following_error_units,"
            "rms_following_error_units,ramp_one_step_verified,ramp_step_counts,"
            "probe_total_events,probe_passed_events,probe_max_unit_diff,probe_max_tick_delta,"
-           "probe_all_passed\n";
+           "probe_all_passed,cmd_seq_gap_count,cmd_seq_out_of_order_count,"
+           "omitted_cmd_cycles,host_time_gap_count\n";
     buf << audit.run_id << ',' << audit.period_ns << ',' << audit.load_tag << ','
         << sensor_scope_name(audit.sensor_scope) << ',' << audit.total_cycles << ','
         << audit.valid_samples << ',' << audit.missing_samples << ','
@@ -1180,7 +1182,9 @@ bool write_single_run_audit_csv(const BenchRunLog &log, std::ostream &out)
         << audit.rms_following_error_units << ',' << (audit.ramp_one_step_verified ? 1 : 0) << ','
         << audit.ramp_step_counts << ',' << probe.total_events << ',' << probe.passed_events << ','
         << probe.max_observed_unit_diff << ',' << probe.max_observed_tick_delta << ','
-        << (probe.all_passed ? 1 : 0) << '\n';
+        << (probe.all_passed ? 1 : 0) << ',' << audit.cmd_seq_gap_count << ','
+        << audit.cmd_seq_out_of_order_count << ',' << audit.omitted_cmd_cycles << ','
+        << audit.host_time_gap_count << '\n';
 
     out << buf.str();
     return out.good();
@@ -1197,7 +1201,11 @@ bool write_ab_evaluation_csv(const AbEvaluationResult &result, std::ostream &out
     buf << "verdict,period_ns_a,period_ns_b,period_mismatch,load_tag_a,load_tag_b,load_mismatch,"
            "runs_a,runs_b,constraint_violations_b,repeat_noise_ms,median_confirm_a_ms,"
            "median_confirm_b_ms,median_gain_ms,worst_gain_ms,max_overshoot_a_pct,"
-           "max_overshoot_b_pct,max_post_settle_ripple_a_units,max_post_settle_ripple_b_units\n";
+           "max_overshoot_b_pct,max_post_settle_ripple_a_units,max_post_settle_ripple_b_units,"
+           "cycle_overrun_count_a,cmd_seq_gap_count_a,cmd_seq_out_of_order_count_a,"
+           "omitted_cmd_cycles_a,host_time_gap_count_a,"
+           "cycle_overrun_count_b,cmd_seq_gap_count_b,cmd_seq_out_of_order_count_b,"
+           "omitted_cmd_cycles_b,host_time_gap_count_b\n";
     buf << ab_verdict_name(result.verdict) << ',' << result.period_ns_a << ',' << result.period_ns_b
         << ',' << (result.period_mismatch ? 1 : 0) << ',' << result.load_tag_a << ','
         << result.load_tag_b << ',' << (result.load_mismatch ? 1 : 0) << ','
@@ -1211,8 +1219,31 @@ bool write_ab_evaluation_csv(const AbEvaluationResult &result, std::ostream &out
     buf << ',';
     write_opt_double(buf, result.worst_gain_ms);
     buf << ',' << result.max_overshoot_a_pct << ',' << result.max_overshoot_b_pct << ','
-        << result.max_post_settle_ripple_a_units << ',' << result.max_post_settle_ripple_b_units
-        << '\n';
+        << result.max_post_settle_ripple_a_units << ',' << result.max_post_settle_ripple_b_units;
+
+    // Report totals per comparison side, including rejected/timing-unclean runs.
+    // Saturation prevents malformed or extreme uint64 sequence gaps from wrapping.
+    const auto append_timing_counts = [&buf](const std::vector<AbRunMetrics> &metrics)
+    {
+        std::array<std::uint64_t, 5> totals{};
+        for (const AbRunMetrics &m : metrics)
+        {
+            const std::array<std::uint64_t, 5> counts{
+                m.audit.cycle_overrun_count, m.audit.cmd_seq_gap_count,
+                m.audit.cmd_seq_out_of_order_count, m.audit.omitted_cmd_cycles,
+                m.audit.host_time_gap_count};
+            for (std::size_t i = 0; i < totals.size(); ++i)
+            {
+                const auto limit = std::numeric_limits<std::uint64_t>::max();
+                totals[i] = totals[i] > limit - counts[i] ? limit : totals[i] + counts[i];
+            }
+        }
+        for (const auto count : totals)
+            buf << ',' << count;
+    };
+    append_timing_counts(result.metrics_a);
+    append_timing_counts(result.metrics_b);
+    buf << '\n';
 
     out << buf.str();
     return out.good();

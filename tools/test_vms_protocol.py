@@ -310,6 +310,37 @@ class ServoLoadPlantTest(unittest.TestCase):
         self.assertLess(confirm_a_hi, confirm_b_hi)
         self.assertGreater(os_b_hi, 5.0 * os_b_20)
 
+    def test_fake_plant_enforces_negotiated_period_before_mutation(self):
+        parser = fake_plant.build_parser()
+        for mode in ("first_order", "servo_load"):
+            for period_ns in (500_000, 1_000_000):
+                with self.subTest(mode=mode, period_ns=period_ns):
+                    args = parser.parse_args(["--plant", "axis", "--dynamics", mode])
+                    plant = fake_plant.FakePlant(args)
+                    control = fake_plant.FakePlant(args)
+                    hello = {"type": "hello", "protocol": bridge.PROTOCOL,
+                             "plant": "axis", "profile": "Servo", "period_ns": period_ns}
+                    step = {"type": "step", "tick": 0, "period_ns": period_ns,
+                            "command": {"position": [0.1], "velocity": [0.0]}}
+                    with self.assertRaises(ValueError):
+                        plant.step(step)
+                    for bad in (True, 0, -1, 500_000.0, "1000000", 10_000_000):
+                        with self.assertRaises(ValueError):
+                            plant.hello(dict(hello, period_ns=bad))
+                    for instance in (plant, control):
+                        instance.hello(hello)
+                        instance.reset({"type": "reset", "positions": [0.0]})
+                    other = 500_000 if period_ns == 1_000_000 else 1_000_000
+                    for bad in (other, 10_000_000, True, 0, period_ns * 1.0):
+                        with self.assertRaises(ValueError):
+                            plant.step(dict(step, period_ns=bad, inject="encoder_loss"))
+                    # A rejected step must not change the plant or inject a fault.
+                    self.assertEqual(plant.step(step), control.step(step))
+                    # Retain the existing in-process convenience: omitted period uses hello.
+                    fallback = dict(step, tick=1)
+                    fallback.pop("period_ns")
+                    self.assertEqual(plant.step(fallback), control.step(dict(step, tick=1)))
+
     def test_servo_load_rejects_non_positive_or_invalid_period(self):
         parser = fake_plant.build_parser()
         args = parser.parse_args(["--plant", "axis", "--dynamics", "servo_load"])

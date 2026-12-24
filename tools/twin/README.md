@@ -123,6 +123,12 @@ build-sim1-gcc/tools/twin/plcopen_bench_audit --self-check > build-sim1-gcc/benc
 - `--single <run.csv>`：核算有效样本跟随误差峰值/RMS、缺样数、新鲜度未知拍数（不以 WKC 正常冒充新采样）、WKC 异常、周期超期、DC 漂移、传感器覆盖范围（`motor_only` / `load_and_motor`）与探针硬件锁存对账表。
 - `--compare <a.csv> <b.csv>`：对基准 A 与候选 B 的重复运行记录统一复算停稳时间与过冲，当 `period_ns` 或 `load_tag` 不一致时强制输出 `condition_mismatch`，并以同配置重复极差 `repeat_noise_ms` 门控 `effective`、`within_noise`、`constraint_violated` 与 `pending_verification`。
 
+`--single` 在原有列之后追加 `cmd_seq_gap_count`、`cmd_seq_out_of_order_count`、
+`omitted_cmd_cycles` 和 `host_time_gap_count`；`--compare` 在原有列后按 A/B 两侧
+分别输出上述四项与 `cycle_overrun_count` 的跨重复运行合计，含不通过时序门控的运行。
+计数为无符号整数，合计溢出时饱和到 uint64 最大值。建议 CSV 消费者按列名读取；
+`--self-check` 格式、原始采集日志格式与 A/B 判定规则保持不变。
+
 ### SIM-6 接入前的离线核验
 
 先用 [KB-122 单轴程序](../../core/adapters/README.md#f2f3-跨平台单轴-cia-402-离线主程序与双系统逐字节对拍kb-122) 检查台架格式。
