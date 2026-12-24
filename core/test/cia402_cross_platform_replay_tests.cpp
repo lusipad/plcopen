@@ -3,6 +3,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
+#include <string>
 
 namespace
 {
@@ -31,9 +33,23 @@ int check_64_cycle_dual_topology_scenario()
     }
     if (!rep_a.static_admitted || !rep_a.initial_aligned || !rep_a.probe_verified ||
         rep_a.probe_abs_diff_mm > 1e-4 || !rep_a.glitch_held || !rep_a.wkc_fault_latched ||
-        !rep_a.fault_recovered || !rep_a.direct_ipc_matched)
+        !rep_a.fault_reset_emitted || !rep_a.fault_recovered || !rep_a.direct_ipc_matched)
     {
         return fail("64-cycle lifecycle flags incomplete");
+    }
+    // SPEC-6: Verify Cycle 48 enters Fault (0x0208), Cycle 49 emits 0x0080 rising edge,
+    // and Cycle 50 receives Switch On Disabled (0x0240) and completes reset.
+    if (adapters::read_pdo_le_u16(rep_a.direct_traces[48].tx_bytes, 25U, 2U).value() != 0x0208U ||
+        adapters::read_pdo_le_u16(rep_a.direct_traces[49].rx_bytes, 19U, 0U).value() !=
+            adapters::Cia402CwFaultReset ||
+        rep_a.direct_traces[49].outcome != adapters::Cia402StepOutcome::latched_fault ||
+        rep_a.direct_traces[49].axis_status != axis::AxisStatus::errorstop ||
+        adapters::read_pdo_le_u16(rep_a.direct_traces[50].tx_bytes, 25U, 2U).value() != 0x0240U ||
+        rep_a.direct_traces[50].outcome != adapters::Cia402StepOutcome::reset_complete ||
+        adapters::read_pdo_le_u16(rep_a.direct_traces[50].rx_bytes, 19U, 0U).value() !=
+            adapters::Cia402CwDisableVoltage)
+    {
+        return fail("SPEC-6 Phase 5/6 genuine fault and 0x0080 rising-edge reset trace");
     }
     if (rep_a.pdo_digest != demo::ExpectedCia402DemoPdoDigest || rep_b.pdo_digest != rep_a.pdo_digest)
     {
@@ -50,6 +66,52 @@ int check_64_cycle_dual_topology_scenario()
              .matched)
     {
         return fail("direct vs X5 IPC or repeat run PDO trace mismatch");
+    }
+    return 0;
+}
+
+int check_cli_failure_diagnostics()
+{
+    const auto temp_path =
+        std::filesystem::temp_directory_path() / "plcopen_kb122_diag_test_stderr.txt";
+    std::error_code ec;
+    std::filesystem::remove(temp_path, ec);
+
+    demo::Cia402SingleAxisScenarioReport fake{};
+    fake.failure_stage = "direct_ipc_mismatch";
+    fake.direct_ipc_matched = false;
+    fake.direct_ipc_compare.matched = false;
+    fake.direct_ipc_compare.record_index = 17U;
+    fake.direct_ipc_compare.field = adapters::Cia402TraceMismatchField::rx_pdo_bytes;
+    fake.direct_ipc_compare.byte_offset = 3U;
+    fake.pdo_digest = 0x1234ULL;
+
+    const std::string path_str = temp_path.string();
+    std::FILE *fp = std::fopen(path_str.c_str(), "wb");
+    if (fp == nullptr)
+    {
+        return fail("open temp file for stderr diagnostic check");
+    }
+    demo::write_cia402_demo_failure(fake, demo::ExpectedCia402DemoPdoDigest, fp);
+    std::fclose(fp);
+
+    fp = std::fopen(path_str.c_str(), "rb");
+    if (fp == nullptr)
+    {
+        std::filesystem::remove(temp_path, ec);
+        return fail("reopen temp file for stderr diagnostic check");
+    }
+    char buf[512] = {};
+    const std::size_t n = std::fread(buf, 1U, sizeof(buf) - 1U, fp);
+    std::fclose(fp);
+    std::filesystem::remove(temp_path, ec);
+
+    const std::string text(buf, n);
+    if (text.find("stage=direct_ipc_mismatch") == std::string::npos ||
+        text.find("mismatch_cycle=17") == std::string::npos ||
+        text.find("mismatch_byte=3") == std::string::npos)
+    {
+        return fail("SPEC-6 CLI stderr diagnostic missing stage or mismatch location");
     }
     return 0;
 }
@@ -73,7 +135,8 @@ int check_cli_argument_rejection()
 
 int main()
 {
-    if (check_64_cycle_dual_topology_scenario() != 0 || check_cli_argument_rejection() != 0)
+    if (check_64_cycle_dual_topology_scenario() != 0 || check_cli_argument_rejection() != 0 ||
+        check_cli_failure_diagnostics() != 0)
     {
         return 1;
     }

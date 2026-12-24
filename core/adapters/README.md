@@ -95,7 +95,9 @@ T28 反馈通道毒性防线（KB-105，`servo.h` + `feedback_guard.h`）：`bri
 公开头 `cia402_fieldbus_bridge.h`（KB-120）把已准入静态拓扑编解码器、CiA 402 控制字状态梯形（`0x0006 -> 0x0007 -> 0x000F`、`0x0002`、`0x0080`）、
 `Cia402AxisCoordinator`、WKC 门控、逐拍回放记录以及**同进程直连（`step_direct`）和 `X5` `ServoIpcRegion` 两端分离/锁步 IPC 形态**收拢到统一的
 无分配过程数据回调 `Cia402ProcessExchangeFn` 之上，使离线虚拟从站与后续 `plcopen-fieldbus` SOEM 主站在双形态下共用同一套收发核；同时提供
-`0x60B8/0x60B9/0x60BA/0x60BB` 探针字段提取与软硬锁存偏差复核原语（不改动 `KB-022` 回零 FB）。见
+`0x60B8/0x60B9/0x60BA/0x60BB` 探针字段提取（`transport_ok` 门控与第 0 拍基线去抖）与软硬锁存偏差复核原语（不改动 `KB-022` 回零 FB）。
+非拥有指针生命周期契约（`KB-101`）：`config.mapper` 与 `config.exchange_ctx` 须比 `Cia402FieldbusBridge` 长寿，`config.profile` 在 `configure()` 内按值拷贝不保留外指；
+`X5` IPC 在不改动 `9344/128` 字节 ABI 的前提下保持已上电空闲拍（`has_target=false`）、毒反馈滤波、`executor_axis` 同拍故障锁存/复位与断流恢复排空语义与直连形态对等。见
 [双形态桥接矩阵](../../doc/compliance/cia402-fieldbus-bridge-semantics.md) 与 `plcopen_core_cia402_fieldbus_bridge_tests`。
 
 ### F2/F3 跨平台单轴 CiA 402 离线主程序与双系统逐字节对拍（KB-122）
@@ -104,8 +106,8 @@ T28 反馈通道毒性防线（KB-105，`servo.h` + `feedback_guard.h`）：`bri
 底层可复用运行头 [`core/demo/cia402_single_axis_runner.h`](../demo/cia402_single_axis_runner.h)）在单一进程内串联 `DcPhaseServo` 预锁相与
 `FieldbusCycleMonitor` 准入、`Cia402StaticPdoMapper` SV660N `0x1702/0x1B02`（`19/25` 字节）准入、同进程直连与 `X5` `ServoIpcRegion<8>`
 锁步双实例 64 拍全生命周期对拍（`+1.25 mm` 非零初位零跳变使能、正反向二进分数 CSP 步进、`0x60B9/0x60BA` 探针 1 正沿锁存核对、单拍毛刺
-`FeedbackGuard` 保帧、WKC 失配同拍 `ErrorStop` 锁存与 `0x0080` 边沿复位再使能），锁定跨平台 64 位 FNV-1a PDO 摘要
-`0x0ecd578b3036de90`，并支持 `--dump-pdo-csv` 与 `--dump-bench-csv`（可直接喂入 `plcopen_bench_audit --single`）。已在 Windows MSVC
+`FeedbackGuard` 保帧、WKC 失配同拍从站进 `Cia402State::fault` / 轴锁存 `ErrorStop` 与 `0x0080` 上升沿复位再使能，`fault_reset_emitted=1`），锁定跨平台 64 位 FNV-1a PDO 摘要
+`0x7b48728487f1abff`，并支持 `--dump-pdo-csv` 与 `--dump-bench-csv`（可直接喂入 `plcopen_bench_audit --single`）。已在 Windows MSVC
 （Debug/Release）与 WSL2 Ubuntu 24.04（GCC 13.3 / Clang 18.1.3 Release）下完成逐字节 CSV 等价与 `clang-tidy` 零告警验证。见
 [跨平台主程序矩阵](../../doc/compliance/cia402-cross-platform-runner-semantics.md)、`plcopen_core_cia402_cross_platform_replay_tests` 与
 `plcopen_core_cia402_single_axis_demo_smoke`。

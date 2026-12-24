@@ -23,7 +23,7 @@ namespace plcopen::core::demo
 
 inline constexpr std::size_t Cia402DemoCycles = 64U;
 inline constexpr std::size_t Cia402DemoNominalCycles = 44U;
-inline constexpr std::uint64_t ExpectedCia402DemoPdoDigest = 0x0ecd578b3036de90ULL;
+inline constexpr std::uint64_t ExpectedCia402DemoPdoDigest = 0x7b48728487f1abffULL;
 
 struct Cia402SingleAxisBenchRow
 {
@@ -50,8 +50,11 @@ struct Cia402SingleAxisScenarioReport
     double probe_abs_diff_mm = 0.0;
     bool glitch_held = false;
     bool wkc_fault_latched = false;
+    bool fault_reset_emitted = false;
     bool fault_recovered = false;
     bool direct_ipc_matched = false;
+    const char *failure_stage = nullptr;
+    adapters::Cia402TraceComparison direct_ipc_compare{};
     std::uint64_t pdo_digest = 0U;
     std::array<adapters::Cia402ProcessTraceRecord, Cia402DemoCycles> direct_traces{};
     std::array<adapters::Cia402ProcessTraceRecord, Cia402DemoCycles> ipc_traces{};
@@ -281,6 +284,12 @@ struct DemoSv660nVirtualSlave
             // Phase 4: single-cycle encoder spike (+7.629 mm jump > 2.0 mm guard threshold).
             reported_counts -= 500000;
         }
+        if (k == 48U)
+        {
+            // Phase 5: WKC communication dropout latches slave into CiA 402 Fault (0x0208)
+            // so Phase 6 exercises a genuine 0x0080 rising-edge fault reset.
+            self->state = adapters::Cia402State::fault;
+        }
 
         std::memset(tx_out, 0, 25U);
         (void)adapters::write_pdo_le_u16(tx_out, 25U, 0U, 0x0000U);
@@ -361,6 +370,7 @@ inline bool run_cia402_single_axis_scenario(Cia402SingleAxisScenarioReport &repo
     dc_cfg.lock_confirm_cycles = 32U;
     if (dc_servo.configure(dc_cfg) != rt::ErrorCode::ok)
     {
+        report.failure_stage = "dc_configure";
         return false;
     }
 
@@ -371,6 +381,7 @@ inline bool run_cia402_single_axis_scenario(Cia402SingleAxisScenarioReport &repo
     mon_cfg.expected_wkc = 2U;
     if (monitor.configure(mon_cfg) != rt::ErrorCode::ok)
     {
+        report.failure_stage = "dc_monitor_configure";
         return false;
     }
 
@@ -382,6 +393,7 @@ inline bool run_cia402_single_axis_scenario(Cia402SingleAxisScenarioReport &repo
     {
         if (dc_servo.step(true, slave_dc_ns, dc_out) != rt::ErrorCode::ok)
         {
+            report.failure_stage = "dc_step";
             return false;
         }
         if (pre >= 200)
@@ -398,6 +410,7 @@ inline bool run_cia402_single_axis_scenario(Cia402SingleAxisScenarioReport &repo
             sample.planning_starved = false;
             if (monitor.record(sample) != rt::ErrorCode::ok)
             {
+                report.failure_stage = "dc_monitor_record";
                 return false;
             }
         }
@@ -412,6 +425,7 @@ inline bool run_cia402_single_axis_scenario(Cia402SingleAxisScenarioReport &repo
     report.timing_gate_passed = monitor.passes_timing_gate(25000LL, 5000LL);
     if (!report.dc_locked || !report.timing_gate_passed)
     {
+        report.failure_stage = "dc_lock_or_timing_gate";
         return false;
     }
 
@@ -421,6 +435,7 @@ inline bool run_cia402_single_axis_scenario(Cia402SingleAxisScenarioReport &repo
     adapters::Cia402StaticPdoMapper mapper;
     if (mapper.admit(profile, readback) != rt::ErrorCode::ok || !mapper.admitted())
     {
+        report.failure_stage = "static_admission";
         return false;
     }
     report.static_admitted = true;
@@ -455,6 +470,7 @@ inline bool run_cia402_single_axis_scenario(Cia402SingleAxisScenarioReport &repo
         !ipc_region.transition(adapters::ipc::TransportState::priming,
                                adapters::ipc::TransportState::running))
     {
+        report.failure_stage = "bridge_or_ipc_configure";
         return false;
     }
 
@@ -522,6 +538,13 @@ inline bool run_cia402_single_axis_scenario(Cia402SingleAxisScenarioReport &repo
             ipc_bridge.step_ipc_lockstep(ipc_region, ipc_exec_axis, ipc_bus_axis, cmd, ipc_res,
                                          ipc_owners) != rt::ErrorCode::ok)
         {
+            report.failure_stage = "cycle_step";
+            return false;
+        }
+        if (direct_axis.status() != ipc_bus_axis.status() ||
+            direct_axis.status() != ipc_exec_axis.status())
+        {
+            report.failure_stage = "executor_axis_status_mismatch";
             return false;
         }
 
@@ -557,6 +580,13 @@ inline bool run_cia402_single_axis_scenario(Cia402SingleAxisScenarioReport &repo
         {
             report.wkc_fault_latched = true;
         }
+        if (k == 49U && direct_res.controlword == adapters::Cia402CwFaultReset &&
+            ipc_res.controlword == adapters::Cia402CwFaultReset &&
+            direct_res.trace.outcome == adapters::Cia402StepOutcome::latched_fault &&
+            direct_res.trace.axis_status == axis::AxisStatus::errorstop)
+        {
+            report.fault_reset_emitted = true;
+        }
         if (k == 63U && direct_axis.powered() &&
             direct_res.trace.outcome == adapters::Cia402StepOutcome::sent &&
             direct_res.target_counts == (1000 - 126976)) // 1.9375 mm * 65536 = 126976
@@ -580,19 +610,54 @@ inline bool run_cia402_single_axis_scenario(Cia402SingleAxisScenarioReport &repo
         }
     }
 
-    report.direct_ipc_matched =
+    report.direct_ipc_compare =
         adapters::compare_pdo_traces(report.direct_traces.data(), report.direct_traces.size(),
-                                     report.ipc_traces.data(), report.ipc_traces.size())
-            .matched;
+                                     report.ipc_traces.data(), report.ipc_traces.size());
+    report.direct_ipc_matched = report.direct_ipc_compare.matched;
     const rt::Result<std::uint64_t> digest =
         adapters::compute_pdo_trace_digest(report.direct_traces.data(), report.direct_traces.size());
-    if (!digest || !report.direct_ipc_matched)
+    if (!digest)
     {
+        report.failure_stage = "digest_compute";
         return false;
     }
     report.pdo_digest = digest.value();
-    return report.initial_aligned && report.probe_verified && report.glitch_held &&
-           report.wkc_fault_latched && report.fault_recovered;
+    if (!report.direct_ipc_matched)
+    {
+        report.failure_stage = "direct_ipc_mismatch";
+        return false;
+    }
+    if (!report.initial_aligned)
+    {
+        report.failure_stage = "initial_align";
+        return false;
+    }
+    if (!report.probe_verified)
+    {
+        report.failure_stage = "probe_verify";
+        return false;
+    }
+    if (!report.glitch_held)
+    {
+        report.failure_stage = "glitch_hold";
+        return false;
+    }
+    if (!report.wkc_fault_latched)
+    {
+        report.failure_stage = "wkc_fault_latch";
+        return false;
+    }
+    if (!report.fault_reset_emitted)
+    {
+        report.failure_stage = "fault_reset_emit";
+        return false;
+    }
+    if (!report.fault_recovered)
+    {
+        report.failure_stage = "fault_recovery";
+        return false;
+    }
+    return true;
 }
 
 inline bool write_cia402_pdo_csv(const Cia402SingleAxisScenarioReport &report,
@@ -709,6 +774,34 @@ inline bool write_cia402_bench_csv(const Cia402SingleAxisScenarioReport &report,
     return std::fwrite(buf, 1U, n, stream) == n;
 }
 
+inline void write_cia402_demo_failure(const Cia402SingleAxisScenarioReport &report,
+                                      std::uint64_t expected_digest, std::FILE *err) noexcept
+{
+    if (err == nullptr)
+    {
+        return;
+    }
+    const char *stage = (report.failure_stage != nullptr)
+                            ? report.failure_stage
+                            : ((report.pdo_digest != expected_digest) ? "pdo_digest_mismatch"
+                                                                      : "unknown");
+    if (!report.direct_ipc_matched && !report.direct_ipc_compare.matched)
+    {
+        (void)std::fprintf(
+            err,
+            "CIA402 DEMO FAIL stage=%s mismatch_cycle=%zu mismatch_field=%u mismatch_byte=%zu "
+            "digest=0x%016" PRIx64 " expected=0x%016" PRIx64 "\n",
+            stage, report.direct_ipc_compare.record_index,
+            static_cast<unsigned>(report.direct_ipc_compare.field),
+            report.direct_ipc_compare.byte_offset, report.pdo_digest, expected_digest);
+        return;
+    }
+    (void)std::fprintf(err,
+                       "CIA402 DEMO FAIL stage=%s digest=0x%016" PRIx64 " expected=0x%016" PRIx64
+                       "\n",
+                       stage, report.pdo_digest, expected_digest);
+}
+
 inline int run_cia402_single_axis_cli(int argc, const char *const *argv, std::FILE *out,
                                       std::FILE *err) noexcept
 {
@@ -752,13 +845,7 @@ inline int run_cia402_single_axis_cli(int argc, const char *const *argv, std::FI
     if (!run_cia402_single_axis_scenario(report) ||
         report.pdo_digest != ExpectedCia402DemoPdoDigest)
     {
-        if (err != nullptr)
-        {
-            (void)std::fprintf(err,
-                               "CIA402 DEMO FAIL digest=0x%016" PRIx64 " expected=0x%016" PRIx64
-                               "\n",
-                               report.pdo_digest, ExpectedCia402DemoPdoDigest);
-        }
+        write_cia402_demo_failure(report, ExpectedCia402DemoPdoDigest, err);
         return 1;
     }
 
@@ -778,8 +865,8 @@ inline int run_cia402_single_axis_cli(int argc, const char *const *argv, std::FI
 
     if (std::fprintf(out,
                      "dc_locked=%d timing_gate=%d admitted=%d aligned=%d probe_verified=%d "
-                     "glitch_held=%d wkc_fault_latched=%d fault_recovered=%d "
-                     "direct_ipc_matched=%d pdo_digest=0x%016" PRIx64 "\n",
+                     "glitch_held=%d wkc_fault_latched=%d fault_reset_emitted=%d "
+                     "fault_recovered=%d direct_ipc_matched=%d pdo_digest=0x%016" PRIx64 "\n",
                      report.dc_locked ? 1 : 0,
                      report.timing_gate_passed ? 1 : 0,
                      report.static_admitted ? 1 : 0,
@@ -787,6 +874,7 @@ inline int run_cia402_single_axis_cli(int argc, const char *const *argv, std::FI
                      report.probe_verified ? 1 : 0,
                      report.glitch_held ? 1 : 0,
                      report.wkc_fault_latched ? 1 : 0,
+                     report.fault_reset_emitted ? 1 : 0,
                      report.fault_recovered ? 1 : 0,
                      report.direct_ipc_matched ? 1 : 0,
                      report.pdo_digest) < 0)

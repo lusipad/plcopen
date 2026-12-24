@@ -210,11 +210,17 @@ inline bool resolve_drive_profile(const Cia402StaticDriveProfile &profile,
     {
         return false;
     }
+    const bool invert_position =
+        (profile.expected_polarity & Cia402PolarityPositionInvertBit) != 0U;
+    const bool sign_matches = invert_position ? (profile.scale.counts_per_unit < 0.0)
+                                              : (profile.scale.counts_per_unit > 0.0);
+    if (!sign_matches)
+    {
+        return false;
+    }
     const double signed_expected_scale =
-        ((profile.expected_polarity & Cia402PolarityPositionInvertBit) != 0U)
-            ? -abs_expected_scale
-            : abs_expected_scale;
-    const double scale_tol = 1e-9 * ((abs_expected_scale > 1.0) ? abs_expected_scale : 1.0);
+        invert_position ? -abs_expected_scale : abs_expected_scale;
+    const double scale_tol = 1e-9 * abs_expected_scale;
     if (std::fabs(profile.scale.counts_per_unit - signed_expected_scale) > scale_tol)
     {
         return false;
@@ -313,21 +319,13 @@ inline bool resolve_drive_profile(const Cia402StaticDriveProfile &profile,
     }
     return true;
 }
-} // namespace detail
-
-inline rt::ErrorCode validate_drive_profile(const Cia402StaticDriveProfile &profile) noexcept
-{
-    detail::ResolvedCia402Offsets offsets{};
-    return detail::resolve_drive_profile(profile, offsets) ? rt::ErrorCode::ok
-                                                           : rt::ErrorCode::invalid_argument;
-}
-
 inline Cia402AdmissionReport
-verify_static_drive_admission(const Cia402StaticDriveProfile &profile,
-                              const Cia402SlaveReadback &readback) noexcept
+verify_static_drive_admission_with_offsets(const Cia402StaticDriveProfile &profile,
+                                           const Cia402SlaveReadback &readback,
+                                           ResolvedCia402Offsets &offsets) noexcept
 {
-    detail::ResolvedCia402Offsets offsets{};
-    if (!detail::resolve_drive_profile(profile, offsets))
+    offsets = {};
+    if (!resolve_drive_profile(profile, offsets))
     {
         return {rt::ErrorCode::invalid_argument, Cia402MappingFault::invalid_profile, 0U};
     }
@@ -360,7 +358,7 @@ verify_static_drive_admission(const Cia402StaticDriveProfile &profile,
     }
     for (std::size_t i = 0U; i < static_cast<std::size_t>(profile.rx_entry_count); ++i)
     {
-        if (!detail::entries_equal(readback.rx_entries[i], profile.rx_entries[i]))
+        if (!entries_equal(readback.rx_entries[i], profile.rx_entries[i]))
         {
             return {rt::ErrorCode::precondition_failed, Cia402MappingFault::pdo_layout_mismatch, i};
         }
@@ -374,7 +372,7 @@ verify_static_drive_admission(const Cia402StaticDriveProfile &profile,
     }
     for (std::size_t i = 0U; i < static_cast<std::size_t>(profile.tx_entry_count); ++i)
     {
-        if (!detail::entries_equal(readback.tx_entries[i], profile.tx_entries[i]))
+        if (!entries_equal(readback.tx_entries[i], profile.tx_entries[i]))
         {
             return {rt::ErrorCode::precondition_failed, Cia402MappingFault::pdo_layout_mismatch, i};
         }
@@ -387,6 +385,22 @@ verify_static_drive_admission(const Cia402StaticDriveProfile &profile,
     }
     return {rt::ErrorCode::ok, Cia402MappingFault::none, 0U};
 }
+} // namespace detail
+
+inline rt::ErrorCode validate_drive_profile(const Cia402StaticDriveProfile &profile) noexcept
+{
+    detail::ResolvedCia402Offsets offsets{};
+    return detail::resolve_drive_profile(profile, offsets) ? rt::ErrorCode::ok
+                                                           : rt::ErrorCode::invalid_argument;
+}
+
+inline Cia402AdmissionReport
+verify_static_drive_admission(const Cia402StaticDriveProfile &profile,
+                              const Cia402SlaveReadback &readback) noexcept
+{
+    detail::ResolvedCia402Offsets offsets{};
+    return detail::verify_static_drive_admission_with_offsets(profile, readback, offsets);
+}
 
 class Cia402StaticPdoMapper
 {
@@ -397,11 +411,12 @@ class Cia402StaticPdoMapper
         admitted_ = false;
         last_config_version_ = profile.config_version;
         detail::ResolvedCia402Offsets candidate_offsets{};
-        const Cia402AdmissionReport report = verify_static_drive_admission(profile, readback);
+        const Cia402AdmissionReport report =
+            detail::verify_static_drive_admission_with_offsets(profile, readback,
+                                                               candidate_offsets);
         last_fault_ = report.fault;
         fault_entry_index_ = report.entry_index;
-        if (report.code != rt::ErrorCode::ok ||
-            !detail::resolve_drive_profile(profile, candidate_offsets))
+        if (report.code != rt::ErrorCode::ok)
         {
             return report.code;
         }

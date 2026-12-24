@@ -231,6 +231,39 @@ int check_profile_validation()
             return fail("malformed profile accepted");
         }
     }
+
+    // SPEC-8: tiny scale (< 5e-10) must strictly check sign equality and relative tolerance.
+    {
+        auto tiny_pos = f2;
+        tiny_pos.reference_counts_per_motor_rev = 1U;
+        tiny_pos.gear_motor_revolutions = 1U;
+        tiny_pos.gear_shaft_revolutions = 1U;
+        tiny_pos.engineering_units_per_shaft_rev = 1e12; // expected scale = +1e-12
+        tiny_pos.expected_polarity = 0U;
+        tiny_pos.scale = {1e-12, 0};
+        if (validate_drive_profile(tiny_pos) != rt::ErrorCode::ok)
+        {
+            return fail("SPEC-8 valid tiny positive scale rejected");
+        }
+
+        auto tiny_wrong_sign = tiny_pos;
+        tiny_wrong_sign.scale.counts_per_unit = -1e-12;
+        auto tiny_relative_drift = tiny_pos;
+        tiny_relative_drift.scale.counts_per_unit = 2e-12;
+        auto tiny_neg_expected = tiny_pos;
+        tiny_neg_expected.expected_polarity = Cia402PolarityPositionInvertBit;
+        tiny_neg_expected.scale.counts_per_unit = -1e-12;
+        auto tiny_neg_wrong_sign = tiny_neg_expected;
+        tiny_neg_wrong_sign.scale.counts_per_unit = 1e-12;
+
+        if (validate_drive_profile(tiny_wrong_sign) != rt::ErrorCode::invalid_argument ||
+            validate_drive_profile(tiny_relative_drift) != rt::ErrorCode::invalid_argument ||
+            validate_drive_profile(tiny_neg_expected) != rt::ErrorCode::ok ||
+            validate_drive_profile(tiny_neg_wrong_sign) != rt::ErrorCode::invalid_argument)
+        {
+            return fail("SPEC-8 tiny scale sign flip or relative drift mishandled");
+        }
+    }
     return 0;
 }
 

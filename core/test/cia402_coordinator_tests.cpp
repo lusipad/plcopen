@@ -335,12 +335,206 @@ int check_runtime_statusword_and_mode_faults()
     return 0;
 }
 
+int check_unconfigured_sequence_and_reconfigure_reset()
+{
+    // SPEC-7: unconfigured step() must not pollute last_sequence_, and configure()
+    // must reset sequence tracking and staged targets cleanly.
+    Cia402AxisCoordinator coord;
+    axis::AxisModel ax;
+    ax.set_power_feedback(false);
+
+    Cia402CycleSample s{};
+    s.has_sequence = true;
+    s.sequence = 100U;
+    s.statusword = 0x1637U;
+    if (coord.step(ax, s, Cia402CoordinatorRequest::enable).outcome !=
+        Cia402StepOutcome::latched_fault)
+    {
+        return fail("SPEC-7 unconfigured step must return latched_fault");
+    }
+
+    Cia402CoordinatorConfig cfg{};
+    cfg.scale = {1.0, 0};
+    cfg.guard.max_position_step = 5.0;
+    cfg.guard.max_consecutive_rejects = 2U;
+    cfg.confirm_timeout_cycles = 2U;
+    if (coord.configure(cfg) != rt::ErrorCode::ok || coord.latched())
+    {
+        return fail("SPEC-7 configure after unconfigured step");
+    }
+
+    s.sequence = 1U;
+    s.raw_position_counts = 10;
+    const auto aligned = coord.step(ax, s, Cia402CoordinatorRequest::enable);
+    if (aligned.outcome != Cia402StepOutcome::aligned || aligned.target_counts != 10 ||
+        !ax.powered())
+    {
+        return fail("SPEC-7 first session sample seq=1 falsely rejected as stale_fault");
+    }
+
+    // Reconfigure on a previously used coordinator with higher sequence and staged target.
+    if (coord.stage_target(ax, 11.0) != rt::ErrorCode::ok || !coord.has_staged_target())
+    {
+        return fail("SPEC-7 stage before reconfigure");
+    }
+    s.sequence = 500U;
+    (void)coord.step(ax, s);
+    (void)ax.set_power(false);
+    ax.set_power_feedback(false);
+    if (coord.configure(cfg) != rt::ErrorCode::ok || coord.has_staged_target())
+    {
+        return fail("SPEC-7 reconfigure must clear staged target and sequence");
+    }
+    s.sequence = 1U;
+    s.raw_position_counts = 20;
+    const auto realigned = coord.step(ax, s, Cia402CoordinatorRequest::enable);
+    if (realigned.outcome != Cia402StepOutcome::aligned || realigned.target_counts != 20)
+    {
+        return fail("SPEC-7 fresh session seq=1 after reconfigure failed");
+    }
+    return 0;
+}
+
+int check_disabled_travel_reanchor_and_stale_target_cleanup()
+{
+    // SPEC-3: normal disable/quick_stop and post-reset disabled movement > max_position_step
+    // must not spuriously trip position_jump on re-enable, and must never replay pre-disable
+    // staged targets, while keeping non-finite/velocity/acceleration/torque checks active.
+    Cia402CoordinatorConfig cfg{};
+    cfg.scale = {1.0, 0};
+    cfg.guard.max_position_step = 5.0;
+    cfg.guard.max_velocity_abs = 20.0;
+    cfg.guard.max_consecutive_rejects = 2U;
+    cfg.confirm_timeout_cycles = 2U;
+
+    Cia402AxisCoordinator coord;
+    axis::AxisModel ax;
+    ax.set_power_feedback(false);
+    if (coord.configure(cfg) != rt::ErrorCode::ok)
+    {
+        return fail("SPEC-3 configure");
+    }
+
+    Cia402CycleSample s{};
+    s.has_sequence = true;
+    s.sequence = 1U;
+    s.raw_position_counts = 10;
+    s.statusword = 0x1637U;
+    s.has_velocity = true;
+    s.velocity = 0.0;
+    if (coord.step(ax, s, Cia402CoordinatorRequest::enable).outcome != Cia402StepOutcome::aligned)
+    {
+        return fail("SPEC-3 initial align");
+    }
+
+    // Stage a target, preserve it via single-tick rejected_held, then disable normally.
+    if (coord.stage_target(ax, 12.0) != rt::ErrorCode::ok)
+    {
+        return fail("SPEC-3 stage target");
+    }
+    s.sequence = 2U;
+    s.raw_position_counts = 100; // jump > 5 -> held, staged target preserved
+    if (coord.step(ax, s).outcome != Cia402StepOutcome::held || !coord.has_staged_target())
+    {
+        return fail("SPEC-3 held must preserve staged target while powered");
+    }
+
+    // Host disables axis normally; disabled axis travels +50 counts (> max_position_step = 5).
+    (void)ax.set_power(false);
+    s.sequence = 3U;
+    s.raw_position_counts = 30;
+    if (coord.step(ax, s).outcome != Cia402StepOutcome::idle || coord.has_staged_target())
+    {
+        return fail("SPEC-3 idle after normal disable must clear staged target");
+    }
+
+    // Re-enable at 60 counts (delta 50 from pre-disable anchor 10): must align cleanly!
+    s.sequence = 4U;
+    s.raw_position_counts = 60;
+    const auto realigned = coord.step(ax, s, Cia402CoordinatorRequest::enable);
+    if (realigned.outcome != Cia402StepOutcome::aligned || !realigned.has_target_counts ||
+        realigned.target_counts != 60 || !ax.powered() || coord.has_staged_target())
+    {
+        return fail("SPEC-3 re-enable after disabled travel must align without position_jump");
+    }
+
+    // Next cycle with no new target must be idle (must NOT replay pre-disable target 12.0).
+    s.sequence = 5U;
+    s.raw_position_counts = 60;
+    const auto idle_after = coord.step(ax, s);
+    if (idle_after.outcome != Cia402StepOutcome::idle || idle_after.has_target_counts)
+    {
+        return fail("SPEC-3 cycle after re-enable must not replay stale pre-disable target");
+    }
+
+    // Single-tick position jump MUST still be caught immediately after alignment.
+    s.sequence = 6U;
+    s.raw_position_counts = 80; // jump 20 > 5
+    if (coord.step(ax, s).outcome != Cia402StepOutcome::held)
+    {
+        return fail("SPEC-3 position_jump guard must remain active after re-enable");
+    }
+
+    // Trip via consecutive jump, reset at 60, move disabled axis to 120, verify velocity
+    // toxicity is STILL rejected on enable-confirm, then reset & re-enable cleanly at 120.
+    s.sequence = 7U;
+    s.raw_position_counts = 80;
+    if (coord.step(ax, s).outcome != Cia402StepOutcome::rejected_fault || !coord.latched())
+    {
+        return fail("SPEC-3 second consecutive jump must trip rejected_fault");
+    }
+    s.sequence = 8U;
+    s.statusword = 0x0240U;
+    s.raw_position_counts = 60;
+    if (coord.step(ax, s, Cia402CoordinatorRequest::reset).outcome !=
+        Cia402StepOutcome::reset_complete)
+    {
+        return fail("SPEC-3 reset at 60");
+    }
+
+    // Disabled axis moves to 120 (> max_position_step from reset pos 60), but toxic velocity
+    // (> 20.0) on enable-confirm must still trip rejected_fault!
+    s.sequence = 9U;
+    s.statusword = 0x1637U;
+    s.raw_position_counts = 120;
+    s.velocity = 99.0;
+    if (coord.step(ax, s, Cia402CoordinatorRequest::enable).outcome !=
+            Cia402StepOutcome::rejected_fault ||
+        ax.powered())
+    {
+        return fail("SPEC-3 toxic velocity on enable-confirm must still trip rejected_fault");
+    }
+
+    // Reset again at 60, move while disabled to 120 with clean velocity -> re-enable aligns at 120.
+    s.sequence = 10U;
+    s.statusword = 0x0240U;
+    s.raw_position_counts = 60;
+    s.velocity = 0.0;
+    if (coord.step(ax, s, Cia402CoordinatorRequest::reset).outcome !=
+        Cia402StepOutcome::reset_complete)
+    {
+        return fail("SPEC-3 second reset at 60");
+    }
+    s.sequence = 11U;
+    s.statusword = 0x1637U;
+    s.raw_position_counts = 120;
+    const auto post_reset_align = coord.step(ax, s, Cia402CoordinatorRequest::enable);
+    if (post_reset_align.outcome != Cia402StepOutcome::aligned ||
+        post_reset_align.target_counts != 120 || !ax.powered())
+    {
+        return fail("SPEC-3 post-reset disabled travel must align cleanly at 120");
+    }
+    return 0;
+}
+
 } // namespace
 
 int main()
 {
     if (check_statusword_decoding() != 0 || check_position_scale() != 0 ||
-        check_config_and_timeouts() != 0 || check_runtime_statusword_and_mode_faults() != 0)
+        check_config_and_timeouts() != 0 || check_runtime_statusword_and_mode_faults() != 0 ||
+        check_unconfigured_sequence_and_reconfigure_reset() != 0 ||
+        check_disabled_travel_reanchor_and_stale_target_cleanup() != 0)
     {
         return 1;
     }

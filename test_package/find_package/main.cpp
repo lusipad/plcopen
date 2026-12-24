@@ -172,7 +172,136 @@ bool verify_cia402_fieldbus_stack()
     rb.mode_display_6061 = adapters::Cia402ModeCsp;
 
     adapters::Cia402StaticPdoMapper mapper;
-    return mapper.admit(prof, rb) == rt::ErrorCode::ok && mapper.admitted();
+    if (mapper.admit(prof, rb) != rt::ErrorCode::ok || !mapper.admitted())
+    {
+        return false;
+    }
+
+    struct SmokeSlave
+    {
+        adapters::Cia402State state = adapters::Cia402State::switch_on_disabled;
+        std::int32_t actual_counts = 12;
+        std::uint64_t seq = 1U;
+
+        static rt::ErrorCode exchange(void *ctx, const std::uint8_t *rx, std::uint8_t rx_len,
+                                      std::uint8_t *tx, std::uint8_t &tx_len, std::uint16_t &wkc,
+                                      adapters::Cia402ExchangeMeta &meta) noexcept
+        {
+            auto *self = static_cast<SmokeSlave *>(ctx);
+            if (self == nullptr || tx == nullptr)
+            {
+                return rt::ErrorCode::invalid_argument;
+            }
+            if (rx != nullptr && rx_len == 6U)
+            {
+                const std::uint16_t cw = adapters::read_pdo_le_u16(rx, 6U, 0U).value();
+                const std::int32_t target = adapters::read_pdo_le_i32(rx, 6U, 2U).value();
+                if ((cw & 0x000FU) == adapters::Cia402CwShutdown)
+                {
+                    self->state = adapters::Cia402State::ready_to_switch_on;
+                }
+                else if ((cw & 0x000FU) == adapters::Cia402CwSwitchOn)
+                {
+                    self->state = adapters::Cia402State::switched_on;
+                }
+                else if ((cw & 0x000FU) == adapters::Cia402CwEnableOp)
+                {
+                    self->state = adapters::Cia402State::operation_enabled;
+                    self->actual_counts = target;
+                }
+            }
+            std::uint16_t sw = 0x0040U;
+            if (self->state == adapters::Cia402State::ready_to_switch_on)
+            {
+                sw = 0x0021U;
+            }
+            else if (self->state == adapters::Cia402State::switched_on)
+            {
+                sw = 0x0023U;
+            }
+            else if (self->state == adapters::Cia402State::operation_enabled)
+            {
+                sw = 0x1637U;
+            }
+            (void)adapters::write_pdo_le_u16(tx, 6U, 0U, sw);
+            (void)adapters::write_pdo_le_i32(tx, 6U, 2U, self->actual_counts);
+            tx_len = 6U;
+            wkc = 1U;
+            meta = {};
+            meta.has_sequence = true;
+            meta.sequence = self->seq++;
+            meta.stationary = true;
+            return rt::ErrorCode::ok;
+        }
+    };
+
+    SmokeSlave direct_slave{};
+    SmokeSlave ipc_slave{};
+    adapters::Cia402FieldbusBridge direct_bridge;
+    adapters::Cia402FieldbusBridge ipc_bridge;
+    adapters::Cia402FieldbusBridgeConfig cfg{};
+    cfg.mapper = &mapper;
+    cfg.profile = &prof;
+    cfg.coordinator.scale = prof.scale;
+    cfg.coordinator.guard.max_position_step = 10.0;
+    cfg.coordinator.guard.max_consecutive_rejects = 2U;
+    cfg.coordinator.confirm_timeout_cycles = 2U;
+    cfg.exchange_fn = &SmokeSlave::exchange;
+    cfg.exchange_ctx = &direct_slave;
+    cfg.expected_wkc = 1U;
+    cfg.max_ipc_starvation_cycles = 2U;
+
+    adapters::Cia402FieldbusBridgeConfig ipc_cfg = cfg;
+    ipc_cfg.exchange_ctx = &ipc_slave;
+
+    static adapters::ipc::ServoIpcRegion<8> region{};
+    const adapters::Cia402IpcOwners owners{};
+    if (direct_bridge.configure(cfg) != rt::ErrorCode::ok ||
+        ipc_bridge.configure(ipc_cfg) != rt::ErrorCode::ok ||
+        !region.initialize(1U, 1000000ULL, 1ULL) ||
+        !adapters::Cia402FieldbusBridge::claim_ipc_bus_owners(region, owners) ||
+        !adapters::Cia402FieldbusBridge::claim_ipc_executor_owners(region, owners) ||
+        !region.transition(adapters::ipc::TransportState::priming,
+                           adapters::ipc::TransportState::running))
+    {
+        return false;
+    }
+
+    axis::AxisModel direct_axis;
+    axis::AxisModel ipc_exec_axis;
+    axis::AxisModel ipc_bus_axis;
+    direct_axis.set_power_feedback(false);
+    ipc_exec_axis.set_power_feedback(false);
+    ipc_bus_axis.set_power_feedback(false);
+
+    adapters::Cia402ProcessTraceRecord direct_traces[6] = {};
+    adapters::Cia402ProcessTraceRecord ipc_traces[6] = {};
+    for (int k = 0; k < 6; ++k)
+    {
+        adapters::Cia402BridgeCommand cmd{};
+        cmd.request = adapters::Cia402BridgeRequest::enable;
+        if (k == 4)
+        {
+            cmd.has_target = true;
+            cmd.target_position = 5.0; // 20 counts under scale 4.0
+        }
+        adapters::Cia402BridgeStepResult d_res{};
+        adapters::Cia402BridgeStepResult i_res{};
+        if (direct_bridge.step_direct(direct_axis, cmd, d_res) != rt::ErrorCode::ok ||
+            ipc_bridge.step_ipc_lockstep(region, ipc_exec_axis, ipc_bus_axis, cmd, i_res, owners) !=
+                rt::ErrorCode::ok)
+        {
+            return false;
+        }
+        direct_traces[k] = d_res.trace;
+        ipc_traces[k] = i_res.trace;
+    }
+    return direct_axis.powered() && ipc_bus_axis.powered() && ipc_exec_axis.powered() &&
+           direct_traces[3].outcome == adapters::Cia402StepOutcome::aligned &&
+           direct_traces[4].outcome == adapters::Cia402StepOutcome::sent &&
+           direct_traces[5].outcome == adapters::Cia402StepOutcome::idle &&
+           direct_bridge.last_safe_target_counts() == 20 &&
+           adapters::compare_pdo_traces(direct_traces, 6U, ipc_traces, 6U).matched;
 #else
     return true;
 #endif

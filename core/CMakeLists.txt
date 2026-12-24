@@ -676,7 +676,7 @@ if(PLCOPEN_BUILD_DEMOS)
                  COMMAND plcopen_core_cia402_single_axis_demo --check)
         set_tests_properties(plcopen_core_cia402_single_axis_demo_smoke PROPERTIES
             PASS_REGULAR_EXPRESSION
-                "dc_locked=1 timing_gate=1 admitted=1 aligned=1 probe_verified=1 glitch_held=1 wkc_fault_latched=1 fault_recovered=1 direct_ipc_matched=1 pdo_digest=0x0ecd578b3036de90")
+                "dc_locked=1 timing_gate=1 admitted=1 aligned=1 probe_verified=1 glitch_held=1 wkc_fault_latched=1 fault_reset_emitted=1 fault_recovered=1 direct_ipc_matched=1 pdo_digest=0x7b48728487f1abff")
         add_test(NAME plcopen_core_rt_executor_smoke
                  COMMAND plcopen_core_rt_executor_demo --cycles 2000 --trace
                          ${CMAKE_CURRENT_BINARY_DIR}/rt_executor_trace_smoke.bin)

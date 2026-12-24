@@ -73,6 +73,7 @@
 | `set_translation_path_differential` → `kin::TranslationPathDifferential*` | 伴生微分对象必须比组内注册长寿；仅 standby 空队列可换；任何 `set_kinematics`/`submit_kinematics`/`set_pose_kinematics`/`add_axis`/`remove_axis`/`ungroup_all_axes` 均自动清零防 stale 配对 | 自动清空防错配，不做存活校验 |
 | 凸轮表/路径表/轮廓段 caller-owned 存储 | 存储必须覆盖 engage/消费的整个窗口；在线换表经校验式切换 | 拒绝校验（NaN/越界），不做存活校验 |
 | ST registry → 轴/组 handle | 1-based handle 经 typed registry 解引用；对象须比 ST 程序生命周期长 | registry 边界校验 handle，非存活校验 |
+| `Cia402FieldbusBridge` → `Cia402StaticPdoMapper*` / `exchange_ctx` | 静态映射器与过程数据回调上下文必须比桥接器长寿，且运行期映射器须保持已准入且版本不变；`config.profile` 在 `configure()` 内按值拷贝并清空指针、不持久保留 | 无存活校验；每拍 `ready()` 校验 `mapper->admitted()` 与 `config_version()` 一致性 |
 
 构造/析构顺序口诀：**先造被指者、后造持指者；析构反序**。参考 executor
 的线程级生命周期（绑定→启动→停→join→销毁）另见

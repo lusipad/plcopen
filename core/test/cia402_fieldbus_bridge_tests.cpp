@@ -186,6 +186,9 @@ struct VirtualSv660nSlave
     bool stationary = true;
     bool inject_glitch = false;
     std::int32_t glitch_counts = 0;
+    bool freeze_sequence = false;
+    bool override_stationary = false;
+    bool override_stationary_value = true;
 
     void initialize(std::int32_t initial_counts)
     {
@@ -202,6 +205,9 @@ struct VirtualSv660nSlave
         stationary = true;
         inject_glitch = false;
         glitch_counts = 0;
+        freeze_sequence = false;
+        override_stationary = false;
+        override_stationary_value = true;
     }
 
     std::int32_t actual_counts()
@@ -274,8 +280,9 @@ struct VirtualSv660nSlave
         self->build_tx_25b(tx_out, tx_len_out);
         wkc_out = self->next_wkc;
         meta_out.has_sequence = true;
-        meta_out.sequence = self->next_sequence++;
-        meta_out.stationary = self->stationary;
+        meta_out.sequence = self->freeze_sequence ? self->next_sequence : self->next_sequence++;
+        meta_out.stationary =
+            self->override_stationary ? self->override_stationary_value : self->stationary;
         meta_out.dc_valid = true;
         meta_out.slave_dc_ns = static_cast<std::int64_t>(meta_out.sequence) * 1000000LL;
         return rt::ErrorCode::ok;
@@ -1262,6 +1269,767 @@ int check_f2_minimal_ladder_timeout_and_probe_edges()
     return 0;
 }
 
+int check_powered_idle_direct_vs_ipc_parity()
+{
+    // SPEC-1 / P1.1: powered idle (cmd.has_target == false) after move (+1.25 -> +2.00 mm)
+    // must output outcome=idle and hold 0x607A = -130072 (+2.00 mm) identically in Direct & X5 IPC.
+    const auto sv660 = make_sv660n_1702_1b02_profile();
+    Cia402StaticPdoMapper mapper;
+    if (mapper.admit(sv660, make_matching_readback(sv660)) != rt::ErrorCode::ok)
+    {
+        return fail("SPEC-1 admit SV660N mapper");
+    }
+
+    constexpr std::int32_t Counts125 = -80920;  // +1.25 mm
+    constexpr std::int32_t Counts200 = -130072; // +2.00 mm
+    VirtualSv660nSlave d_slave{};
+    VirtualSv660nSlave i_slave{};
+    d_slave.initialize(Counts125);
+    i_slave.initialize(Counts125);
+
+    Cia402FieldbusBridge d_bridge;
+    Cia402FieldbusBridge i_bridge;
+    Cia402FieldbusBridgeConfig dcfg{};
+    dcfg.mapper = &mapper;
+    dcfg.profile = &sv660;
+    dcfg.coordinator.scale = sv660.scale;
+    dcfg.coordinator.guard.max_position_step = 4.0;
+    dcfg.coordinator.guard.max_consecutive_rejects = 2U;
+    dcfg.coordinator.confirm_timeout_cycles = 2U;
+    dcfg.exchange_fn = &VirtualSv660nSlave::exchange_cb;
+    dcfg.exchange_ctx = &d_slave;
+    dcfg.expected_wkc = 2U;
+    dcfg.max_ipc_starvation_cycles = 3U;
+    auto icfg = dcfg;
+    icfg.exchange_ctx = &i_slave;
+
+    static adapters::ipc::ServoIpcRegion<8> region{};
+    const Cia402IpcOwners owners{};
+    if (d_bridge.configure(dcfg) != rt::ErrorCode::ok ||
+        i_bridge.configure(icfg) != rt::ErrorCode::ok ||
+        !region.initialize(1U, 1000000ULL, 101ULL) ||
+        !Cia402FieldbusBridge::claim_ipc_bus_owners(region, owners) ||
+        !Cia402FieldbusBridge::claim_ipc_executor_owners(region, owners) ||
+        !region.transition(adapters::ipc::TransportState::priming,
+                           adapters::ipc::TransportState::running))
+    {
+        return fail("SPEC-1 configure bridges and IPC");
+    }
+
+    static axis::AxisModel d_axis;
+    static axis::AxisModel i_exec_axis;
+    static axis::AxisModel i_bus_axis;
+    d_axis.set_power_feedback(false);
+    i_exec_axis.set_power_feedback(false);
+    i_bus_axis.set_power_feedback(false);
+
+    std::array<Cia402ProcessTraceRecord, 7U> d_traces{};
+    std::array<Cia402ProcessTraceRecord, 7U> i_traces{};
+    for (std::size_t k = 0U; k < 7U; ++k)
+    {
+        Cia402BridgeCommand cmd{};
+        cmd.request = Cia402BridgeRequest::enable;
+        if (k == 4U)
+        {
+            cmd.has_target = true;
+            cmd.target_position = 2.00;
+        }
+        // k == 5, 6: powered idle (has_target = false, motion_due = false)
+        Cia402BridgeStepResult dres{};
+        Cia402BridgeStepResult ires{};
+        if (d_bridge.step_direct(d_axis, cmd, dres) != rt::ErrorCode::ok ||
+            i_bridge.step_ipc_lockstep(region, i_exec_axis, i_bus_axis, cmd, ires, owners) !=
+                rt::ErrorCode::ok)
+        {
+            return fail("SPEC-1 step");
+        }
+        d_traces[k] = dres.trace;
+        i_traces[k] = ires.trace;
+    }
+
+    if (d_traces[5].outcome != Cia402StepOutcome::idle ||
+        i_traces[5].outcome != Cia402StepOutcome::idle ||
+        read_pdo_le_i32(d_traces[5].rx_bytes, 19U, 2U).value() != Counts200 ||
+        read_pdo_le_i32(i_traces[5].rx_bytes, 19U, 2U).value() != Counts200 ||
+        !compare_pdo_traces(d_traces.data(), d_traces.size(), i_traces.data(), i_traces.size())
+             .matched)
+    {
+        return fail("SPEC-1 powered idle diverged or snapped back 0x607A");
+    }
+    return 0;
+}
+
+int check_ipc_executor_guard_fault_and_reset_parity()
+{
+    // SPEC-2 / P1.2b, P1.3a, P1.4a, P1.4b, P1.5a, P1.5b, P1.6, non-stationary enable.
+    const auto sv660 = make_sv660n_1702_1b02_profile();
+    Cia402StaticPdoMapper mapper;
+    if (mapper.admit(sv660, make_matching_readback(sv660)) != rt::ErrorCode::ok)
+    {
+        return fail("SPEC-2 admit SV660N mapper");
+    }
+
+    constexpr std::int32_t Counts125 = -80920; // +1.25 mm
+    auto make_ipc_setup = [&](VirtualSv660nSlave &slave, Cia402FieldbusBridge &bridge,
+                              adapters::ipc::ServoIpcRegion<8> &region, axis::AxisModel &exec_ax,
+                              axis::AxisModel &bus_ax, std::uint64_t gen) -> bool {
+        slave.initialize(Counts125);
+        Cia402FieldbusBridgeConfig cfg{};
+        cfg.mapper = &mapper;
+        cfg.profile = &sv660;
+        cfg.coordinator.scale = sv660.scale;
+        cfg.coordinator.guard.max_position_step = 2.0;
+        cfg.coordinator.guard.max_consecutive_rejects = 2U;
+        cfg.coordinator.confirm_timeout_cycles = 2U;
+        cfg.exchange_fn = &VirtualSv660nSlave::exchange_cb;
+        cfg.exchange_ctx = &slave;
+        cfg.expected_wkc = 2U;
+        cfg.max_ipc_starvation_cycles = 3U;
+        exec_ax.set_power_feedback(false);
+        bus_ax.set_power_feedback(false);
+        const Cia402IpcOwners owners{};
+        return bridge.configure(cfg) == rt::ErrorCode::ok && region.initialize(1U, 1000000ULL, gen) &&
+               Cia402FieldbusBridge::claim_ipc_bus_owners(region, owners) &&
+               Cia402FieldbusBridge::claim_ipc_executor_owners(region, owners) &&
+               region.transition(adapters::ipc::TransportState::priming,
+                                 adapters::ipc::TransportState::running);
+    };
+
+    const Cia402IpcOwners owners{};
+    static adapters::ipc::ServoIpcRegion<8> region{};
+
+    // 1. P1.3a + P1.4a + P1.4b: single-tick glitch does not pollute executor_axis;
+    //    2nd consecutive glitch trips executor_axis + clears active/buffered queue on the same tick;
+    //    fault_reset + 4x enable cleanly recovers executor_axis (never wedged in ErrorStop).
+    {
+        static axis::AxisModel exec_ax;
+        static axis::AxisModel bus_ax;
+        VirtualSv660nSlave slave{};
+        Cia402FieldbusBridge bridge;
+        if (!make_ipc_setup(slave, bridge, region, exec_ax, bus_ax, 201ULL))
+        {
+            return fail("SPEC-2 setup 1");
+        }
+        Cia402BridgeStepResult res{};
+        for (int k = 0; k < 4; ++k)
+        {
+            if (bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::enable},
+                                         res, owners) != rt::ErrorCode::ok)
+            {
+                return fail("SPEC-2 enable 1");
+            }
+        }
+        if (!exec_ax.powered() || !bus_ax.powered() ||
+            std::fabs(exec_ax.snapshot().actual_position - 1.25) > 1e-12)
+        {
+            return fail("SPEC-2 initial align 1");
+        }
+
+        // Queue active + buffered motion on executor_axis.
+        axis::AxisCommand c1{};
+        c1.kind = axis::CommandKind::move_absolute;
+        c1.value = 5.0;
+        axis::AxisCommand c2 = c1;
+        c2.value = 8.0;
+        c2.buffer_mode = axis::BufferMode::buffered;
+        const auto id1 = exec_ax.submit(c1);
+        const auto id2 = exec_ax.submit(c2);
+        if (!id1 || !id2 || !exec_ax.has_standalone_motion())
+        {
+            return fail("SPEC-2 submit active/buffered on executor_axis");
+        }
+
+        // Tick 1 glitch (+10 mm spike -> rejected_held): executor_axis actual stays 1.25!
+        slave.inject_glitch = true;
+        slave.glitch_counts = 1000 - (10 * 65536); // +10.0 mm
+        if (bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::enable}, res,
+                                     owners) != rt::ErrorCode::ok ||
+            res.trace.outcome != Cia402StepOutcome::held || !exec_ax.powered() ||
+            std::fabs(exec_ax.snapshot().actual_position - 1.25) > 1e-12)
+        {
+            return fail("SPEC-2 P1.3a single-tick glitch polluted executor_axis");
+        }
+
+        // Tick 2 consecutive glitch (K=2 -> rejected_fault): executor_axis must enter ErrorStop
+        // and retire active + buffered queue on the exact trip tick!
+        if (bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::enable}, res,
+                                     owners) != rt::ErrorCode::ok ||
+            res.trace.outcome != Cia402StepOutcome::rejected_fault ||
+            bus_ax.status() != axis::AxisStatus::errorstop ||
+            exec_ax.status() != axis::AxisStatus::errorstop || exec_ax.powered() ||
+            exec_ax.has_standalone_motion() ||
+            exec_ax.command_error(id1.value()) != rt::ErrorCode::precondition_failed ||
+            exec_ax.command_error(id2.value()) != rt::ErrorCode::precondition_failed)
+        {
+            return fail("SPEC-2 P1.4a K=2 trip did not fault executor_axis or clear queue");
+        }
+
+        // Immediate fault_reset + 4x enable must cleanly recover both bus_ax and exec_ax.
+        slave.inject_glitch = false;
+        if (bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::fault_reset},
+                                     res, owners) != rt::ErrorCode::ok ||
+            res.trace.outcome != Cia402StepOutcome::reset_complete ||
+            bus_ax.status() != axis::AxisStatus::disabled ||
+            exec_ax.status() != axis::AxisStatus::disabled)
+        {
+            return fail("SPEC-2 P1.4b fault_reset wedged executor_axis");
+        }
+        for (int k = 0; k < 4; ++k)
+        {
+            if (bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::enable},
+                                         res, owners) != rt::ErrorCode::ok)
+            {
+                return fail("SPEC-2 P1.4b re-enable step");
+            }
+        }
+        if (res.trace.outcome != Cia402StepOutcome::aligned || !bus_ax.powered() ||
+            !exec_ax.powered() || exec_ax.status() != axis::AxisStatus::standstill)
+        {
+            return fail("SPEC-2 P1.4b executor_axis failed to re-enable after fault_reset");
+        }
+    }
+
+    // 2. P1.5a + P1.5b: fault_reset while drive is still in Fault (0x0008) must hold ErrorStop
+    //    on executor_axis until 0x0080 transitions slave to switch_on_disabled.
+    {
+        static axis::AxisModel exec_ax;
+        static axis::AxisModel bus_ax;
+        VirtualSv660nSlave slave{};
+        Cia402FieldbusBridge bridge;
+        if (!make_ipc_setup(slave, bridge, region, exec_ax, bus_ax, 202ULL))
+        {
+            return fail("SPEC-2 setup 2");
+        }
+        Cia402BridgeStepResult res{};
+        for (int k = 0; k < 4; ++k)
+        {
+            (void)bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::enable},
+                                           res, owners);
+        }
+        slave.core.power.fault_event();
+        slave.core.power.fault_reaction_complete();
+        if (bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::enable}, res,
+                                     owners) != rt::ErrorCode::ok ||
+            exec_ax.status() != axis::AxisStatus::errorstop ||
+            bus_ax.status() != axis::AxisStatus::errorstop)
+        {
+            return fail("SPEC-2 P1.5 drive fault did not enter ErrorStop");
+        }
+
+        // Cycle A: fault_reset while slave is STILL in Fault (0x0008) -> emits 0x0080,
+        // BOTH bus_ax and exec_ax MUST remain in ErrorStop!
+        if (bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::fault_reset},
+                                     res, owners) != rt::ErrorCode::ok ||
+            res.controlword != Cia402CwFaultReset ||
+            bus_ax.status() != axis::AxisStatus::errorstop ||
+            exec_ax.status() != axis::AxisStatus::errorstop)
+        {
+            return fail("SPEC-2 P1.5a executor_axis prematurely exited ErrorStop while in Fault");
+        }
+
+        // Cycle B: slave applied 0x0080 -> switch_on_disabled -> both reset to disabled!
+        if (bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::fault_reset},
+                                     res, owners) != rt::ErrorCode::ok ||
+            res.trace.outcome != Cia402StepOutcome::reset_complete ||
+            bus_ax.status() != axis::AxisStatus::disabled ||
+            exec_ax.status() != axis::AxisStatus::disabled)
+        {
+            return fail("SPEC-2 P1.5b reset completion after 0x0080");
+        }
+    }
+
+    // 3. P1.6: frozen sample_seq while powered must immediately fault executor_axis & clear queue.
+    {
+        static axis::AxisModel exec_ax;
+        static axis::AxisModel bus_ax;
+        VirtualSv660nSlave slave{};
+        Cia402FieldbusBridge bridge;
+        if (!make_ipc_setup(slave, bridge, region, exec_ax, bus_ax, 203ULL))
+        {
+            return fail("SPEC-2 setup 3");
+        }
+        Cia402BridgeStepResult res{};
+        for (int k = 0; k < 4; ++k)
+        {
+            (void)bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::enable},
+                                           res, owners);
+        }
+        axis::AxisCommand c1{};
+        c1.kind = axis::CommandKind::move_absolute;
+        c1.value = 5.0;
+        const auto id1 = exec_ax.submit(c1);
+        if (!id1 || !exec_ax.has_standalone_motion())
+        {
+            return fail("SPEC-2 P1.6 submit");
+        }
+
+        slave.freeze_sequence = true;
+        // First frozen call repeats next_sequence; decrement by 1 to duplicate last seen seq!
+        --slave.next_sequence;
+        if (bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::enable}, res,
+                                     owners) != rt::ErrorCode::ok ||
+            res.trace.outcome != Cia402StepOutcome::stale_fault ||
+            bus_ax.status() != axis::AxisStatus::errorstop ||
+            exec_ax.status() != axis::AxisStatus::errorstop || exec_ax.powered() ||
+            exec_ax.has_standalone_motion())
+        {
+            return fail("SPEC-2 P1.6 stale sample_seq did not fault executor_axis");
+        }
+    }
+
+    // 4. P1.2b + non-stationary enable: latched coordinator or !stationary must prevent
+    //    executor_axis from powering on.
+    {
+        static axis::AxisModel exec_ax;
+        static axis::AxisModel bus_ax;
+        VirtualSv660nSlave slave{};
+        Cia402FieldbusBridge bridge;
+        if (!make_ipc_setup(slave, bridge, region, exec_ax, bus_ax, 204ULL))
+        {
+            return fail("SPEC-2 setup 4");
+        }
+        Cia402BridgeStepResult res{};
+        // Climb ladder to switched_on (cycles 0..2), then drop WKC right on cycle 3 when
+        // slave would enter operation_enabled (and WKC=0 skips applying 0x0000).
+        for (int k = 0; k < 3; ++k)
+        {
+            (void)bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::enable},
+                                           res, owners);
+        }
+        // Advance slave into operation_enabled manually, then drop WKC on cycle 3.
+        slave.core.power.command(adapters::Cia402Command::enable_operation);
+        slave.next_wkc = 0U;
+        if (bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::enable}, res,
+                                     owners) != rt::ErrorCode::ok ||
+            res.trace.outcome != Cia402StepOutcome::transport_fault ||
+            !bridge.coordinator().latched() || exec_ax.powered() || bus_ax.powered())
+        {
+            return fail("SPEC-2 P1.2b WKC drop at op_enabled");
+        }
+        // WKC recovers while slave is STILL operation_enabled (0x0000 lost), coordinator latched!
+        slave.next_wkc = 2U;
+        if (bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::enable}, res,
+                                     owners) != rt::ErrorCode::ok ||
+            res.trace.outcome != Cia402StepOutcome::latched_fault || exec_ax.powered() ||
+            bus_ax.powered())
+        {
+            return fail("SPEC-2 P1.2b executor_axis powered on while coordinator latched");
+        }
+    }
+
+    // 5. Non-stationary at operation_enabled: executor_axis must stay disabled alongside bus_axis.
+    {
+        static axis::AxisModel exec_ax;
+        static axis::AxisModel bus_ax;
+        VirtualSv660nSlave slave{};
+        Cia402FieldbusBridge bridge;
+        if (!make_ipc_setup(slave, bridge, region, exec_ax, bus_ax, 205ULL))
+        {
+            return fail("SPEC-2 setup 5");
+        }
+        slave.override_stationary = true;
+        slave.override_stationary_value = false;
+        Cia402BridgeStepResult res{};
+        for (int k = 0; k < 4; ++k)
+        {
+            if (bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::enable},
+                                         res, owners) != rt::ErrorCode::ok)
+            {
+                return fail("SPEC-2 non-stationary step");
+            }
+        }
+        if (bus_ax.powered() || exec_ax.powered())
+        {
+            return fail("SPEC-2 non-stationary enable must not power on executor_axis");
+        }
+    }
+    return 0;
+}
+
+int check_probe_cycle0_baseline_and_wkc0_gating()
+{
+    // SPEC-4 & probe #5 (P2.3a, P2.3c):
+    // 1. Cycle 0 with 0x60B9 bit 1 already 1 must NOT fire probe_pos_rising_edge.
+    // 2. WKC=0 corrupted frame with 0x60B9 latch bits must NOT leak into out.touch_probe.
+    const auto sv660 = make_sv660n_1702_1b02_profile();
+    Cia402StaticPdoMapper mapper;
+    if (mapper.admit(sv660, make_matching_readback(sv660)) != rt::ErrorCode::ok)
+    {
+        return fail("SPEC-4 admit SV660N mapper");
+    }
+
+    VirtualSv660nSlave slave{};
+    slave.initialize(1000);
+    slave.probe_status_60b9 =
+        static_cast<std::uint16_t>(Cia402Probe1EnabledBit | Cia402Probe1PosStoredBit);
+    slave.probe_latch_pos_60ba = -64536;
+
+    Cia402FieldbusBridge bridge;
+    Cia402FieldbusBridgeConfig cfg{};
+    cfg.mapper = &mapper;
+    cfg.profile = &sv660;
+    cfg.coordinator.scale = sv660.scale;
+    cfg.coordinator.guard.max_position_step = 4.0;
+    cfg.coordinator.guard.max_consecutive_rejects = 2U;
+    cfg.coordinator.confirm_timeout_cycles = 2U;
+    cfg.exchange_fn = &VirtualSv660nSlave::exchange_cb;
+    cfg.exchange_ctx = &slave;
+    cfg.expected_wkc = 2U;
+    cfg.max_ipc_starvation_cycles = 2U;
+    if (bridge.configure(cfg) != rt::ErrorCode::ok)
+    {
+        return fail("SPEC-4 configure");
+    }
+
+    static axis::AxisModel ax;
+    ax.set_power_feedback(false);
+
+    // Cycle 0: pre-existing latch bit = 1 establishes baseline, NO rising edge!
+    Cia402BridgeStepResult r0{};
+    if (bridge.step_direct(ax, {Cia402BridgeRequest::none}, r0) != rt::ErrorCode::ok ||
+        r0.probe_pos_rising_edge || !r0.touch_probe.pos_edge_latched)
+    {
+        return fail("SPEC-4 P2.3a Cycle 0 pre-existing latch must not fire rising edge");
+    }
+
+    // Cycle 1: still held high -> still no rising edge.
+    Cia402BridgeStepResult r1{};
+    if (bridge.step_direct(ax, {Cia402BridgeRequest::none}, r1) != rt::ErrorCode::ok ||
+        r1.probe_pos_rising_edge)
+    {
+        return fail("SPEC-4 P2.3a held high must not fire rising edge");
+    }
+
+    // Cycle 2: cleared to 0, then Cycle 3: 0 -> 1 fires rising edge once!
+    slave.probe_status_60b9 = Cia402Probe1EnabledBit;
+    Cia402BridgeStepResult r2{};
+    if (bridge.step_direct(ax, {Cia402BridgeRequest::none}, r2) != rt::ErrorCode::ok ||
+        r2.probe_pos_rising_edge || r2.touch_probe.pos_edge_latched)
+    {
+        return fail("SPEC-4 clear latch");
+    }
+    slave.probe_status_60b9 =
+        static_cast<std::uint16_t>(Cia402Probe1EnabledBit | Cia402Probe1PosStoredBit);
+    Cia402BridgeStepResult r3{};
+    if (bridge.step_direct(ax, {Cia402BridgeRequest::none}, r3) != rt::ErrorCode::ok ||
+        !r3.probe_pos_rising_edge || !r3.touch_probe.pos_edge_latched)
+    {
+        return fail("SPEC-4 re-armed 0->1 transition must fire rising edge");
+    }
+
+    // P2.3c: WKC=0 corrupted frame must not leak touch_probe fields into out.touch_probe.
+    slave.next_wkc = 0U;
+    slave.probe_status_60b9 =
+        static_cast<std::uint16_t>(Cia402Probe1EnabledBit | Cia402Probe1PosStoredBit);
+    slave.probe_latch_pos_60ba = 777777;
+    Cia402BridgeStepResult r_wkc0{};
+    if (bridge.step_direct(ax, {Cia402BridgeRequest::none}, r_wkc0) != rt::ErrorCode::ok ||
+        r_wkc0.touch_probe.mapped_status || r_wkc0.touch_probe.pos_edge_latched ||
+        r_wkc0.touch_probe.pos_latch_60ba != 0 || r_wkc0.probe_pos_rising_edge)
+    {
+        return fail("SPEC-4 P2.3c WKC=0 leaked unverified touch_probe latch");
+    }
+    return 0;
+}
+
+int check_wkc_disable_stale_ladder_and_starvation_boundaries()
+{
+    // SPEC-5 & probe #3/#4 & SPEC-3 bridge-level checks.
+    const auto sv660 = make_sv660n_1702_1b02_profile();
+    Cia402StaticPdoMapper mapper;
+    if (mapper.admit(sv660, make_matching_readback(sv660)) != rt::ErrorCode::ok)
+    {
+        return fail("SPEC-5 admit SV660N mapper");
+    }
+    constexpr std::int32_t Counts125 = -80920; // +1.25 mm
+
+    // 1. Same-cycle disable + WKC drop on powered axis -> ErrorStop + retired queue!
+    {
+        VirtualSv660nSlave slave{};
+        slave.initialize(Counts125);
+        Cia402FieldbusBridge bridge;
+        Cia402FieldbusBridgeConfig cfg{};
+        cfg.mapper = &mapper;
+        cfg.profile = &sv660;
+        cfg.coordinator.scale = sv660.scale;
+        cfg.coordinator.guard.max_position_step = 4.0;
+        cfg.coordinator.guard.max_consecutive_rejects = 2U;
+        cfg.coordinator.confirm_timeout_cycles = 2U;
+        cfg.exchange_fn = &VirtualSv660nSlave::exchange_cb;
+        cfg.exchange_ctx = &slave;
+        cfg.expected_wkc = 2U;
+        cfg.max_ipc_starvation_cycles = 3U;
+        if (bridge.configure(cfg) != rt::ErrorCode::ok)
+        {
+            return fail("SPEC-5.1 configure");
+        }
+        static axis::AxisModel ax;
+        ax.set_power_feedback(false);
+        Cia402BridgeStepResult res{};
+        for (int k = 0; k < 4; ++k)
+        {
+            (void)bridge.step_direct(ax, {Cia402BridgeRequest::enable}, res);
+        }
+        axis::AxisCommand c1{};
+        c1.kind = axis::CommandKind::move_absolute;
+        c1.value = 5.0;
+        const auto id1 = ax.submit(c1);
+        if (!id1 || !ax.powered())
+        {
+            return fail("SPEC-5.1 prep");
+        }
+        slave.next_wkc = 0U;
+        if (bridge.step_direct(ax, {Cia402BridgeRequest::disable}, res) != rt::ErrorCode::ok ||
+            res.trace.outcome != Cia402StepOutcome::transport_fault ||
+            ax.status() != axis::AxisStatus::errorstop || ax.has_standalone_motion() ||
+            ax.command_error(id1.value()) != rt::ErrorCode::precondition_failed ||
+            res.controlword != Cia402CwDisableVoltage)
+        {
+            return fail("SPEC-5.1 disable + WKC drop must enter ErrorStop and retire queue");
+        }
+    }
+
+    // 2. probe #3: enabling ladder with frozen sample_seq must trip stale_fault and emit 0x0000
+    //    (must NEVER emit 0x0007 or 0x000F on stale sample!).
+    {
+        VirtualSv660nSlave slave{};
+        slave.initialize(Counts125);
+        Cia402FieldbusBridge bridge;
+        Cia402FieldbusBridgeConfig cfg{};
+        cfg.mapper = &mapper;
+        cfg.profile = &sv660;
+        cfg.coordinator.scale = sv660.scale;
+        cfg.coordinator.guard.max_position_step = 4.0;
+        cfg.coordinator.guard.max_consecutive_rejects = 2U;
+        cfg.coordinator.confirm_timeout_cycles = 2U;
+        cfg.exchange_fn = &VirtualSv660nSlave::exchange_cb;
+        cfg.exchange_ctx = &slave;
+        cfg.expected_wkc = 2U;
+        cfg.max_ipc_starvation_cycles = 3U;
+        if (bridge.configure(cfg) != rt::ErrorCode::ok)
+        {
+            return fail("SPEC-5.2 configure");
+        }
+        static axis::AxisModel ax;
+        ax.set_power_feedback(false);
+        Cia402BridgeStepResult res{};
+        // Cycle 0 fresh: switch_on_disabled -> 0x0006 Shutdown
+        if (bridge.step_direct(ax, {Cia402BridgeRequest::enable}, res) != rt::ErrorCode::ok ||
+            res.controlword != Cia402CwShutdown)
+        {
+            return fail("SPEC-5.2 cycle 0 shutdown");
+        }
+        // Cycle 1 frozen sequence: slave is ready_to_switch_on, MUST trip stale_fault & emit 0x0000!
+        slave.freeze_sequence = true;
+        --slave.next_sequence;
+        if (bridge.step_direct(ax, {Cia402BridgeRequest::enable}, res) != rt::ErrorCode::ok ||
+            res.trace.outcome != Cia402StepOutcome::stale_fault ||
+            res.controlword != Cia402CwDisableVoltage || !bridge.coordinator().latched() ||
+            ax.powered())
+        {
+            return fail("SPEC-5.2 enabling ladder bypassed stale sample_seq");
+        }
+    }
+
+    // 3. probe #4 (enabling x ipc_starve): hitting max_ipc_starvation_cycles right when
+    //    drive reaches operation_enabled must NOT report aligned/ok alongside 0x0002 QuickStop.
+    {
+        VirtualSv660nSlave slave{};
+        slave.initialize(Counts125);
+        Cia402FieldbusBridge bridge;
+        Cia402FieldbusBridgeConfig cfg{};
+        cfg.mapper = &mapper;
+        cfg.profile = &sv660;
+        cfg.coordinator.scale = sv660.scale;
+        cfg.coordinator.guard.max_position_step = 4.0;
+        cfg.coordinator.guard.max_consecutive_rejects = 2U;
+        cfg.coordinator.confirm_timeout_cycles = 2U;
+        cfg.exchange_fn = &VirtualSv660nSlave::exchange_cb;
+        cfg.exchange_ctx = &slave;
+        cfg.expected_wkc = 2U;
+        cfg.max_ipc_starvation_cycles = 3U;
+
+        static adapters::ipc::ServoIpcRegion<8> region{};
+        const Cia402IpcOwners owners{};
+        if (bridge.configure(cfg) != rt::ErrorCode::ok ||
+            !region.initialize(1U, 1000000ULL, 301ULL) ||
+            !Cia402FieldbusBridge::claim_ipc_bus_owners(region, owners) ||
+            !Cia402FieldbusBridge::claim_ipc_executor_owners(region, owners) ||
+            !region.transition(adapters::ipc::TransportState::priming,
+                               adapters::ipc::TransportState::running))
+        {
+            return fail("SPEC-5.3 setup");
+        }
+        static axis::AxisModel exec_ax;
+        static axis::AxisModel bus_ax;
+        exec_ax.set_power_feedback(false);
+        bus_ax.set_power_feedback(false);
+
+        Cia402BridgeStepResult res{};
+        // Cycle 0 lockstep -> 0x0006
+        (void)bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::enable}, res,
+                                       owners);
+        // Cycles 1, 2, 3: executor stops pushing setpoints (starvation streak 1, 2, 3);
+        // on cycle 3 slave reaches operation_enabled right at streak==3!
+        for (int s = 1; s <= 3; ++s)
+        {
+            if (bridge.bus_publish_feedback_to_ipc(region, owners) != rt::ErrorCode::ok ||
+                bridge.bus_consume_setpoint_from_ipc(region, bus_ax, Cia402BridgeRequest::enable,
+                                                     res, 0U, owners) != rt::ErrorCode::ok)
+            {
+                return fail("SPEC-5.3 starve ladder step");
+            }
+        }
+        if (res.controlword != Cia402CwQuickStop ||
+            res.trace.outcome != Cia402StepOutcome::starved_fault ||
+            res.trace.error == rt::ErrorCode::ok || bus_ax.powered() ||
+            !bridge.coordinator().latched())
+        {
+            return fail("SPEC-5.3 enabling starvation contradiction");
+        }
+    }
+
+    // 4. SPEC-5 #2: max_ipc_starvation_cycles == 1 right after a held cycle must NOT consume
+    //    old staged_target_ or overwrite last_safe_target_counts_.
+    //    PLUS post-starvation executor wakeup must drain FIFO to latest fault frame.
+    {
+        VirtualSv660nSlave slave{};
+        slave.initialize(Counts125);
+        Cia402FieldbusBridge bridge;
+        Cia402FieldbusBridgeConfig cfg{};
+        cfg.mapper = &mapper;
+        cfg.profile = &sv660;
+        cfg.coordinator.scale = sv660.scale;
+        cfg.coordinator.guard.max_position_step = 2.0;
+        cfg.coordinator.guard.max_consecutive_rejects = 2U;
+        cfg.coordinator.confirm_timeout_cycles = 2U;
+        cfg.exchange_fn = &VirtualSv660nSlave::exchange_cb;
+        cfg.exchange_ctx = &slave;
+        cfg.expected_wkc = 2U;
+        cfg.max_ipc_starvation_cycles = 1U;
+
+        static adapters::ipc::ServoIpcRegion<8> region{};
+        const Cia402IpcOwners owners{};
+        if (bridge.configure(cfg) != rt::ErrorCode::ok ||
+            !region.initialize(1U, 1000000ULL, 302ULL) ||
+            !Cia402FieldbusBridge::claim_ipc_bus_owners(region, owners) ||
+            !Cia402FieldbusBridge::claim_ipc_executor_owners(region, owners) ||
+            !region.transition(adapters::ipc::TransportState::priming,
+                               adapters::ipc::TransportState::running))
+        {
+            return fail("SPEC-5.4 setup");
+        }
+        static axis::AxisModel exec_ax;
+        static axis::AxisModel bus_ax;
+        exec_ax.set_power_feedback(false);
+        bus_ax.set_power_feedback(false);
+
+        Cia402BridgeStepResult res{};
+        for (int k = 0; k < 4; ++k)
+        {
+            (void)bridge.step_ipc_lockstep(region, exec_ax, bus_ax, {Cia402BridgeRequest::enable},
+                                           res, owners);
+        }
+        // Glitch cycle with staged target +2.00 mm -> held (has_staged_target() == true),
+        // last_safe_target_counts_ remains Counts125.
+        slave.inject_glitch = true;
+        slave.glitch_counts = 1000 - (10 * 65536);
+        if (bridge.step_ipc_lockstep(region, exec_ax, bus_ax,
+                                     {Cia402BridgeRequest::enable, true, 2.00}, res,
+                                     owners) != rt::ErrorCode::ok ||
+            res.trace.outcome != Cia402StepOutcome::held ||
+            !bridge.coordinator().has_staged_target() ||
+            bridge.last_safe_target_counts() != Counts125)
+        {
+            return fail("SPEC-5.4 held cycle setup");
+        }
+
+        // Next cycle: clean feedback, executor stalls (no setpoint pushed) -> streak==1 >= max(1)!
+        slave.inject_glitch = false;
+        if (bridge.bus_publish_feedback_to_ipc(region, owners) != rt::ErrorCode::ok ||
+            bridge.bus_consume_setpoint_from_ipc(region, bus_ax, Cia402BridgeRequest::enable, res,
+                                                 0U, owners) != rt::ErrorCode::ok)
+        {
+            return fail("SPEC-5.4 starvation cycle");
+        }
+        if (res.trace.outcome != Cia402StepOutcome::starved_fault ||
+            res.controlword != Cia402CwQuickStop || res.target_counts != Counts125 ||
+            bridge.last_safe_target_counts() != Counts125 ||
+            bus_ax.status() != axis::AxisStatus::errorstop ||
+            bridge.coordinator().has_staged_target())
+        {
+            return fail("SPEC-5.4 starvation after held consumed stale target or failed to fault");
+        }
+
+        // Bus publishes one more feedback frame after latching starvation; region.feedback now
+        // holds an older frame (ready_for_power_on=true) followed by the latched frame (false).
+        // When executor wakes up, it MUST drain to the latest frame and enter ErrorStop!
+        if (bridge.bus_publish_feedback_to_ipc(region, owners) != rt::ErrorCode::ok ||
+            Cia402FieldbusBridge::executor_step_via_ipc(
+                region, exec_ax, {Cia402BridgeRequest::enable}, owners) != rt::ErrorCode::ok ||
+            exec_ax.powered() || exec_ax.status() != axis::AxisStatus::errorstop)
+        {
+            return fail("SPEC-5.4 post-starvation executor wakeup popped stale FIFO frame");
+        }
+    }
+
+    // 5. SPEC-3 bridge-level: disable after held + disabled travel > max_position_step + re-enable.
+    {
+        VirtualSv660nSlave slave{};
+        slave.initialize(Counts125);
+        Cia402FieldbusBridge bridge;
+        Cia402FieldbusBridgeConfig cfg{};
+        cfg.mapper = &mapper;
+        cfg.profile = &sv660;
+        cfg.coordinator.scale = sv660.scale;
+        cfg.coordinator.guard.max_position_step = 2.0;
+        cfg.coordinator.guard.max_consecutive_rejects = 2U;
+        cfg.coordinator.confirm_timeout_cycles = 2U;
+        cfg.exchange_fn = &VirtualSv660nSlave::exchange_cb;
+        cfg.exchange_ctx = &slave;
+        cfg.expected_wkc = 2U;
+        cfg.max_ipc_starvation_cycles = 3U;
+        if (bridge.configure(cfg) != rt::ErrorCode::ok)
+        {
+            return fail("SPEC-5.5 configure");
+        }
+        static axis::AxisModel ax;
+        ax.set_power_feedback(false);
+        Cia402BridgeStepResult res{};
+        for (int k = 0; k < 4; ++k)
+        {
+            (void)bridge.step_direct(ax, {Cia402BridgeRequest::enable}, res);
+        }
+        slave.inject_glitch = true;
+        slave.glitch_counts = 1000 - (10 * 65536);
+        (void)bridge.step_direct(ax, {Cia402BridgeRequest::enable, true, 2.00}, res);
+        slave.inject_glitch = false;
+        // Normal disable clears staged target; slave then travels to +5.0 mm while disabled!
+        if (bridge.step_direct(ax, {Cia402BridgeRequest::disable}, res) != rt::ErrorCode::ok ||
+            ax.powered() || bridge.coordinator().has_staged_target())
+        {
+            return fail("SPEC-5.5 disable after held");
+        }
+        constexpr std::int32_t Counts500 = 1000 - (5 * 65536); // +5.0 mm (delta 3.75 > 2.0)
+        slave.seeded_operational_position = false;
+        slave.pre_enable_counts = Counts500;
+        slave.core.power.command(adapters::Cia402Command::disable_voltage);
+        for (int k = 0; k < 4; ++k)
+        {
+            if (bridge.step_direct(ax, {Cia402BridgeRequest::enable}, res) != rt::ErrorCode::ok)
+            {
+                return fail("SPEC-5.5 re-enable ladder");
+            }
+        }
+        if (res.trace.outcome != Cia402StepOutcome::aligned || !ax.powered() ||
+            res.target_counts != Counts500 || bridge.coordinator().has_staged_target())
+        {
+            return fail("SPEC-5.5 bridge re-enable after disabled travel failed");
+        }
+    }
+    return 0;
+}
+
 } // namespace
 
 int main()
@@ -1270,7 +2038,11 @@ int main()
         check_cia402_power_ladder_wkc_loss_and_fault_reset() != 0 ||
         check_direct_vs_x5_ipc_trace_equivalence_and_starvation() != 0 ||
         check_touch_probe_latch_unpack_and_verification() != 0 ||
-        check_f2_minimal_ladder_timeout_and_probe_edges() != 0)
+        check_f2_minimal_ladder_timeout_and_probe_edges() != 0 ||
+        check_powered_idle_direct_vs_ipc_parity() != 0 ||
+        check_ipc_executor_guard_fault_and_reset_parity() != 0 ||
+        check_probe_cycle0_baseline_and_wkc0_gating() != 0 ||
+        check_wkc_disable_stale_ladder_and_starvation_boundaries() != 0)
     {
         return 1;
     }

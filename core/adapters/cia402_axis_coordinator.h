@@ -182,6 +182,8 @@ class Cia402AxisCoordinator
             configured_ = false;
             latched_ = true;
             waiting_cycles_ = 0U;
+            has_last_sequence_ = false;
+            last_sequence_ = 0U;
             has_staged_target_ = false;
             return rt::ErrorCode::invalid_argument;
         }
@@ -191,6 +193,8 @@ class Cia402AxisCoordinator
             configured_ = false;
             latched_ = true;
             waiting_cycles_ = 0U;
+            has_last_sequence_ = false;
+            last_sequence_ = 0U;
             has_staged_target_ = false;
             return rt::ErrorCode::invalid_argument;
         }
@@ -199,6 +203,8 @@ class Cia402AxisCoordinator
         configured_ = true;
         latched_ = false;
         waiting_cycles_ = 0U;
+        has_last_sequence_ = false;
+        last_sequence_ = 0U;
         has_staged_target_ = false;
         return rt::ErrorCode::ok;
     }
@@ -208,6 +214,72 @@ class Cia402AxisCoordinator
     bool latched() const noexcept { return latched_; }
     bool waiting_enable() const noexcept { return waiting_cycles_ > 0U; }
     bool has_staged_target() const noexcept { return has_staged_target_; }
+
+    void clear_staged_target() noexcept { has_staged_target_ = false; }
+
+    bool is_sample_fresh(const Cia402CycleSample &sample) const noexcept
+    {
+        return sample.transport_ok && sample.sample_current && sample.has_sequence &&
+               (!has_last_sequence_ || sample.sequence > last_sequence_);
+    }
+
+    bool has_missing_channels(const Cia402CycleSample &sample) const noexcept
+    {
+        return !sample.position_valid ||
+               (!sample.has_velocity && config_.guard.max_velocity_abs > 0.0) ||
+               (!sample.has_acceleration && config_.guard.max_acceleration_abs > 0.0) ||
+               (!sample.has_torque && config_.guard.max_torque_abs > 0.0);
+    }
+
+    FeedbackGuardOutcome preview_feedback_outcome(const Cia402CycleSample &sample,
+                                                  double position, bool axis_powered,
+                                                  bool ignore_guard_latch = false) const noexcept
+    {
+        if (!configured_)
+        {
+            return FeedbackGuardOutcome::tripped;
+        }
+        if (!ignore_guard_latch && guard_.tripped())
+        {
+            return FeedbackGuardOutcome::tripped;
+        }
+        bool fault = !std::isfinite(position) ||
+                     (sample.has_velocity && !std::isfinite(sample.velocity)) ||
+                     (sample.has_acceleration && !std::isfinite(sample.acceleration)) ||
+                     (sample.has_torque && !std::isfinite(sample.torque));
+        if (!fault && axis_powered && !ignore_guard_latch && guard_.primed() &&
+            config_.guard.max_position_step > 0.0 &&
+            std::fabs(position - guard_.last_valid_position()) > config_.guard.max_position_step)
+        {
+            fault = true;
+        }
+        if (!fault && sample.has_velocity && config_.guard.max_velocity_abs > 0.0 &&
+            std::fabs(sample.velocity) > config_.guard.max_velocity_abs)
+        {
+            fault = true;
+        }
+        if (!fault && sample.has_acceleration && config_.guard.max_acceleration_abs > 0.0 &&
+            std::fabs(sample.acceleration) > config_.guard.max_acceleration_abs)
+        {
+            fault = true;
+        }
+        if (!fault && sample.has_torque && config_.guard.max_torque_abs > 0.0 &&
+            std::fabs(sample.torque) > config_.guard.max_torque_abs)
+        {
+            fault = true;
+        }
+        if (!fault)
+        {
+            return FeedbackGuardOutcome::applied;
+        }
+        if (!axis_powered || ignore_guard_latch)
+        {
+            return FeedbackGuardOutcome::tripped;
+        }
+        return (guard_.consecutive_rejects() + 1U >= config_.guard.max_consecutive_rejects)
+                   ? FeedbackGuardOutcome::tripped
+                   : FeedbackGuardOutcome::rejected_held;
+    }
 
     rt::ErrorCode stage_target(const axis::AxisModel &axis, double position) noexcept
     {
@@ -264,30 +336,26 @@ class Cia402AxisCoordinator
     Cia402StepOutcome process(axis::AxisModel &axis, const Cia402CycleSample &sample,
                               Cia402CoordinatorRequest request, Cia402StepOutput &output) noexcept
     {
-        const bool fresh = sample.transport_ok && sample.sample_current && sample.has_sequence &&
-                           (!has_last_sequence_ || sample.sequence > last_sequence_);
-        if (fresh)
-        {
-            has_last_sequence_ = true;
-            last_sequence_ = sample.sequence;
-        }
-
         if (!configured_)
         {
             latched_ = true;
             return Cia402StepOutcome::latched_fault;
         }
 
+        const bool fresh = is_sample_fresh(sample);
+        if (fresh)
+        {
+            has_last_sequence_ = true;
+            last_sequence_ = sample.sequence;
+        }
+
         const rt::Result<double> decoded_pos = config_.scale.decode(sample.raw_position_counts);
         const rt::Result<Cia402State> decoded_state = decode_cia402_statusword(sample.statusword);
-        const bool missing = !sample.position_valid ||
-                             (!sample.has_velocity && config_.guard.max_velocity_abs > 0.0) ||
-                             (!sample.has_acceleration &&
-                              config_.guard.max_acceleration_abs > 0.0) ||
-                             (!sample.has_torque && config_.guard.max_torque_abs > 0.0);
+        const bool missing = has_missing_channels(sample);
 
         if (latched_)
         {
+            has_staged_target_ = false;
             if (request != Cia402CoordinatorRequest::reset || !fresh || missing || !decoded_pos ||
                 !sample.stationary || !decoded_state ||
                 decoded_state.value() != Cia402State::switch_on_disabled ||
@@ -306,14 +374,22 @@ class Cia402AxisCoordinator
             {
                 return Cia402StepOutcome::latched_fault;
             }
+            // Clear primed position anchor while unpowered so disabled travel before
+            // re-enable does not falsely trip position_jump on enable confirmation.
+            guard_.reset();
             waiting_cycles_ = 0U;
             has_staged_target_ = false;
             latched_ = false;
             return Cia402StepOutcome::reset_complete;
         }
 
+        if (!axis.powered())
+        {
+            has_staged_target_ = false;
+        }
         if (!axis.powered() && waiting_cycles_ == 0U && request != Cia402CoordinatorRequest::enable)
         {
+            guard_.reset();
             return Cia402StepOutcome::idle;
         }
         if (!sample.transport_ok)
@@ -342,6 +418,10 @@ class Cia402AxisCoordinator
         {
             return trip(axis, Cia402StepOutcome::range_fault);
         }
+        if (!axis.powered() && sample.motion_due)
+        {
+            return trip(axis, Cia402StepOutcome::starved_fault);
+        }
 
         const bool confirmed = (decoded_state.value() == Cia402State::operation_enabled) &&
                                (sample.mode_display == Cia402ModeCsp);
@@ -359,10 +439,20 @@ class Cia402AxisCoordinator
             return Cia402StepOutcome::waiting;
         }
 
+        if (!axis.powered())
+        {
+            // Reset primed position-jump anchor prior to first-enable alignment while
+            // preserving non-finite and velocity/acceleration/torque toxicity checks.
+            guard_.reset();
+        }
         const FeedbackGuardOutcome guard_outcome =
             apply_feedback(axis, sample, decoded_pos.value());
         if (axis.powered() && guard_outcome == FeedbackGuardOutcome::rejected_held)
         {
+            if (sample.motion_due && !has_staged_target_)
+            {
+                return trip(axis, Cia402StepOutcome::starved_fault);
+            }
             return Cia402StepOutcome::held;
         }
         if (guard_outcome != FeedbackGuardOutcome::applied)
@@ -373,6 +463,7 @@ class Cia402AxisCoordinator
         if (!axis.powered())
         {
             waiting_cycles_ = 0U;
+            has_staged_target_ = false;
             axis.set_power_feedback(true);
             if (axis.set_position(decoded_pos.value()) != rt::ErrorCode::ok ||
                 axis.set_power(true) != rt::ErrorCode::ok ||

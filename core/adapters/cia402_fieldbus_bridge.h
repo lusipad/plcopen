@@ -53,6 +53,10 @@ using Cia402ProcessExchangeFn = rt::ErrorCode (*)(void *ctx, const std::uint8_t 
                                                   std::uint16_t &wkc_out,
                                                   Cia402ExchangeMeta &meta_out) noexcept;
 
+// Non-owning pointer lifecycle contract (KB-101, see core/README.md):
+// - mapper and exchange_ctx must outlive any Cia402FieldbusBridge configured with them,
+//   and mapper must remain admitted with the same config_version throughout operation.
+// - profile is copied by value inside configure(); the raw pointer is cleared and not retained.
 struct Cia402FieldbusBridgeConfig
 {
     const Cia402StaticPdoMapper *mapper = nullptr;
@@ -306,6 +310,7 @@ class Cia402FieldbusBridge
         last_controlword_ = Cia402CwDisableVoltage;
         last_safe_target_counts_ = 0;
         last_safe_position_units_ = 0.0;
+        bus_axis_powered_ = false;
         has_prev_probe_status_ = false;
         prev_probe_status_60b9_ = 0U;
         ipc_status_ = {};
@@ -334,6 +339,7 @@ class Cia402FieldbusBridge
 
         config_ = config;
         profile_ = *config.profile;
+        config_.profile = nullptr;
         probe_offsets_ = resolved_probe;
         has_tx_probe_ =
             resolved_probe.has_tx_60b9 && (resolved_probe.has_tx_60ba || resolved_probe.has_tx_60bb);
@@ -391,14 +397,50 @@ class Cia402FieldbusBridge
         const LatchedBusSample &f = latched_tx_;
         const std::size_t axis_count = static_cast<std::size_t>(region.header.axis_count);
 
+        const bool fresh = coordinator_.is_sample_fresh(f.sample);
+        const bool missing = coordinator_.has_missing_channels(f.sample);
+        const bool state_ok = f.transport_ok && f.decoded_state_ok;
+        const bool drive_in_fault = !state_ok || f.drive_state == Cia402State::fault ||
+                                    f.drive_state == Cia402State::fault_reaction_active;
+        const bool confirmed_op = state_ok && (f.drive_state == Cia402State::operation_enabled) &&
+                                  (f.sample.mode_display == Cia402ModeCsp);
+        const FeedbackGuardOutcome preview_guard =
+            (f.transport_ok && f.decoded_pos_ok && fresh && !missing)
+                ? coordinator_.preview_feedback_outcome(f.sample, f.decoded_pos_units,
+                                                        bus_axis_powered_, false)
+                : FeedbackGuardOutcome::tripped;
+        const FeedbackGuardOutcome preview_reset_guard =
+            (f.transport_ok && f.decoded_pos_ok && fresh && !missing)
+                ? coordinator_.preview_feedback_outcome(f.sample, f.decoded_pos_units, false, true)
+                : FeedbackGuardOutcome::tripped;
+        const bool reset_preconditions_ok =
+            f.transport_ok && fresh && !missing && f.decoded_pos_ok && f.sample.stationary &&
+            f.decoded_state_ok && (f.drive_state == Cia402State::switch_on_disabled) &&
+            f.sample.power_available && !f.sample.handshake_denied &&
+            (preview_reset_guard == FeedbackGuardOutcome::applied);
+        const bool runtime_fault_now =
+            bus_axis_powered_ &&
+            (!f.transport_ok || !fresh || missing || !f.sample.power_available || drive_in_fault ||
+             !confirmed_op || f.sample.handshake_denied || !f.decoded_pos_ok ||
+             preview_guard == FeedbackGuardOutcome::tripped);
+        const bool publish_decoded_pos =
+            coordinator_.latched()
+                ? reset_preconditions_ok
+                : (f.transport_ok && f.decoded_pos_ok && fresh && !missing &&
+                   preview_guard == FeedbackGuardOutcome::applied);
+
         ServoFeedback feedbacks[ipc::MaxAxes]{};
         feedbacks[0].position =
-            (f.transport_ok && f.decoded_pos_ok) ? f.decoded_pos_units : last_safe_position_units_;
-        feedbacks[0].info.communication_ready = f.transport_ok;
+            publish_decoded_pos ? f.decoded_pos_units : last_safe_position_units_;
+        feedbacks[0].info.communication_ready = f.transport_ok && !runtime_fault_now;
         feedbacks[0].info.ready_for_power_on =
-            f.transport_ok && f.decoded_state_ok &&
-            (f.drive_state == Cia402State::operation_enabled) &&
-            (f.sample.mode_display == Cia402ModeCsp);
+            !coordinator_.latched() && !runtime_fault_now && f.transport_ok && fresh && !missing &&
+            f.decoded_pos_ok && f.sample.power_available && !f.sample.handshake_denied &&
+            confirmed_op && (bus_axis_powered_ || f.sample.stationary) &&
+            (preview_guard == FeedbackGuardOutcome::applied ||
+             (bus_axis_powered_ && preview_guard == FeedbackGuardOutcome::rejected_held));
+        feedbacks[0].info.warning =
+            (coordinator_.latched() && !reset_preconditions_ok) || runtime_fault_now;
 
         const std::uint64_t next_tick =
             region.header.phase_tick.load(std::memory_order_acquire) + 1ULL;
@@ -430,13 +472,6 @@ class Cia402FieldbusBridge
     }
 
     template <std::size_t Depth>
-    rt::ErrorCode step_ipc_bus_read_and_publish(ipc::ServoIpcRegion<Depth> &region,
-                                                const Cia402IpcOwners &owners = {}) noexcept
-    {
-        return bus_publish_feedback_to_ipc(region, owners);
-    }
-
-    template <std::size_t Depth>
     static rt::ErrorCode executor_step_via_ipc(ipc::ServoIpcRegion<Depth> &region,
                                                axis::AxisModel &executor_axis,
                                                const Cia402BridgeCommand &cmd,
@@ -448,8 +483,23 @@ class Cia402FieldbusBridge
         }
 
         ipc::ServoFeedbackFrame fb_frame{};
-        const rt::IpcStatus pop_st = region.feedback.pop(owners.feedback_reader, fb_frame);
-        if (pop_st != rt::IpcStatus::ok)
+        bool has_frame = false;
+        for (std::size_t drained = 0U; drained < Depth; ++drained)
+        {
+            ipc::ServoFeedbackFrame candidate{};
+            const rt::IpcStatus pop_st = region.feedback.pop(owners.feedback_reader, candidate);
+            if (pop_st == rt::IpcStatus::invalid_owner)
+            {
+                return rt::ErrorCode::precondition_failed;
+            }
+            if (pop_st != rt::IpcStatus::ok)
+            {
+                break;
+            }
+            fb_frame = candidate;
+            has_frame = true;
+        }
+        if (!has_frame)
         {
             return rt::ErrorCode::precondition_failed;
         }
@@ -469,15 +519,18 @@ class Cia402FieldbusBridge
         }
         else
         {
-            (void)bridge_feedback(executor_axis, fb0);
-            if (cmd.request == Cia402BridgeRequest::fault_reset &&
-                executor_axis.status() == axis::AxisStatus::errorstop)
-            {
-                (void)executor_axis.reset_error();
-            }
             if (!fb0.info.ready_for_power_on)
             {
                 (void)executor_axis.set_power_feedback(false);
+            }
+            (void)bridge_feedback(executor_axis, fb0);
+            if (!fb0.info.ready_for_power_on)
+            {
+                if (cmd.request == Cia402BridgeRequest::fault_reset && !fb0.info.warning &&
+                    executor_axis.status() == axis::AxisStatus::errorstop)
+                {
+                    (void)executor_axis.reset_error();
+                }
             }
             else
             {
@@ -506,11 +559,14 @@ class Cia402FieldbusBridge
         if (cmd.has_target)
         {
             setpoints[0].position = cmd.target_position;
+            setpoints[0].torque_direction = axis::Direction::positive;
         }
-        else if (!executor_axis.powered())
+        else
         {
             setpoints[0].position = fb0.position;
+            setpoints[0].torque_direction = axis::Direction::negative;
         }
+        setpoints[0].torque_mode = cmd.motion_due;
 
         ipc::ServoSetpointFrame sp_frame{};
         if (!ipc::encode_setpoints(fb_tick, setpoints, axis_count, sp_frame))
@@ -532,15 +588,6 @@ class Cia402FieldbusBridge
             region.header.executor_heartbeat.load(std::memory_order_relaxed) + 1ULL;
         region.header.executor_heartbeat.store(hb, std::memory_order_release);
         return rt::ErrorCode::ok;
-    }
-
-    template <std::size_t Depth>
-    static rt::ErrorCode step_ipc_executor(ipc::ServoIpcRegion<Depth> &region,
-                                           axis::AxisModel &executor_axis,
-                                           const Cia402BridgeCommand &cmd,
-                                           const Cia402IpcOwners &owners = {}) noexcept
-    {
-        return executor_step_via_ipc(region, executor_axis, cmd, owners);
     }
 
     template <std::size_t Depth>
@@ -583,10 +630,15 @@ class Cia402FieldbusBridge
             starvation_streak_ = 0U;
             ++ipc_status_.setpoints_consumed;
             ipc_status_.last_setpoint_tick = sp_tick;
+            const bool sp_has_target = (sp[0].torque_direction != axis::Direction::negative);
             if (bus_axis.powered())
             {
-                bus_cmd.has_target = true;
-                bus_cmd.target_position = sp[0].position;
+                bus_cmd.has_target = sp_has_target;
+                if (sp_has_target)
+                {
+                    bus_cmd.target_position = sp[0].position;
+                }
+                bus_cmd.motion_due = sp[0].torque_mode;
             }
         }
         else
@@ -620,18 +672,6 @@ class Cia402FieldbusBridge
             return rt::ErrorCode::precondition_failed;
         }
         return rt::ErrorCode::ok;
-    }
-
-    template <std::size_t Depth>
-    rt::ErrorCode step_ipc_bus_consume_and_write(ipc::ServoIpcRegion<Depth> &region,
-                                                 axis::AxisModel &bus_axis,
-                                                 Cia402BridgeRequest request,
-                                                 Cia402BridgeStepResult &out,
-                                                 std::uint16_t probe_function_60b8 = 0U,
-                                                 const Cia402IpcOwners &owners = {}) noexcept
-    {
-        return bus_consume_setpoint_from_ipc(region, bus_axis, request, out, probe_function_60b8,
-                                             owners);
     }
 
     template <std::size_t Depth>
@@ -729,18 +769,20 @@ class Cia402FieldbusBridge
                 frame.decoded_pos_ok = true;
                 frame.decoded_pos_units = decoded_pos.value();
             }
-            if (has_tx_probe_ &&
+            if (has_tx_probe_ && frame.transport_ok &&
                 unpack_touch_probe_tx(profile_, frame.tx_bytes,
                                       static_cast<std::size_t>(frame.tx_len),
-                                      frame.probe) == rt::ErrorCode::ok &&
-                frame.transport_ok)
+                                      frame.probe) == rt::ErrorCode::ok)
             {
-                const bool prev_pos = has_prev_probe_status_ &&
-                                      ((prev_probe_status_60b9_ & Cia402Probe1PosStoredBit) != 0U);
-                const bool prev_neg = has_prev_probe_status_ &&
-                                      ((prev_probe_status_60b9_ & Cia402Probe1NegStoredBit) != 0U);
-                frame.probe_pos_rising = frame.probe.pos_edge_latched && !prev_pos;
-                frame.probe_neg_rising = frame.probe.neg_edge_latched && !prev_neg;
+                if (has_prev_probe_status_)
+                {
+                    const bool prev_pos =
+                        (prev_probe_status_60b9_ & Cia402Probe1PosStoredBit) != 0U;
+                    const bool prev_neg =
+                        (prev_probe_status_60b9_ & Cia402Probe1NegStoredBit) != 0U;
+                    frame.probe_pos_rising = frame.probe.pos_edge_latched && !prev_pos;
+                    frame.probe_neg_rising = frame.probe.neg_edge_latched && !prev_neg;
+                }
                 has_prev_probe_status_ = true;
                 prev_probe_status_60b9_ = frame.probe.status_60b9;
             }
@@ -793,29 +835,33 @@ class Cia402FieldbusBridge
             cmd.request == Cia402BridgeRequest::quick_stop)
         {
             pre_enable_cycles_ = 0U;
-            if (axis.powered())
-            {
-                (void)axis.set_power(false);
-            }
-            const Cia402CoordinatorRequest creq =
-                f.transport_ok ? Cia402CoordinatorRequest::none : Cia402CoordinatorRequest::enable;
-            coord_out = coordinator_.step(axis, sample, creq);
-            effective_outcome = coord_out.outcome;
             if (!f.transport_ok)
             {
+                coord_out = coordinator_.step(axis, sample, Cia402CoordinatorRequest::enable);
+                effective_outcome = coord_out.outcome;
                 trace_error = (f.exchange_rc != rt::ErrorCode::ok)
                                   ? f.exchange_rc
                                   : rt::ErrorCode::precondition_failed;
+                controlword = Cia402CwDisableVoltage;
             }
-            else if (f.decoded_pos_ok && !coordinator_.latched())
+            else
             {
-                last_safe_target_counts_ = sample.raw_position_counts;
-                last_safe_position_units_ = f.decoded_pos_units;
+                if (axis.powered())
+                {
+                    (void)axis.set_power(false);
+                }
+                coord_out = coordinator_.step(axis, sample, Cia402CoordinatorRequest::none);
+                effective_outcome = coord_out.outcome;
+                if (f.decoded_pos_ok && !coordinator_.latched())
+                {
+                    last_safe_target_counts_ = sample.raw_position_counts;
+                    last_safe_position_units_ = f.decoded_pos_units;
+                }
+                controlword = (cmd.request == Cia402BridgeRequest::quick_stop &&
+                               !coordinator_.latched())
+                                  ? Cia402CwQuickStop
+                                  : Cia402CwDisableVoltage;
             }
-            controlword = (cmd.request == Cia402BridgeRequest::quick_stop && f.transport_ok &&
-                           !coordinator_.latched())
-                              ? Cia402CwQuickStop
-                              : Cia402CwDisableVoltage;
         }
         else if (cmd.request == Cia402BridgeRequest::fault_reset)
         {
@@ -866,7 +912,11 @@ class Cia402FieldbusBridge
         else if (axis.powered())
         {
             pre_enable_cycles_ = 0U;
-            if (cmd.has_target && !ipc_starvation_quick_stop && !coordinator_.has_staged_target())
+            if (ipc_starvation_quick_stop)
+            {
+                coordinator_.clear_staged_target();
+            }
+            else if (cmd.has_target && !coordinator_.has_staged_target())
             {
                 (void)coordinator_.stage_target(axis, cmd.target_position);
             }
@@ -907,7 +957,8 @@ class Cia402FieldbusBridge
         {
             // cmd.request == Cia402BridgeRequest::enable while !axis.powered()
             if (!f.decoded_state_ok || f.drive_state == Cia402State::fault ||
-                f.drive_state == Cia402State::fault_reaction_active)
+                f.drive_state == Cia402State::fault_reaction_active ||
+                !coordinator_.is_sample_fresh(sample) || ipc_starvation_quick_stop)
             {
                 pre_enable_cycles_ = 0U;
                 coord_out = coordinator_.step(axis, sample, Cia402CoordinatorRequest::enable);
@@ -969,6 +1020,8 @@ class Cia402FieldbusBridge
             }
         }
 
+        bus_axis_powered_ = axis.powered();
+
         const std::int32_t target_counts = last_safe_target_counts_;
         if (ipc_starvation_quick_stop &&
             (!f.decoded_state_ok || f.drive_state != Cia402State::fault))
@@ -1025,6 +1078,7 @@ class Cia402FieldbusBridge
     std::uint8_t pending_rx_len_ = 0U;
     bool has_pending_rx_ = false;
     bool configured_ = false;
+    bool bus_axis_powered_ = false;
     bool has_tx_probe_ = false;
     bool has_prev_probe_status_ = false;
     std::uint16_t prev_probe_status_60b9_ = 0U;
