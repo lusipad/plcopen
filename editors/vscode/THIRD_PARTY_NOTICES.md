@@ -179,9 +179,9 @@ Integrity: `sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw
     will be liable to anyone for any damages related to this
     software or this license, under any kind of legal claim._**
 
-## semver 7.8.5 — ISC
+## semver 7.8.6 — ISC
 
-Integrity: `sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==`
+Integrity: `sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==`
 
     The ISC License
 

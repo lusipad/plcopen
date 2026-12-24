@@ -155,7 +155,10 @@ function generate() {
 }
 
 function verifyFile(filePath, expected) {
-  if (!fs.existsSync(filePath) || fs.readFileSync(filePath, "utf8") !== expected) {
+  if (
+    !fs.existsSync(filePath) ||
+    fs.readFileSync(filePath, "utf8").replace(/\r\n/g, "\n") !== expected
+  ) {
     throw new Error(
       `${path.basename(filePath)} 已缺失或过期；运行 npm run licenses`,
     );
