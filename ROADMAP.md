@@ -5,7 +5,7 @@
 [doc/planning/](doc/planning/README.md)，历史里程碑（v0.2 → v0.11 全部
 sprint 记录）在 [doc/archive/roadmap-history.md](doc/archive/roadmap-history.md)。
 
-## 当前承诺（2026-12-12，唯一优先级声明）
+## 当前承诺（2026-12-24，唯一优先级声明）
 
 优先级只在本节声明一次，下列各节只承载明细，不再各自宣称"当前/最高"：
 
@@ -26,8 +26,7 @@ sprint 记录）在 [doc/archive/roadmap-history.md](doc/archive/roadmap-history
    共 9/9 候选门禁全绿；annotated tag `v0.21.0` 已推送（object
    `9985312fd8c862ae435bec28adcd5f2943966288` → target
    `08d62b1b16e841a88509284b4c8c75d778592efc`），
-   [GitHub Release](https://github.com/lusipad/plcopen/releases/tag/v0.21.0)
-   为 Latest，[PyPI `pyplcopen==0.21.0`](https://pypi.org/project/pyplcopen/0.21.0/)
+   [GitHub Release](https://github.com/lusipad/plcopen/releases/tag/v0.21.0)（已由 v0.22.0 接替为 Latest），[PyPI `pyplcopen==0.21.0`](https://pypi.org/project/pyplcopen/0.21.0/)
    已公开 20 个 wheels 与 1 个 sdist。`ports/plcopen` 与
    `packaging/conan-center` 仍按独立中央 registry 流程固定在 `v0.20.0`。
 3. **P0 v0.20.0 正式发布（已完成）**：版本信号已校准回 pre-1.0，
@@ -152,8 +151,8 @@ sprint 记录）在 [doc/archive/roadmap-history.md](doc/archive/roadmap-history
    - **Step 5 ✅ `Y7b2b` 笛卡尔微分流形 $C^2$ 连续 `Aborting` 接管（`KB-109`，已完成并获 Codex `gpt-6-astra` 签发 `APPROVE`，Math-Max 5/5 封顶收口）**：交付零虚表改动、零 RTTI 的 `kin::TranslationPathDifferential`（内建 2D/3D Gantry 与 2R/2R+Z SCARA 闭式解析 $q_s, q_{ss}$ 与 `line_derivative_bounds()` 闭式全局界，生产全程零有限差分 + 独立隐函数定理纯 FK 6 阶 FD 合规 oracle 支持微尺度/大偏置与 `memcmp` 逐位确定性）、`CartesianTakeoverPlanner`（精确容许里程计种子 + `MotionLimits` 无量纲加权投影 + 离线训练集 Pareto 锁定紧凑 `K=6` 模板 + 精确 Rolle 根隔离多项式检验 + 逐拍回放、经认证闭式界长尾 Peano 核证明与 fail-closed `plan_bounded_1d_profile()`，独立 64 场景 holdout Gantry `32/32` / SCARA `32/32` 100%、3 类压力 holdout 0 违规、Windows Release 提交 P99 实测 `~117–124 us` 严格 `<= 250 us`）与 Stage-5B `AxisGroup` 集成（`abort_motion()` 前 `stage_cartesian_takeover()` 原子暂存、全生命周期 `active_safe_limits_` 约束 `Override`/`Stop`/`Interrupt`/`Continue`、严格 1 IK/拍、`q_base` seed 隔离、无死区复合 `read_cartesian_twist`、独立 `cartesian_connector_tcp_tube()`、中途再接管、专用 `GroupStop` 与 20,000 冻结周期零分配，18/18 黄金回放零差异；[cartesian-target-takeover-semantics.md](doc/compliance/cartesian-target-takeover-semantics.md)）。
 11. **硬件与总线（2026-12-12 确认方向）**
    - **[EtherCAT 跨平台接入](doc/planning/ethercat-igh-work-breakdown.md)**。首选汇川 CiA402 伺服，目标控制周期 **1 ms（1 kHz）**。Windows 本机直连调试，Linux 独立验证，两端优先共用 SOEM。正式部署平台按实测选择，IgH 为 Linux 备选。
-   - **离线验证**。`F2` 虚拟从站与逐拍回放比对器 [`cia402_pdo_replay.h`](core/adapters/cia402_pdo_replay.h)（[KB-116](doc/compliance/f2-pdo-replay-comparator-semantics.md)）已覆盖状态梯形、[固定位置 PDO 收发](core/adapters/README.md#f2-虚拟-cia402-从站)及错位/漏拍/重复帧首拍定位。[T20](doc/compliance/t20-single-axis-feedback-semantics.md) 与公开头 [`cia402_axis_coordinator.h`](core/adapters/cia402_axis_coordinator.h)（[KB-115](doc/compliance/cia402-axis-coordinator-semantics.md)）统一验证 16 位状态字掩码、首次使能实位对齐、故障锁存和断线恢复。`F3` 静态拓扑映射与七类准入校验器 [`cia402_static_mapping.h`](core/adapters/cia402_static_mapping.h)（[KB-117](doc/compliance/f3-static-drive-mapping-semantics.md)）已按手册样例验证 `19/25` 字节布局与 `0x6061` 模式显示（零内置未核默认产品码）；整型纳秒 DC `SYNC0` 锁相与周期时序预算账本 [`cia402_dc_sync.h`](core/adapters/cia402_dc_sync.h)（[KB-119](doc/compliance/dc-phase-sync-semantics.md)）、同进程直连 / `X5` IPC 双形态可替换主站边界桥接与探针核对器 [`cia402_fieldbus_bridge.h`](core/adapters/cia402_fieldbus_bridge.h)（[KB-120](doc/compliance/cia402-fieldbus-bridge-semantics.md)）及跨平台单轴全生命周期离线主程序 [`plcopen_core_cia402_single_axis_demo`](core/demo/cia402_single_axis_demo.cpp)（[KB-122](doc/compliance/cia402-cross-platform-runner-semantics.md)）已在 Windows MSVC 与 Linux GCC/Clang 四构建下完成逐字节对拍闭环（FNV-1a `0x0ecd578b3036de90`）。[F3 预审](doc/planning/inovance-drive-compatibility.md)保留 SV660N 为候选，待核具体型号、固件、ESI 和产品码。
-   - **仿真**。[SIM-2](doc/compliance/sim2-mechanical-load-semantics.md) 分开评估模拟电机与负载的定位效果，[SIM-3](doc/compliance/sim3-feedback-semantics.md) 量化反馈延迟、丢帧和编码器分辨率对主机判定的影响，[SIM-4](doc/compliance/sim4-parameter-sweep-semantics.md) 在 486 组参数不确定性与反馈扰动网格下统计 A/B 排名稳定性和反转边界，[SIM-5](doc/compliance/sim5-parameter-identification-semantics.md)（`KB-118`）落地按完整行程防泄漏切分的离线延迟/二阶模态辨识与独立留出集复验管线；[台架审计 CLI 与 VMS 二阶柔性从站](doc/compliance/bench-audit-vms-plant-semantics.md)（`KB-121`）补齐周期日志可信度审计、同设备 A/B 重复运行复算与 `plcopen.plant/v1` 二阶柔性量化模型。
+   - **离线验证**。`F2` 虚拟从站与逐拍回放比对器 [`cia402_pdo_replay.h`](core/adapters/cia402_pdo_replay.h)（[KB-116](doc/compliance/f2-pdo-replay-comparator-semantics.md)）已覆盖状态梯形、[固定位置 PDO 收发](core/adapters/README.md#f2-虚拟-cia402-从站)及错位/漏拍/重复帧首拍定位。[T20](doc/compliance/t20-single-axis-feedback-semantics.md) 与公开头 [`cia402_axis_coordinator.h`](core/adapters/cia402_axis_coordinator.h)（[KB-115](doc/compliance/cia402-axis-coordinator-semantics.md)）统一验证 16 位状态字掩码、首次使能实位对齐、故障锁存和断线恢复。`F3` 静态拓扑映射与七类准入校验器 [`cia402_static_mapping.h`](core/adapters/cia402_static_mapping.h)（[KB-117](doc/compliance/f3-static-drive-mapping-semantics.md)）已按手册样例验证 `19/25` 字节布局与 `0x6061` 模式显示（零内置未核默认产品码）；整型纳秒 DC `SYNC0` 锁相与周期时序预算账本 [`cia402_dc_sync.h`](core/adapters/cia402_dc_sync.h)（[KB-119](doc/compliance/dc-phase-sync-semantics.md)）、同进程直连 / `X5` IPC 双形态可替换主站边界桥接与探针核对器 [`cia402_fieldbus_bridge.h`](core/adapters/cia402_fieldbus_bridge.h)（[KB-120](doc/compliance/cia402-fieldbus-bridge-semantics.md)）及跨平台单轴全生命周期离线主程序 [`plcopen_core_cia402_single_axis_demo`](core/demo/cia402_single_axis_demo.cpp)（[KB-122](doc/compliance/cia402-cross-platform-runner-semantics.md)）已在 Windows MSVC 与 Linux GCC/Clang 四构建下完成逐字节对拍闭环（含 `fault_reset_emitted=1`，FNV-1a `0x7b48728487f1abff`）。[F3 预审](doc/planning/inovance-drive-compatibility.md)保留 SV660N 为候选，待核具体型号、固件、ESI 和产品码。
+   - **仿真**。[SIM-2](doc/compliance/sim2-mechanical-load-semantics.md) 分开评估模拟电机与负载的定位效果，[SIM-3](doc/compliance/sim3-feedback-semantics.md) 量化反馈延迟、丢帧和编码器分辨率对主机判定的影响，[SIM-4](doc/compliance/sim4-parameter-sweep-semantics.md) 在 486 组参数不确定性与反馈扰动网格下统计 A/B 排名稳定性和反转边界，[SIM-5](doc/compliance/sim5-parameter-identification-semantics.md)（`KB-118`）与 [SIM-5 起段覆盖](doc/compliance/sim5-motion-coverage-semantics.md)（`KB-124`）落地按完整行程防泄漏切分的离线延迟/二阶模态辨识、起段有效观测覆盖与独立留出集复验管线；[台架审计 CLI 与 VMS 二阶柔性从站](doc/compliance/bench-audit-vms-plant-semantics.md)（`KB-121`）补齐周期日志可信度审计、同设备 A/B 重复运行复算与 `plcopen.plant/v1` 二阶柔性量化模型。
    - **真机与交付**。ADR-0006 许可证核验与 `S1a` 桌面台（¥3-5k，1～2 轴）决策完成后推进 `F1→F2→F3`。内核保持 Apache-2.0 开源，选型兼顾设备商闭源应用交付（含 X5 IPC 进程隔离选项）与授权成本。`S1b` 满配台架待共建或资助。
    - **`Stage-1` 物理闭环中间基线**：在连接 #2 开环精度与 #1/#4 产线部署之间补齐 `S1a` 动态跟随误差/硬件回零锁存及 `R2` SO-ARM101 串口真机闭环证据。
 12. **完成面守护**：PLCopen/Beckhoff C0→C6 与 ST L0→L7、L∀ 已完成；只
@@ -282,8 +281,7 @@ E5 基准趋势管线 / Z0′ 冷用户首轮（已完成）/ Z3′ 文档站内
 
 剩余工作的完整账（含 AI 能做/不能做的分栏、依赖链、人侧杠杆排序）见
 [**主计划**](doc/planning/master-plan.md)——复盘第一入口。**一句话**：
-L 系列、四项商用软件门与 X5 关闭后，剩余软件存货重估约 8 L0；F 轨
-EtherCAT 仍是最后一块大软件且是 #1/#4 的前置；**存货耗尽那天，项目速度
+L 系列、四项商用软件门、X5、Math-Max 5/5 与 F 轨主仓纯软件前置（`KB-110`～`124`）闭合后，剩余软件存货重估约 7.5 L0 当量（与[主计划](doc/planning/master-plan.md)一致），其中 F 轨剩余大头已归独立仓 `plcopen-fieldbus` 实机接入且仍是 #1/#4 的前置；**存货耗尽那天，项目速度
 = 维护者的速度**——所以
 人专属四件（台架决策 ★★★ / 许可证与出处三件 ★★：ADR-0001、ADR-0006
 附录 A、PROVENANCE.md / R 系列设备 / P0 账号与申请）越早做，AI 的产出越
@@ -306,4 +304,4 @@ VS Code 扩展与 D2 WASM Playground，挂在 L 系列拆解的触发表。）
 
 ---
 
-*最后更新：2026-12-12（汇川 EtherCAT 跨平台接入方向与 1 ms 控制周期目标）*
+*最后更新：2026-12-24（同步 F 轨主仓纯软件前置 KB-110～124、#3a 自声明包与 SIM-5 起段覆盖）*

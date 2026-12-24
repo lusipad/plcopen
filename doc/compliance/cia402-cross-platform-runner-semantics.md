@@ -32,7 +32,7 @@
 
 | 测试入口 | 独立判据 |
 |---|---|
-| 单轴主程序默认 CTest 冒烟 | `plcopen_core_cia402_single_axis_demo_smoke` 验证 `dc_locked=1`、`timing_gate=1`、`direct_ipc_matched=1`、`probe_verified=1`、`fault_recovered=1` 及固定 64 位 FNV-1a `pdo_digest` |
+| 单轴主程序默认 CTest 冒烟 | `plcopen_core_cia402_single_axis_demo_smoke` 验证 `dc_locked=1`、`timing_gate=1`、`direct_ipc_matched=1`、`probe_verified=1`、`fault_reset_emitted=1`、`fault_recovered=1` 及固定 64 位 FNV-1a `pdo_digest` |
 | 导出日志与 `plcopen_bench_audit` 联动测试 | 定向测试验证 `--dump-bench-csv` 输出经 `parse_single_bench_run_csv` / `audit_single_run` / `audit_probe_events` 审计零 WKC 异常、零缺样且探针事件 100% 通过；非法 CLI 参数返回 `2` |
 | Windows / Linux 四构建逐字节一致性与静态门 | Windows MSVC Debug/Release、WSL2 GCC 13.3 Release、WSL2 Clang 18.1.3 Release 四端 `--dump-pdo-csv` 与 `--dump-bench-csv` 字节完全一致；`clang_tidy_gate.cmake`、`find_package`、`FetchContent` 与 `verify_docs_i18n.py` 全部通过 |
 
@@ -47,6 +47,6 @@
 - **交付物**：新增确定性单轴全生命周期离线运行器 [`core/demo/cia402_single_axis_runner.h`](../../core/demo/cia402_single_axis_runner.h) 与跨平台主程序 [`core/demo/cia402_single_axis_demo.cpp`](../../core/demo/cia402_single_axis_demo.cpp)（CMake 目标 `plcopen_core_cia402_single_axis_demo`、默认冒烟测试 `plcopen_core_cia402_single_axis_demo_smoke`），配套跨平台回放与导出单元测试 [`core/test/cia402_cross_platform_replay_tests.cpp`](../../core/test/cia402_cross_platform_replay_tests.cpp)（`plcopen_core_cia402_cross_platform_replay_tests`）、`plcopen_bench_audit_tests` 端到端串联测试 `check_cia402_demo_bench_csv_chain()`、已安装包消费者检查 [`test_package/find_package/main.cpp`](../../test_package/find_package/main.cpp) 以及双语实时集成指南同步。
 - **跨系统四构建逐字节对拍证据**：
   1. 在 Windows/MSVC（Debug & Release）、WSL2 Ubuntu 24.04 GCC 13.3.0（Release）与 Clang 18.1.3（Release）四种构建下运行全部 EtherCAT 核心测试、单轴主程序与 `tools/twin` 测试，全部 100% 通过；
-  2. 直连（`step_direct`）与 `X5` `ServoIpcRegion<8>` 共享内存锁步（`step_ipc_lockstep`）64 拍 `TxPDO`/`RxPDO` 轨迹经 `compare_pdo_traces` 核对 100% 一致，规范化 64 位 FNV-1a 摘要在四端恒为 `0x0ecd578b3036de90`；
+  2. 直连（`step_direct`）与 `X5` `ServoIpcRegion<8>` 共享内存锁步（`step_ipc_lockstep`）64 拍 `TxPDO`/`RxPDO` 轨迹经 `compare_pdo_traces` 核对 100% 一致（Cycle 48 WKC=0 注入真实 `Cia402State::fault`、Cycle 49 发出 `0x0080` 上升沿并确认 `fault_reset_emitted=1`、Cycle 50 收到 `0x0240` 完成 `reset_complete` 后重新零跳变对齐），规范化 64 位 FNV-1a 摘要在四端恒为 `0x7b48728487f1abff`；
   3. Windows MSVC、Linux GCC 13.3 与 Linux Clang 18.1.3 导出的 `--dump-pdo-csv`、`--dump-bench-csv`、`plcopen_servo_compare --identify` 与 `plcopen_bench_audit --self-check`（统一 LF 行尾后）经 `diff -u` 校验逐字节零差异；
   4. 新增 `KB-115`～`122` 全部核心测试与主程序编译单元经 `clang-tidy-18`（`.clang-tidy` `WarningsAsErrors`）静态分析零告警通过，已安装 `find_package(plcopen)` 消费者冒烟通过。

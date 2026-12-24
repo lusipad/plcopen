@@ -33,7 +33,7 @@ ctest --test-dir build --build-config Release --output-on-failure
 | 选项 | 默认 | 说明 |
 |------|------|------|
 | `PLCOPEN_BUILD_TESTS` | ON | 全部测试（含 `PLCOPEN_BUILD_CORE_TESTS` 新核套件） |
-| `PLCOPEN_BUILD_DEMOS` | ON | `core/demo/`（单轴 FB、组直线、轨迹流、组路径） |
+| `PLCOPEN_BUILD_DEMOS` | ON | `core/demo/`（单轴 FB、组直线、轨迹流、组路径、跨平台单轴 CiA 402 离线主程序 `plcopen_core_cia402_single_axis_demo`）及 `tools/twin/` 离线工具（`plcopen_servo_compare`、`plcopen_bench_audit`） |
 | `PLCOPEN_BUILD_PYTHON_BINDINGS` | OFF | pyplcopen（pybind11 FetchContent；smoke：`ctest -R pyplcopen_smoke`） |
 | `PLCOPEN_BUILD_DOCS` | OFF | Doxygen `docs` target（未装 Doxygen 时优雅降级） |
 | `PLCOPEN_BUILD_SO101_TOOLS` | OFF | Windows/Linux SO-ARM101 只读发现、连续回读采样与 command-only 离线 A/B 工具 |

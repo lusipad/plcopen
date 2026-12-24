@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - 闭合 `#3a` 零成本 PLCopen 自声明机读合规包与跨权威防漂移门禁（[`tools/generate_plcopen_self_declaration.py`](tools/generate_plcopen_self_declaration.py)、[`doc/compliance/generated/plcopen-self-declaration-package.md`](doc/compliance/generated/plcopen-self-declaration-package.md)、[KB-123](doc/compliance/plcopen-self-declaration-package-semantics.md)）：补齐 Part 1 附录 B3 全部 `43` 条款（`45` 个 FB，`235/235 B` + `295/297 E` 引脚真实行为声明，`2` 个未消费 `E` 级引脚如实标 `No`），统一交叉校验 Part 1/2、Part 4、Part 5、IEC 基础块、数据类型替代与 ST `134` FB / `1476` 引脚适配器并接入默认 CTest `plcopen_self_declaration_tests`（显式声明未签署工程证据，不冒充 `#3b` 官方认证或 Logo 授权）。
-- 新增跨平台单轴 CiA 402 全生命周期离线主程序 [`plcopen_core_cia402_single_axis_demo`](core/demo/cia402_single_axis_demo.cpp)（[KB-122](doc/compliance/cia402-cross-platform-runner-semantics.md)），串联 DC 锁相、静态拓扑准入、同进程直连与 `X5` IPC 双形态 64 拍同源互证（锁定跨平台 FNV-1a 摘要 `0x0ecd578b3036de90`）、探针锁存核对、故障锁存复位以及直通 `plcopen_bench_audit` 的 CSV 导出，并在 Windows MSVC 与 WSL2 Linux GCC 13.3 / Clang 18.1.3 四构建下完成逐字节对拍，同步已安装 `find_package` 消费者与双语实时集成指南。
+- 新增跨平台单轴 CiA 402 全生命周期离线主程序 [`plcopen_core_cia402_single_axis_demo`](core/demo/cia402_single_axis_demo.cpp)（[KB-122](doc/compliance/cia402-cross-platform-runner-semantics.md)），串联 DC 锁相、静态拓扑准入、同进程直连与 `X5` IPC 双形态 64 拍同源互证（含真实 `Cia402State::fault` 注入、`0x0080` 故障复位 `fault_reset_emitted=1`，锁定跨平台 FNV-1a 摘要 `0x7b48728487f1abff`）、探针锁存核对、故障锁存复位以及直通 `plcopen_bench_audit` 的 CSV 导出，并在 Windows MSVC 与 WSL2 Linux GCC 13.3 / Clang 18.1.3 四构建下完成逐字节对拍，同步已安装 `find_package` 消费者与双语实时集成指南。
 - 新增台架周期记录审计与同设备 A/B 配对复算工具 [`plcopen_bench_audit`](tools/twin/README.md) 及 VMS `plcopen.plant/v1` 可选二阶伺服+柔性间隙负载+编码器量化模型（[`tools/vms/fake_plant.py`](tools/vms/fake_plant.py) `--dynamics servo_load`，[KB-121](doc/compliance/bench-audit-vms-plant-semantics.md)），覆盖 §5 固定步长斜坡自检、新鲜度未知标记、探针软硬锁存对账与 §7 周期/负载不一致单列及重复波动显著性门控。
 - 新增公开适配器头 [`core/adapters/cia402_fieldbus_bridge.h`](core/adapters/cia402_fieldbus_bridge.h)（[KB-120](doc/compliance/cia402-fieldbus-bridge-semantics.md)），提供可替换过程数据回调边界上的 CiA 402 自动上电梯形、WKC 门控、同进程直连与 `X5` `ServoIpcRegion` 双形态同源步进（逐拍 PDO 轨迹 100% 一致）、IPC 饥饿快速停止保护及 `0x60B8/60B9/60BA/60BB` 探针锁存容差核对原语。
 - 新增公开适配器头 [`core/adapters/cia402_dc_sync.h`](core/adapters/cia402_dc_sync.h)（[KB-119](doc/compliance/dc-phase-sync-semantics.md)），提供零浮点纯整型纳秒参考从站 DC `SYNC0` PI 相位漂移锁相器 `DcPhaseServo` 与 §6 实时周期/WKC/供帧饥饿统计准入器 `FieldbusCycleMonitor`。
@@ -30,7 +30,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - [SIM-5 起段观测覆盖](doc/compliance/sim5-motion-coverage-semantics.md)（KB-124）拒绝仅靠运动前后静止样本拟合或复验。逐拍 CSV 保留双精度，读取出错时拒绝整批数据。
-- [台架审计](tools/twin/README.md#sim-6-接入前的离线核验)（KB-121）在确认停稳后遇到缺测、未知新鲜度或重复乱序反馈时重新计窗，读取失败不再出具部分报告。
+- [台架审计](tools/twin/README.md#sim-6-接入前的离线核验)（KB-121）加固 `cmd_seq` 连续性与 `host_ns` 真实耗时计窗（校验整行漏采并将漏行/`cycle_overrun` 纳入 A/B 门控），在确认停稳后遇到缺测、未知新鲜度或重复乱序反馈时重新计窗，`--compare` 拒绝 A/B 文件级工艺门冲突，拒绝非法元数据标签与坏流（读取失败不再出具部分报告）。
 
 ## [0.22.0] - 2026-12-02
 

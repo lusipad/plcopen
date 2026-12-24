@@ -116,9 +116,9 @@ Client FB**——**它骑在语言层上，而我们正在做语言层**。L2（
 |---|------|------|--------|
 | 1 | **止血**：STATUS/ROADMAP/part4-coverage 的失实数字全部改为原文口径 | 🟢 AI | **最高（诚实问题）** |
 | 2 | **P-Part1-BIO**：Part 1 的 43 个 FB 逐条核对 `B` 级 I/O——**这是认证的实质** | ✅ 已完成 | KB-123；235/235 B + 295/297 E 机读声明及 `#3a` 未签署自声明包已闭合 |
-| 3 | P-Part4b：按 68 项清单补 47 个无同名入口并修正 21 个部分门面 | 🟢 AI | 高（~2-3 L0） |
+| 3 | P-Part4b：按 68 项清单补 47 个无同名入口并修正 21 个部分门面 | 🟡 68/68 门面已闭合 | KB-073/076/077/078 补齐 68/68 同名门面；10 项子集承接、58 项部分边界详见 [Part 4 条款审计](plcopen-part4-clause-audit.md) |
 | 4 | P-Part5b/C5：补齐并收口 Part 5 11 个标准 FB | ✅ 已完成 | KB-080；45 B + 102 E 机读声明 |
-| 5 | 命名合规：`FbSetKinTransform`/`FbReadCartesianTransform` 等对齐 v2.0 | 🟢 AI | 中（声明变更） |
+| 5 | 命名合规：`FbSetKinTransform`/`FbReadCartesianTransform` 等对齐 v2.0 | ✅ 已闭合（C3/C6） | KB-078/081 已对齐 68 项 v2.0 门面并删除旧 Position 回读包装；剩余接口字段差异详见条款审计 |
 | 6 | 对照 Coding Guidelines / Software Quality Metrics / Creating compliant FB libraries | ✅ 已审计 | G-01~G-03，后续实现另批 |
 | 7 | Annex A-E 纳入 L∀ 一致性体系 | ✅ 已审计 | G-05，语言补齐另批 |
 | 8 | **OOP 裁决**（排期/门控/永不） | 🔴 人 | **待裁** |
@@ -139,7 +139,7 @@ Client FB**——**它骑在语言层上，而我们正在做语言层**。L2（
 ## 7. Part 1 · B 级（强制）I/O 逐 FB 核对（2026-07-12 新增）
 
 > 依据：Part 1 v2.0 **附录 B3**（43 个 FB 的 I/O 合规表，`B`=强制 /
-> `E`=可选 / `V`=厂商扩展）。**B 级 I/O 总数 236，E 级 302。**
+> `E`=可选 / `V`=厂商扩展）。**2026-07-12 初始手工口径：B 级 I/O 总数 236，E 级 302**（历史审计快照；经机读去重校准后的最新单一事实源口径见 §1 与 [`#3a` 自声明卷宗](generated/plcopen-self-declaration-package.md)：**235 B / 297 E**，其中 `235/235 B` 与 `295/297 E` 为 `Yes`）。
 > 这是认证的实质内容——不是 FB 数量，是**声明支持的每个 FB 的 B 级
 > I/O 是否齐备**。
 
