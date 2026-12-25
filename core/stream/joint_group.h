@@ -491,6 +491,9 @@ private:
 
     void cycle_upsample_filters()
     {
+        if(joint_count_ == 0) {
+            return;
+        }
         std::size_t slow_replans = 0;
         for(std::size_t offset = 0; offset < joint_count_; ++offset) {
             const std::size_t joint = (slow_replan_start_ + offset) % joint_count_;
