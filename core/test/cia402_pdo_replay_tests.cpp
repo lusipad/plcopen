@@ -23,11 +23,15 @@ using adapters::Cia402TraceMismatchField;
 using adapters::compare_pdo_traces;
 using adapters::compute_pdo_trace_digest;
 using adapters::read_pdo_i8;
+using adapters::read_pdo_le_i16;
 using adapters::read_pdo_le_i32;
 using adapters::read_pdo_le_u16;
+using adapters::read_pdo_le_u32;
 using adapters::write_pdo_i8;
+using adapters::write_pdo_le_i16;
 using adapters::write_pdo_le_i32;
 using adapters::write_pdo_le_u16;
+using adapters::write_pdo_le_u32;
 using test::VirtualCia402Slave;
 
 int fail(const char *reason)
@@ -71,6 +75,54 @@ int check_endian_codec()
         read_pdo_i8(buf, 25U, 24U).value() != static_cast<std::int8_t>(-1))
     {
         return fail("unaligned little-endian reads");
+    }
+
+    // KB-125: verify le_i16 and le_u32 unaligned writes/reads, extremes, and bounds.
+    {
+        std::uint8_t ext[16] = {};
+        std::memset(ext, 0x5AU, sizeof(ext));
+        if (write_pdo_le_i16(ext, 16U, 1U, INT16_MIN) != rt::ErrorCode::ok ||
+            write_pdo_le_i16(ext, 16U, 3U, INT16_MAX) != rt::ErrorCode::ok ||
+            write_pdo_le_i16(ext, 16U, 5U, static_cast<std::int16_t>(-250)) != rt::ErrorCode::ok ||
+            write_pdo_le_u32(ext, 16U, 7U, 0xDEADBEEFU) != rt::ErrorCode::ok ||
+            write_pdo_le_u32(ext, 16U, 11U, UINT32_MAX) != rt::ErrorCode::ok)
+        {
+            return fail("KB-125 le_i16/le_u32 valid unaligned writes");
+        }
+        // Independent little-endian byte verification:
+        // -32768 = 0x8000 -> 00 80; 32767 = 0x7FFF -> FF 7F; -250 = 0xFF06 -> 06 FF;
+        // 0xDEADBEEF -> EF BE AD DE; UINT32_MAX -> FF FF FF FF.
+        if (ext[0] != 0x5AU || ext[1] != 0x00U || ext[2] != 0x80U || ext[3] != 0xFFU ||
+            ext[4] != 0x7FU || ext[5] != 0x06U || ext[6] != 0xFFU || ext[7] != 0xEFU ||
+            ext[8] != 0xBEU || ext[9] != 0xADU || ext[10] != 0xDEU || ext[11] != 0xFFU ||
+            ext[12] != 0xFFU || ext[13] != 0xFFU || ext[14] != 0xFFU || ext[15] != 0x5AU)
+        {
+            return fail("KB-125 le_i16/le_u32 manual byte vector");
+        }
+        if (read_pdo_le_i16(ext, 16U, 1U).value() != INT16_MIN ||
+            read_pdo_le_i16(ext, 16U, 3U).value() != INT16_MAX ||
+            read_pdo_le_i16(ext, 16U, 5U).value() != -250 ||
+            read_pdo_le_u32(ext, 16U, 7U).value() != 0xDEADBEEFU ||
+            read_pdo_le_u32(ext, 16U, 11U).value() != UINT32_MAX)
+        {
+            return fail("KB-125 le_i16/le_u32 reads");
+        }
+        std::uint8_t ext_snap[16] = {};
+        std::memcpy(ext_snap, ext, sizeof(ext));
+        if (write_pdo_le_i16(nullptr, 16U, 0U, 1) != rt::ErrorCode::invalid_argument ||
+            write_pdo_le_u32(nullptr, 16U, 0U, 1U) != rt::ErrorCode::invalid_argument ||
+            read_pdo_le_i16(nullptr, 16U, 0U).error() != rt::ErrorCode::invalid_argument ||
+            read_pdo_le_u32(nullptr, 16U, 0U).error() != rt::ErrorCode::invalid_argument ||
+            write_pdo_le_i16(ext, 16U, 15U, 1) != rt::ErrorCode::out_of_range ||
+            write_pdo_le_u32(ext, 16U, 13U, 1U) != rt::ErrorCode::out_of_range ||
+            write_pdo_le_u32(ext, 33U, 0U, 1U) != rt::ErrorCode::out_of_range ||
+            read_pdo_le_i16(ext, 16U, 15U).error() != rt::ErrorCode::out_of_range ||
+            read_pdo_le_u32(ext, 16U, 13U).error() != rt::ErrorCode::out_of_range ||
+            read_pdo_le_i16(ext, 33U, 0U).error() != rt::ErrorCode::out_of_range ||
+            std::memcmp(ext_snap, ext, sizeof(ext)) != 0)
+        {
+            return fail("KB-125 le_i16/le_u32 null/bounds rejection");
+        }
     }
 
     // Out-of-bounds and null pointer checks must not mutate the buffer.

@@ -10,6 +10,8 @@ option(PLCOPEN_SMOKE_REQUIRE_H1
        "Require the unreleased H1 synchronized joint stream install surface" ON)
 option(PLCOPEN_SMOKE_REQUIRE_H3
        "Require the unreleased H3 fixed-base dynamics install surface" ON)
+option(PLCOPEN_SMOKE_REQUIRE_CIA402_BRIDGE
+       "Require the CiA402 fieldbus bridge install surface" ON)
 
 find_package(plcopen REQUIRED CONFIG)
 
@@ -35,4 +37,11 @@ if(PLCOPEN_SMOKE_REQUIRE_H3)
 else()
     target_compile_definitions(plcopen_find_package_smoke
                                PRIVATE PLCOPEN_SMOKE_REQUIRE_H3=0)
+endif()
+if(PLCOPEN_SMOKE_REQUIRE_CIA402_BRIDGE)
+    target_compile_definitions(plcopen_find_package_smoke
+                               PRIVATE PLCOPEN_SMOKE_REQUIRE_CIA402_BRIDGE=1)
+else()
+    target_compile_definitions(plcopen_find_package_smoke
+                               PRIVATE PLCOPEN_SMOKE_REQUIRE_CIA402_BRIDGE=0)
 endif()

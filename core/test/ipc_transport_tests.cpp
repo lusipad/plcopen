@@ -41,6 +41,10 @@ int fail(const char *name)
 
 int check_layout_and_header_validation()
 {
+    static_assert(sizeof(adapters::ipc::TransportHeader) == 128,
+                  "X5 TransportHeader ABI must stay 128 bytes");
+    static_assert(sizeof(adapters::ipc::ServoIpcRegion<8>) == 9344,
+                  "X5 ServoIpcRegion<8> ABI must stay 9344 bytes");
     static_assert(sizeof(adapters::ipc::ServoSetpointWire) == 80, "X5 setpoint wire size is ABI");
     static_assert(sizeof(adapters::ipc::ServoFeedbackWire) == 40, "X5 feedback wire size is ABI");
     static_assert(sizeof(adapters::ipc::ServoSetpointFrame) == 656,
@@ -199,8 +203,11 @@ int check_ring_owner_fifo_and_wrap()
     rt::IpcSpscRing<std::uint64_t, 2> ring{};
     ring.initialize();
     std::uint64_t value = 0;
-    if(ring.push(11, 1) != rt::IpcStatus::invalid_owner || !ring.claim_writer(11) ||
-       ring.claim_writer(12) || !ring.claim_reader(21) || ring.claim_reader(22) ||
+    if(ring.has_writer() || ring.has_reader() ||
+       ring.push(11, 1) != rt::IpcStatus::invalid_owner || !ring.claim_writer(11) ||
+       !ring.has_writer() || ring.has_reader() ||
+       ring.claim_writer(12) || !ring.claim_reader(21) || !ring.has_reader() ||
+       ring.claim_reader(22) ||
        ring.pop(21, value) != rt::IpcStatus::empty || ring.push(11, 1) != rt::IpcStatus::ok ||
        ring.push(11, 2) != rt::IpcStatus::ok || ring.push(11, 3) != rt::IpcStatus::full ||
        ring.pop(21, value) != rt::IpcStatus::ok || value != 1 ||
@@ -261,7 +268,7 @@ int check_snapshot_commit_and_bounded_read()
 {
     rt::IpcDoubleBuffer<IntegrityPayload> snapshot{};
     snapshot.initialize();
-    if(!snapshot.claim_writer(7)) {
+    if(snapshot.has_writer() || !snapshot.claim_writer(7) || !snapshot.has_writer()) {
         return fail("X5-A05 snapshot writer claimed");
     }
     IntegrityPayload value{};

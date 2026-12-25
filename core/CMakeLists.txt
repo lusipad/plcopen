@@ -13,11 +13,11 @@ target_compile_features(plcopen_core INTERFACE cxx_std_17)
 target_compile_options(
     plcopen_core
     INTERFACE
-        "$<$<CXX_COMPILER_ID:MSVC>:/fp:strict>"
-        "$<$<CXX_COMPILER_ID:GNU>:-fno-fast-math>"
-        "$<$<CXX_COMPILER_ID:GNU>:-ffp-contract=off>"
-        "$<$<CXX_COMPILER_ID:GNU>:-frounding-math>"
-        "$<$<CXX_COMPILER_ID:Clang,AppleClang>:-ffp-model=strict>")
+        "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_ID:MSVC>>:/fp:strict>"
+        "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_ID:GNU>>:-fno-fast-math>"
+        "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_ID:GNU>>:-ffp-contract=off>"
+        "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_ID:GNU>>:-frounding-math>"
+        "$<$<AND:$<COMPILE_LANGUAGE:CXX>,$<CXX_COMPILER_ID:Clang,AppleClang>>:-ffp-model=strict>")
 set_target_properties(plcopen_core PROPERTIES EXPORT_NAME plcopen)
 
 function(plcopen_core_rt_compile_options target)

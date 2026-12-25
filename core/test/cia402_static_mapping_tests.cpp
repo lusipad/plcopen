@@ -16,6 +16,7 @@ using adapters::Cia402ModeCsp;
 using adapters::Cia402ModeDisplaySource;
 using adapters::Cia402ObjActualPosition;
 using adapters::Cia402ObjControlword;
+using adapters::Cia402ObjErrorCode;
 using adapters::Cia402ObjModeDisplay;
 using adapters::Cia402ObjModeOperation;
 using adapters::Cia402ObjPadding;
@@ -29,13 +30,17 @@ using adapters::Cia402StaticPdoMapper;
 using adapters::Cia402StepOutcome;
 using adapters::compare_pdo_traces;
 using adapters::read_pdo_i8;
+using adapters::read_pdo_le_i16;
 using adapters::read_pdo_le_i32;
 using adapters::read_pdo_le_u16;
+using adapters::read_pdo_le_u32;
 using adapters::validate_drive_profile;
 using adapters::verify_static_drive_admission;
 using adapters::write_pdo_i8;
+using adapters::write_pdo_le_i16;
 using adapters::write_pdo_le_i32;
 using adapters::write_pdo_le_u16;
+using adapters::write_pdo_le_u32;
 
 int fail(const char *reason)
 {
@@ -497,12 +502,130 @@ int check_end_to_end_sv660n_offline_chain()
     return 0;
 }
 
+int check_kb125_rx_defaults_and_error_code_603f()
+{
+    const auto f2 = make_f2_minimal_profile();
+    const auto sv660_base = make_sv660n_1702_1b02_fixture();
+
+    // 1. Unadmitted mapper must report has_error_code_603f() == false and precondition_failed.
+    {
+        Cia402StaticPdoMapper unadmitted;
+        std::uint8_t tx[25] = {};
+        std::uint16_t code = 0xFFFFU;
+        if (unadmitted.has_error_code_603f() ||
+            unadmitted.unpack_error_code_603f(tx, 25U, code) !=
+                rt::ErrorCode::precondition_failed ||
+            code != 0U)
+        {
+            return fail("KB-125 unadmitted mapper 0x603F precondition");
+        }
+    }
+
+    // 2. Profile without 0x603F (F2 6/6) -> has_error_code_603f() == false, unpack -> unsupported.
+    {
+        Cia402StaticPdoMapper f2_mapper;
+        if (f2_mapper.admit(f2, matching_readback(f2)) != rt::ErrorCode::ok)
+        {
+            return fail("KB-125 F2 admit");
+        }
+        std::uint8_t tx[6] = {};
+        std::uint16_t code = 0x1234U;
+        if (f2_mapper.has_error_code_603f() ||
+            f2_mapper.unpack_error_code_603f(tx, 6U, code) != rt::ErrorCode::unsupported ||
+            code != 0U)
+        {
+            return fail("KB-125 F2 missing 0x603F must return unsupported");
+        }
+    }
+
+    // 3. Invalid 0x603F bit_length (!= 16) must be rejected at validate_drive_profile.
+    {
+        auto bad_603f = sv660_base;
+        bad_603f.tx_entries[0] = {Cia402ObjErrorCode, 0x00U, 32U, 0U};
+        bad_603f.tx_entries[1].byte_offset = 4U;
+        bad_603f.tx_entries[2].byte_offset = 6U;
+        bad_603f.tx_entries[3].byte_offset = 10U;
+        bad_603f.tx_entries[4].byte_offset = 12U;
+        bad_603f.tx_entries[5].byte_offset = 16U;
+        bad_603f.tx_entries[6].byte_offset = 17U;
+        bad_603f.tx_entries[7].byte_offset = 19U;
+        bad_603f.tx_entries[8].byte_offset = 23U;
+        bad_603f.tx_byte_length = 27U;
+        if (validate_drive_profile(bad_603f) != rt::ErrorCode::invalid_argument)
+        {
+            return fail("KB-125 32-bit 0x603F must be rejected");
+        }
+    }
+
+    // 4. SV660N 0x1702/0x1B02 with use_rx_default_bytes=true preserves 0x607F/0x6071 defaults
+    //    while overwriting 0x6040, 0x607A, 0x6060; and unpacks 0x603F error code cleanly.
+    {
+        auto sv660 = sv660_base;
+        sv660.use_rx_default_bytes = true;
+        // Fill 0x6071 (offset 10, i16) = -250 and 0x607F (offset 15, u32) = 0x00123456.
+        // Also put sentinel bytes into 0x6040/0x607A/0x6060 to confirm pack_rx overwrites them.
+        std::memset(sv660.rx_default_bytes, 0xAA, 19U);
+        if (write_pdo_le_i16(sv660.rx_default_bytes, 19U, 10U, static_cast<std::int16_t>(-250)) !=
+                rt::ErrorCode::ok ||
+            write_pdo_le_u32(sv660.rx_default_bytes, 19U, 15U, 0x00123456U) != rt::ErrorCode::ok)
+        {
+            return fail("KB-125 seed rx_default_bytes");
+        }
+
+        Cia402StaticPdoMapper mapper;
+        if (mapper.admit(sv660, matching_readback(sv660)) != rt::ErrorCode::ok ||
+            !mapper.has_error_code_603f())
+        {
+            return fail("KB-125 admit SV660N with rx_default_bytes and 0x603F");
+        }
+
+        std::uint8_t rx[19] = {};
+        std::uint8_t rx_len = 0U;
+        if (mapper.pack_rx(0x000FU, -64536, rx, sizeof(rx), rx_len) != rt::ErrorCode::ok ||
+            rx_len != 19U || read_pdo_le_u16(rx, 19U, 0U).value() != 0x000FU ||
+            read_pdo_le_i32(rx, 19U, 2U).value() != -64536 ||
+            read_pdo_le_i16(rx, 19U, 10U).value() != -250 ||
+            read_pdo_i8(rx, 19U, 12U).value() != Cia402ModeCsp ||
+            read_pdo_le_u32(rx, 19U, 15U).value() != 0x00123456U)
+        {
+            return fail("KB-125 pack_rx failed to preserve rx_default_bytes");
+        }
+
+        // Default use_rx_default_bytes=false still zeroes non-core slots (zero regression).
+        Cia402StaticPdoMapper default_mapper;
+        if (default_mapper.admit(sv660_base, matching_readback(sv660_base)) != rt::ErrorCode::ok ||
+            default_mapper.pack_rx(0x000FU, -64536, rx, sizeof(rx), rx_len) != rt::ErrorCode::ok ||
+            read_pdo_le_u32(rx, 19U, 15U).value() != 0U ||
+            read_pdo_le_i16(rx, 19U, 10U).value() != 0)
+        {
+            return fail("KB-125 default use_rx_default_bytes=false must zero non-core slots");
+        }
+
+        // Unpack 0x603F positive & boundary checks.
+        std::uint8_t tx[25] = {};
+        (void)write_pdo_le_u16(tx, 25U, 0U, 0x7300U);
+        std::uint16_t err_code = 0U;
+        if (mapper.unpack_error_code_603f(tx, 25U, err_code) != rt::ErrorCode::ok ||
+            err_code != 0x7300U ||
+            mapper.unpack_error_code_603f(nullptr, 25U, err_code) !=
+                rt::ErrorCode::invalid_argument ||
+            err_code != 0U ||
+            mapper.unpack_error_code_603f(tx, 24U, err_code) != rt::ErrorCode::out_of_range ||
+            err_code != 0U)
+        {
+            return fail("KB-125 unpack_error_code_603f checks");
+        }
+    }
+    return 0;
+}
+
 } // namespace
 
 int main()
 {
     if (check_profile_validation() != 0 || check_seven_mismatch_rejections() != 0 ||
-        check_end_to_end_sv660n_offline_chain() != 0)
+        check_end_to_end_sv660n_offline_chain() != 0 ||
+        check_kb125_rx_defaults_and_error_code_603f() != 0)
     {
         return 1;
     }

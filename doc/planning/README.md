@@ -20,7 +20,9 @@
 | [v0.21.0-release-draft.md](v0.21.0-release-draft.md) | v0.21.0 版本判断、发布门禁与执行记录；面向用户的双语发布记录见 [`docs/releases/v0.21.0.md`](../../docs/releases/v0.21.0.md) / [`docs.zh/releases/v0.21.0.md`](../../docs.zh/releases/v0.21.0.md) | **已发布（2026-07-30）** |
 | [long-term-plan.md](long-term-plan.md) | 商业化战略：第 0 章 S0-S3 关键路径（现行）、商用级定义、收入模型、风险与 KPI、技术难点 T1-T12、算法权衡 | **第 7 稿（2026-07-06 重基线）**，季度复盘 KPI |
 | [phase-b-software-work-breakdown.md](phase-b-software-work-breakdown.md) | Phase B 纯软件拆解（BS1-BS6 已全部完成）+ 硬件延后清单与触发条件 | 已收口，留触发清单 |
-| [EtherCAT 跨平台接入计划](ethercat-igh-work-breakdown.md) | 汇川 CiA402、Windows / Linux 共用 SOEM、1 ms 周期目标、台架性能验收与闭源应用交付 | 方向已确认，主仓纯软件前置已全量闭合，真机待验证（2026-12-24） |
+| [EtherCAT 跨平台接入计划](ethercat-igh-work-breakdown.md) | 汇川 CiA402、Windows / Linux 共用 SOEM、1 ms 周期目标、台架性能验收与闭源应用交付 | 方向已确认，主仓纯软件前置与 `KB-125` 宿主接缝加固已全量闭合，真机待验证（2026-12-25） |
+| [F1 跨平台 SOEM 主站宿主接入语义矩阵](../compliance/f1-soem-host-semantics.md) | 独立仓 `plcopen-fieldbus` 消费边界、D1～D6（含 `KB-125` 伴生控制通道、RxPDO 初值与 SOEM 回调细则）、退出码 `0`～`8`、R01～R16 拒绝规则与第 8/9 项验收 | **草案，待维护者批准（2026-12-25 同步 `KB-125`）** |
+| [F1 现场总线第三方许可证与交付组合核对清单](f1-fieldbus-license-checklist.md) | SOEM 2.x / Npcap / IgH 1.6 / `ecat-enablekit` 一手条款、四种交付组合对比与 5 项人工拍板检查单 | **草案，待维护者人工法务核验（2026-12-24）** |
 | [汇川驱动选型预审](inovance-drive-compatibility.md) | SV660N 候选的 1 ms CSP 资料、PDO 布局和身份冲突 | 型号、固件和 ESI 待核（2026-12-12） |
 | [robot-integration.md](robot-integration.md) | 机器人集成蓝图：形态可行性、参考架构、差距→计划映射 | 现行 |
 | [SO-ARM101 回放与断流停车实验](../design/so101-joint-replay-experiment.md) | R2 场景、A/B 对照条件、编码器实测指标及采用判据 | 设计草案，待真机验证 |
@@ -58,4 +60,4 @@
 
 ---
 
-*本索引最后更新：2026-12-24（同步 EtherCAT 主仓纯软件前置与主计划状态，修复索引表结构）*
+*本索引最后更新：2026-12-25（补列 F1 宿主语义矩阵与许可证核对清单草案入口，同步 `KB-125` 宿主接缝加固状态）*

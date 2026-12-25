@@ -184,6 +184,7 @@ struct A2Sv660nSim
             }
         }
         std::memset(tx_out, 0, 25U);
+        (void)adapters::write_pdo_le_u16(tx_out, 25U, 0U, 0x7300U);
         (void)adapters::write_pdo_le_u16(tx_out, 25U, 2U, self->statusword());
         (void)adapters::write_pdo_le_i32(tx_out, 25U, 4U, self->counts);
         (void)adapters::write_pdo_i8(tx_out, 25U, 14U, adapters::Cia402ModeCsp);
@@ -742,6 +743,7 @@ int main(int argc, char **argv)
     static adapters::Cia402FieldbusBridge kb120_direct_bridge;
     static adapters::Cia402FieldbusBridge kb120_ipc_bridge;
     static adapters::ipc::ServoIpcRegion<8> kb120_ipc_region{};
+    static adapters::Cia402IpcControlChannel kb125_ctrl_channel{};
     static axis::AxisModel kb120_direct_axis;
     static axis::AxisModel kb120_ipc_exec_axis;
     static axis::AxisModel kb120_ipc_bus_axis;
@@ -773,6 +775,8 @@ int main(int argc, char **argv)
         kb120_profile.rx_entries[4] = {adapters::Cia402ObjModeOperation, 0U, 8U, 12U};
         kb120_profile.rx_entries[5] = {adapters::Cia402ObjTouchProbeFunction, 0U, 16U, 13U};
         kb120_profile.rx_entries[6] = {0x607FU, 0U, 32U, 15U};
+        kb120_profile.use_rx_default_bytes = true;
+        (void)adapters::write_pdo_le_u32(kb120_profile.rx_default_bytes, 19U, 15U, 0x00112233U);
         kb120_profile.assigned_tx_pdo = 0x1B02U;
         kb120_profile.tx_byte_length = 25U;
         kb120_profile.tx_entry_count = 9U;
@@ -832,12 +836,16 @@ int main(int argc, char **argv)
 
         adapters::Cia402FieldbusBridgeConfig icfg = dcfg;
         icfg.exchange_ctx = &kb120_ipc_sim;
+        kb125_ctrl_channel.reset();
         if (kb120_direct_bridge.configure(dcfg) != rt::ErrorCode::ok ||
             kb120_ipc_bridge.configure(icfg) != rt::ErrorCode::ok ||
             !kb120_ipc_region.initialize(1U, 1000000ULL, 1ULL) ||
             !adapters::Cia402FieldbusBridge::claim_ipc_bus_owners(kb120_ipc_region, kb120_owners) ||
             !adapters::Cia402FieldbusBridge::claim_ipc_executor_owners(kb120_ipc_region,
                                                                        kb120_owners) ||
+            !kb125_ctrl_channel.claim_executor(
+                adapters::Cia402IpcControlChannel::DefaultExecutorOwner) ||
+            !kb125_ctrl_channel.claim_bus(adapters::Cia402IpcControlChannel::DefaultBusOwner) ||
             !kb120_ipc_region.transition(adapters::ipc::TransportState::priming,
                                          adapters::ipc::TransportState::running))
         {
@@ -858,15 +866,22 @@ int main(int argc, char **argv)
             kb120_cmd.probe_function_60b8 = 0x0011U;
             if (kb120_direct_bridge.step_direct(kb120_direct_axis, kb120_cmd, kb120_direct_res) !=
                     rt::ErrorCode::ok ||
-                kb120_ipc_bridge.step_ipc_lockstep(kb120_ipc_region, kb120_ipc_exec_axis,
-                                                   kb120_ipc_bus_axis, kb120_cmd, kb120_ipc_res,
-                                                   kb120_owners) != rt::ErrorCode::ok ||
+                kb120_ipc_bridge.step_ipc_lockstep(kb120_ipc_region, kb125_ctrl_channel,
+                                                   kb120_ipc_exec_axis, kb120_ipc_bus_axis,
+                                                   kb120_cmd, kb120_ipc_res, kb120_owners) !=
+                    rt::ErrorCode::ok ||
+                !kb120_direct_res.transport_ok || !kb120_direct_res.sample_valid ||
+                !kb120_direct_res.has_error_code_603f ||
+                kb120_direct_res.error_code_603f != 0x7300U ||
+                !kb120_ipc_res.has_error_code_603f || kb120_ipc_res.error_code_603f != 0x7300U ||
+                adapters::read_pdo_le_u32(kb120_ipc_res.trace.rx_bytes, 19U, 15U).value() !=
+                    0x00112233U ||
                 !adapters::compare_pdo_traces(&kb120_direct_res.trace, 1U, &kb120_ipc_res.trace,
                                               1U)
                      .matched)
             {
                 g_frozen = false;
-                return fail("kb120 fieldbus bridge frozen direct/ipc lockstep");
+                return fail("kb120/kb125 fieldbus bridge frozen direct/ipc lockstep");
             }
             adapters::Cia402TouchProbeSample probe_sample{};
             adapters::Cia402ProbeVerifyResult probe_verify{};

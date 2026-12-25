@@ -28,7 +28,11 @@
 #define PLCOPEN_SMOKE_HAS_SERIAL_CHAIN 0
 #endif
 
-#if __has_include("adapters/cia402_fieldbus_bridge.h") && __has_include("adapters/cia402_dc_sync.h")
+#if PLCOPEN_SMOKE_REQUIRE_CIA402_BRIDGE
+#include "adapters/cia402_dc_sync.h"
+#include "adapters/cia402_fieldbus_bridge.h"
+#define PLCOPEN_SMOKE_HAS_CIA402_BRIDGE 1
+#elif __has_include("adapters/cia402_fieldbus_bridge.h") && __has_include("adapters/cia402_dc_sync.h")
 #include "adapters/cia402_dc_sync.h"
 #include "adapters/cia402_fieldbus_bridge.h"
 #define PLCOPEN_SMOKE_HAS_CIA402_BRIDGE 1
@@ -254,13 +258,34 @@ bool verify_cia402_fieldbus_stack()
     adapters::Cia402FieldbusBridgeConfig ipc_cfg = cfg;
     ipc_cfg.exchange_ctx = &ipc_slave;
 
+    std::uint8_t codec_buf[8] = {};
+    if (adapters::write_pdo_le_u32(codec_buf, sizeof(codec_buf), 1U, 0x12345678U) !=
+            rt::ErrorCode::ok ||
+        adapters::read_pdo_le_u32(codec_buf, sizeof(codec_buf), 1U).value() != 0x12345678U ||
+        adapters::write_pdo_le_i16(codec_buf, sizeof(codec_buf), 5U, static_cast<std::int16_t>(-321)) !=
+            rt::ErrorCode::ok ||
+        adapters::read_pdo_le_i16(codec_buf, sizeof(codec_buf), 5U).value() != -321)
+    {
+        return false;
+    }
+
     static adapters::ipc::ServoIpcRegion<8> region{};
+    static adapters::Cia402IpcControlChannel control_channel{};
     const adapters::Cia402IpcOwners owners{};
+    control_channel.reset();
     if (direct_bridge.configure(cfg) != rt::ErrorCode::ok ||
         ipc_bridge.configure(ipc_cfg) != rt::ErrorCode::ok ||
         !region.initialize(1U, 1000000ULL, 1ULL) ||
+        region.setpoints.has_writer() || region.setpoints.has_reader() ||
+        region.status.has_writer() || control_channel.has_executor() ||
+        control_channel.has_bus() ||
         !adapters::Cia402FieldbusBridge::claim_ipc_bus_owners(region, owners) ||
         !adapters::Cia402FieldbusBridge::claim_ipc_executor_owners(region, owners) ||
+        !control_channel.claim_executor(adapters::Cia402IpcControlChannel::DefaultExecutorOwner) ||
+        !control_channel.claim_bus(adapters::Cia402IpcControlChannel::DefaultBusOwner) ||
+        !region.setpoints.has_writer() || !region.setpoints.has_reader() ||
+        !region.status.has_writer() || !control_channel.has_executor() ||
+        !control_channel.has_bus() ||
         !region.transition(adapters::ipc::TransportState::priming,
                            adapters::ipc::TransportState::running))
     {
@@ -288,8 +313,12 @@ bool verify_cia402_fieldbus_stack()
         adapters::Cia402BridgeStepResult d_res{};
         adapters::Cia402BridgeStepResult i_res{};
         if (direct_bridge.step_direct(direct_axis, cmd, d_res) != rt::ErrorCode::ok ||
-            ipc_bridge.step_ipc_lockstep(region, ipc_exec_axis, ipc_bus_axis, cmd, i_res, owners) !=
-                rt::ErrorCode::ok)
+            ipc_bridge.step_ipc_lockstep(region, control_channel, ipc_exec_axis, ipc_bus_axis, cmd,
+                                         i_res, owners) != rt::ErrorCode::ok ||
+            !d_res.transport_ok || !d_res.sample_valid || !i_res.transport_ok ||
+            !i_res.sample_valid || d_res.statusword != i_res.statusword ||
+            d_res.raw_position_counts != i_res.raw_position_counts ||
+            d_res.mode_display != adapters::Cia402ModeCsp)
         {
             return false;
         }
@@ -297,6 +326,8 @@ bool verify_cia402_fieldbus_stack()
         ipc_traces[k] = i_res.trace;
     }
     return direct_axis.powered() && ipc_bus_axis.powered() && ipc_exec_axis.powered() &&
+           direct_bridge.pending_rx_bytes() != nullptr && direct_bridge.pending_rx_length() == 6U &&
+           direct_bridge.last_exchange_meta().has_sequence &&
            direct_traces[3].outcome == adapters::Cia402StepOutcome::aligned &&
            direct_traces[4].outcome == adapters::Cia402StepOutcome::sent &&
            direct_traces[5].outcome == adapters::Cia402StepOutcome::idle &&

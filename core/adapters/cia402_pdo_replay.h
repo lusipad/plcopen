@@ -65,6 +65,38 @@ inline rt::Result<std::uint16_t> read_pdo_le_u16(const std::uint8_t *buffer, std
     return rt::Result<std::uint16_t>::success(value);
 }
 
+inline rt::Result<std::int16_t> read_pdo_le_i16(const std::uint8_t *buffer, std::size_t pdo_length,
+                                                std::size_t byte_offset) noexcept
+{
+    const rt::ErrorCode check = detail::check_pdo_slice(buffer, pdo_length, byte_offset, 2U);
+    if (check != rt::ErrorCode::ok)
+    {
+        return rt::Result<std::int16_t>::failure(check);
+    }
+    const std::uint16_t bits = static_cast<std::uint16_t>(buffer[byte_offset]) |
+                               static_cast<std::uint16_t>(
+                                   static_cast<std::uint16_t>(buffer[byte_offset + 1U]) << 8U);
+    std::int16_t value = 0;
+    std::memcpy(&value, &bits, sizeof(value));
+    return rt::Result<std::int16_t>::success(value);
+}
+
+inline rt::Result<std::uint32_t> read_pdo_le_u32(const std::uint8_t *buffer, std::size_t pdo_length,
+                                                 std::size_t byte_offset) noexcept
+{
+    const rt::ErrorCode check = detail::check_pdo_slice(buffer, pdo_length, byte_offset, 4U);
+    if (check != rt::ErrorCode::ok)
+    {
+        return rt::Result<std::uint32_t>::failure(check);
+    }
+    const std::uint32_t value =
+        static_cast<std::uint32_t>(buffer[byte_offset]) |
+        (static_cast<std::uint32_t>(buffer[byte_offset + 1U]) << 8U) |
+        (static_cast<std::uint32_t>(buffer[byte_offset + 2U]) << 16U) |
+        (static_cast<std::uint32_t>(buffer[byte_offset + 3U]) << 24U);
+    return rt::Result<std::uint32_t>::success(value);
+}
+
 inline rt::Result<std::int32_t> read_pdo_le_i32(const std::uint8_t *buffer, std::size_t pdo_length,
                                                 std::size_t byte_offset) noexcept
 {
@@ -106,6 +138,36 @@ inline rt::ErrorCode write_pdo_le_u16(std::uint8_t *buffer, std::size_t pdo_leng
     }
     buffer[byte_offset] = static_cast<std::uint8_t>(value & 0xFFU);
     buffer[byte_offset + 1U] = static_cast<std::uint8_t>((value >> 8U) & 0xFFU);
+    return rt::ErrorCode::ok;
+}
+
+inline rt::ErrorCode write_pdo_le_i16(std::uint8_t *buffer, std::size_t pdo_length,
+                                      std::size_t byte_offset, std::int16_t value) noexcept
+{
+    const rt::ErrorCode check = detail::check_pdo_slice(buffer, pdo_length, byte_offset, 2U);
+    if (check != rt::ErrorCode::ok)
+    {
+        return check;
+    }
+    std::uint16_t bits = 0U;
+    std::memcpy(&bits, &value, sizeof(bits));
+    buffer[byte_offset] = static_cast<std::uint8_t>(bits & 0xFFU);
+    buffer[byte_offset + 1U] = static_cast<std::uint8_t>((bits >> 8U) & 0xFFU);
+    return rt::ErrorCode::ok;
+}
+
+inline rt::ErrorCode write_pdo_le_u32(std::uint8_t *buffer, std::size_t pdo_length,
+                                      std::size_t byte_offset, std::uint32_t value) noexcept
+{
+    const rt::ErrorCode check = detail::check_pdo_slice(buffer, pdo_length, byte_offset, 4U);
+    if (check != rt::ErrorCode::ok)
+    {
+        return check;
+    }
+    buffer[byte_offset] = static_cast<std::uint8_t>(value & 0xFFU);
+    buffer[byte_offset + 1U] = static_cast<std::uint8_t>((value >> 8U) & 0xFFU);
+    buffer[byte_offset + 2U] = static_cast<std::uint8_t>((value >> 16U) & 0xFFU);
+    buffer[byte_offset + 3U] = static_cast<std::uint8_t>((value >> 24U) & 0xFFU);
     return rt::ErrorCode::ok;
 }
 

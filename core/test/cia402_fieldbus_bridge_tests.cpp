@@ -24,7 +24,10 @@ using adapters::Cia402CwSwitchOn;
 using adapters::Cia402ExchangeMeta;
 using adapters::Cia402FieldbusBridge;
 using adapters::Cia402FieldbusBridgeConfig;
+using adapters::Cia402IpcControlChannel;
+using adapters::Cia402IpcControlFrame;
 using adapters::Cia402IpcOwners;
+using adapters::is_valid_ipc_control_frame;
 using adapters::Cia402ModeCsp;
 using adapters::Cia402ModeDisplaySource;
 using adapters::Cia402ObjActualPosition;
@@ -53,13 +56,17 @@ using adapters::Cia402TouchProbeSample;
 using adapters::compare_pdo_traces;
 using adapters::compute_pdo_trace_digest;
 using adapters::read_pdo_i8;
+using adapters::read_pdo_le_i16;
 using adapters::read_pdo_le_i32;
 using adapters::read_pdo_le_u16;
+using adapters::read_pdo_le_u32;
 using adapters::unpack_touch_probe_tx;
 using adapters::verify_probe_latch_capture;
 using adapters::write_pdo_i8;
+using adapters::write_pdo_le_i16;
 using adapters::write_pdo_le_i32;
 using adapters::write_pdo_le_u16;
+using adapters::write_pdo_le_u32;
 
 static_assert(sizeof(adapters::ipc::TransportHeader) == 128U,
               "X5 TransportHeader ABI must stay untouched");
@@ -181,6 +188,7 @@ struct VirtualSv660nSlave
     std::uint16_t probe_function_60b8 = 0U;
     std::uint16_t probe_status_60b9 = 0U;
     std::int32_t probe_latch_pos_60ba = 0;
+    std::uint16_t error_code_603f = 0U;
     std::uint16_t next_wkc = 2U;
     std::uint64_t next_sequence = 100U;
     bool stationary = true;
@@ -200,6 +208,7 @@ struct VirtualSv660nSlave
         probe_function_60b8 = 0U;
         probe_status_60b9 = 0U;
         probe_latch_pos_60ba = 0;
+        error_code_603f = 0U;
         next_wkc = 2U;
         next_sequence = 100U;
         stationary = true;
@@ -256,6 +265,7 @@ struct VirtualSv660nSlave
         }
         const std::int32_t pos = inject_glitch ? glitch_counts : actual_counts();
         std::memset(tx_out, 0, 25U);
+        (void)write_pdo_le_u16(tx_out, 25U, 0U, error_code_603f);
         (void)write_pdo_le_u16(tx_out, 25U, 2U, sw);
         (void)write_pdo_le_i32(tx_out, 25U, 4U, pos);
         (void)write_pdo_i8(tx_out, 25U, 14U, mode_display_6061);
@@ -401,6 +411,21 @@ int check_configure_rejections_and_preconditions()
         if (bridge.configure(c) != rt::ErrorCode::invalid_argument || bridge.configured())
         {
             return fail("invalid coordinator scale must return invalid_argument");
+        }
+    }
+    // KB-125: coordinator.scale must match profile.scale (sign, magnitude, zero_offset).
+    {
+        auto c_mag = valid_cfg;
+        c_mag.coordinator.scale.counts_per_unit = -32768.0;
+        auto c_sign = valid_cfg;
+        c_sign.coordinator.scale.counts_per_unit = 65536.0;
+        auto c_zero = valid_cfg;
+        c_zero.coordinator.scale.zero_offset = 0;
+        if (bridge.configure(c_mag) != rt::ErrorCode::invalid_argument || bridge.configured() ||
+            bridge.configure(c_sign) != rt::ErrorCode::invalid_argument || bridge.configured() ||
+            bridge.configure(c_zero) != rt::ErrorCode::invalid_argument || bridge.configured())
+        {
+            return fail("KB-125 coordinator/profile scale mismatch must return invalid_argument");
         }
     }
 
@@ -2030,6 +2055,421 @@ int check_wkc_disable_stale_ladder_and_starvation_boundaries()
     return 0;
 }
 
+int check_kb125_companion_control_channel_drain_and_telemetry()
+{
+    static_assert(sizeof(Cia402IpcControlFrame) == 32U,
+                  "Cia402IpcControlFrame must stay 32 bytes");
+    static_assert(std::is_trivially_copyable_v<Cia402IpcControlFrame>,
+                  "Cia402IpcControlFrame must be trivially copyable");
+
+    // 1. Control frame validation & control channel owner / empty / corruption checks.
+    {
+        Cia402IpcControlFrame valid{};
+        valid.tick = 10ULL;
+        valid.request = static_cast<std::uint32_t>(Cia402BridgeRequest::enable);
+        valid.probe_function_60b8 = 0x0011U;
+        valid.has_target = 1U;
+        valid.motion_due = 0U;
+        valid.flags = 0xA5U;
+        if (!is_valid_ipc_control_frame(valid))
+        {
+            return fail("KB-125 valid Cia402IpcControlFrame rejected");
+        }
+
+        auto bad_req = valid;
+        bad_req.request = static_cast<std::uint32_t>(Cia402BridgeRequest::fault_reset) + 1U;
+        auto bad_target = valid;
+        bad_target.has_target = 2U;
+        auto bad_due = valid;
+        bad_due.motion_due = 2U;
+        auto bad_res0 = valid;
+        bad_res0.reserved[0] = 1U;
+        auto bad_res2 = valid;
+        bad_res2.reserved[2] = 0xFFU;
+        if (is_valid_ipc_control_frame(bad_req) || is_valid_ipc_control_frame(bad_target) ||
+            is_valid_ipc_control_frame(bad_due) || is_valid_ipc_control_frame(bad_res0) ||
+            is_valid_ipc_control_frame(bad_res2))
+        {
+            return fail("KB-125 invalid Cia402IpcControlFrame accepted");
+        }
+
+        static Cia402IpcControlChannel ch{};
+        ch.reset();
+        Cia402IpcControlFrame out{};
+        bool has_frame = true;
+        if (ch.has_executor() || ch.has_bus() || ch.claim_executor(0ULL) || ch.claim_bus(0ULL) ||
+            ch.publish(0x1003ULL, valid) != rt::ErrorCode::precondition_failed ||
+            ch.read_latest(0x2004ULL, out) != rt::ErrorCode::precondition_failed ||
+            !ch.claim_executor(0x1003ULL) || !ch.has_executor() || ch.claim_executor(0x1003ULL) ||
+            ch.claim_executor(0x1004ULL) || !ch.claim_bus(0x2004ULL) || !ch.has_bus() ||
+            ch.claim_bus(0x2004ULL) || ch.claim_bus(0x2005ULL) ||
+            ch.read_latest(0x2004ULL, out) != rt::ErrorCode::precondition_failed ||
+            ch.poll_latest(0x2004ULL, out, has_frame) != rt::ErrorCode::ok || has_frame ||
+            ch.publish(0x1003ULL, bad_req) != rt::ErrorCode::invalid_argument ||
+            ch.publish(0x9999ULL, valid) != rt::ErrorCode::precondition_failed ||
+            ch.publish(0x1003ULL, valid) != rt::ErrorCode::ok ||
+            ch.read_latest(0x9999ULL, out) != rt::ErrorCode::precondition_failed ||
+            ch.read_latest(0x2004ULL, out) != rt::ErrorCode::ok || out.tick != 10ULL ||
+            out.request != static_cast<std::uint32_t>(Cia402BridgeRequest::enable) ||
+            out.probe_function_60b8 != 0x0011U || out.has_target != 1U || out.motion_due != 0U ||
+            out.flags != 0xA5U)
+        {
+            return fail("KB-125 Cia402IpcControlChannel lifecycle checks");
+        }
+    }
+
+    // 2. True split-process companion control channel (enable, target + 0x60B8, fault_reset,
+    //    quick_stop, disable, non-zero rx_default_bytes, 0x603F telemetry, pending_rx/meta
+    //    accessors, and NO torque_direction/torque_mode borrowing) vs step_direct parity!
+    auto sv660 = make_sv660n_1702_1b02_profile();
+    sv660.use_rx_default_bytes = true;
+    (void)write_pdo_le_u32(sv660.rx_default_bytes, 19U, 15U, 0x0055AA33U); // 0x607F limit
+
+    Cia402StaticPdoMapper mapper;
+    if (mapper.admit(sv660, make_matching_readback(sv660)) != rt::ErrorCode::ok ||
+        !mapper.has_error_code_603f())
+    {
+        return fail("KB-125 admit SV660N mapper with rx_default_bytes");
+    }
+
+    constexpr std::int32_t InitCounts = -80920; // +1.25 mm
+    VirtualSv660nSlave d_slave{};
+    VirtualSv660nSlave i_slave{};
+    d_slave.initialize(InitCounts);
+    i_slave.initialize(InitCounts);
+
+    Cia402FieldbusBridge d_bridge;
+    Cia402FieldbusBridge i_bridge;
+    Cia402FieldbusBridgeConfig dcfg{};
+    dcfg.mapper = &mapper;
+    dcfg.profile = &sv660;
+    dcfg.coordinator.scale = sv660.scale;
+    dcfg.coordinator.guard.max_position_step = 4.0;
+    dcfg.coordinator.guard.max_consecutive_rejects = 2U;
+    dcfg.coordinator.confirm_timeout_cycles = 2U;
+    dcfg.exchange_fn = &VirtualSv660nSlave::exchange_cb;
+    dcfg.exchange_ctx = &d_slave;
+    dcfg.expected_wkc = 2U;
+    dcfg.max_ipc_starvation_cycles = 2U;
+
+    auto icfg = dcfg;
+    icfg.exchange_ctx = &i_slave;
+
+    static adapters::ipc::ServoIpcRegion<8> region{};
+    static Cia402IpcControlChannel ctrl{};
+    const Cia402IpcOwners owners{};
+    constexpr std::uint64_t CtrlExecOwner = 0x3101ULL;
+    constexpr std::uint64_t CtrlBusOwner = 0x3201ULL;
+    ctrl.reset();
+    if (d_bridge.configure(dcfg) != rt::ErrorCode::ok ||
+        i_bridge.configure(icfg) != rt::ErrorCode::ok ||
+        d_bridge.pending_rx_bytes() != nullptr || d_bridge.pending_rx_length() != 0U ||
+        !region.initialize(1U, 1000000ULL, 55ULL) ||
+        !Cia402FieldbusBridge::claim_ipc_bus_owners(region, owners) ||
+        !Cia402FieldbusBridge::claim_ipc_executor_owners(region, owners) ||
+        !ctrl.claim_executor(CtrlExecOwner) || !ctrl.claim_bus(CtrlBusOwner) ||
+        !region.transition(adapters::ipc::TransportState::priming,
+                           adapters::ipc::TransportState::running))
+    {
+        return fail("KB-125 setup companion IPC region and control channel");
+    }
+
+    static axis::AxisModel d_axis;
+    static axis::AxisModel i_exec_axis;
+    static axis::AxisModel i_bus_axis;
+    d_axis.set_power_feedback(false);
+    i_exec_axis.set_power_feedback(false);
+    i_bus_axis.set_power_feedback(false);
+
+    // 14 cycles:
+    // 0..3: enable ladder -> aligned at +1.25 mm
+    // 4: move +1.75 mm with probe_function_60b8 = 0x0011U (verify NO torque borrowing!)
+    // 5: powered idle (has_target = false, probe_function_60b8 = 0x0011U)
+    // 6: WKC = 0 dropout + error_code_603f = 0x7300U (untrusted under WKC=0 -> has_error_code_603f=false)
+    // 7: drive enters Fault (0x0008) with 0x603F = 0x7300U, WKC=2 -> fault_reset emits 0x0080 & exposes 0x7300U!
+    // 8: fault_reset cycle B -> reset_complete (0x603F cleared to 0)
+    // 9..12: re-enable ladder -> aligned
+    // 13: quick_stop -> emits 0x0002 over companion channel without bus passing local request!
+    constexpr std::size_t TotalCycles = 14U;
+    std::array<Cia402ProcessTraceRecord, TotalCycles> d_traces{};
+    std::array<Cia402ProcessTraceRecord, TotalCycles> i_traces{};
+
+    for (std::size_t k = 0U; k < TotalCycles; ++k)
+    {
+        Cia402BridgeCommand cmd{};
+        if (k <= 5U || (k >= 9U && k <= 12U))
+        {
+            cmd.request = Cia402BridgeRequest::enable;
+        }
+        else if (k == 6U)
+        {
+            cmd.request = Cia402BridgeRequest::enable;
+            cmd.has_target = true;
+            cmd.target_position = 2.50;
+        }
+        else if (k == 7U || k == 8U)
+        {
+            cmd.request = Cia402BridgeRequest::fault_reset;
+        }
+        else if (k == 13U)
+        {
+            cmd.request = Cia402BridgeRequest::quick_stop;
+        }
+
+        if (k == 4U)
+        {
+            cmd.has_target = true;
+            cmd.target_position = 1.75;
+            cmd.probe_function_60b8 = 0x0011U;
+        }
+        else if (k == 5U)
+        {
+            cmd.probe_function_60b8 = 0x0011U;
+        }
+
+        if (k == 6U)
+        {
+            d_slave.next_wkc = 0U;
+            i_slave.next_wkc = 0U;
+            d_slave.error_code_603f = 0x7300U;
+            i_slave.error_code_603f = 0x7300U;
+        }
+        else if (k == 7U)
+        {
+            d_slave.core.power.fault_event();
+            d_slave.core.power.fault_reaction_complete();
+            i_slave.core.power.fault_event();
+            i_slave.core.power.fault_reaction_complete();
+            d_slave.next_wkc = 2U;
+            i_slave.next_wkc = 2U;
+        }
+        else if (k == 8U)
+        {
+            d_slave.error_code_603f = 0U;
+            i_slave.error_code_603f = 0U;
+        }
+
+        Cia402BridgeStepResult dres{};
+        Cia402BridgeStepResult ires{};
+        if (d_bridge.step_direct(d_axis, cmd, dres) != rt::ErrorCode::ok)
+        {
+            return fail("KB-125 step_direct failed");
+        }
+        if ((k & 1U) == 0U)
+        {
+            if (i_bridge.bus_publish_feedback_to_ipc(region, owners) != rt::ErrorCode::ok)
+            {
+                return fail("KB-125 bus_publish_feedback_to_ipc failed");
+            }
+            // Verify last_exchange_meta() is immediately available after bus_publish_feedback_to_ipc!
+            if (!i_bridge.last_exchange_meta().has_sequence ||
+                !i_bridge.last_exchange_meta().dc_valid ||
+                i_bridge.last_exchange_meta().slave_dc_ns != dres.exchange_meta.slave_dc_ns)
+            {
+                return fail("KB-125 last_exchange_meta() mismatch after publish");
+            }
+            if (Cia402FieldbusBridge::executor_step_via_ipc(
+                    region, ctrl, i_exec_axis, cmd, owners, CtrlExecOwner) != rt::ErrorCode::ok)
+            {
+                return fail("KB-125 companion executor_step_via_ipc failed");
+            }
+            if (k == 4U || k == 5U)
+            {
+                // Verify companion path does NOT borrow torque_direction/torque_mode!
+                adapters::ipc::ServoSetpointFrame peek_sp{};
+                if (region.setpoints.pop(owners.setpoint_reader, peek_sp) != rt::IpcStatus::ok)
+                {
+                    return fail("KB-125 peek setpoint frame");
+                }
+                adapters::ServoSetpoints sp_dec[adapters::ipc::MaxAxes]{};
+                std::uint64_t sp_tick = 0ULL;
+                if (!adapters::ipc::decode_setpoints(peek_sp, sp_dec, 1U, sp_tick) ||
+                    sp_dec[0].torque_direction != axis::Direction::current ||
+                    sp_dec[0].torque_mode)
+                {
+                    return fail("KB-125 companion path polluted torque_direction or torque_mode");
+                }
+                if (region.setpoints.push(owners.setpoint_writer, peek_sp) != rt::IpcStatus::ok)
+                {
+                    return fail("KB-125 re-push peeked setpoint frame");
+                }
+            }
+            if (i_bridge.bus_consume_setpoint_from_ipc(region, ctrl, i_bus_axis, ires, owners,
+                                                       CtrlBusOwner) != rt::ErrorCode::ok)
+            {
+                return fail("KB-125 companion bus_consume_setpoint_from_ipc failed");
+            }
+        }
+        else
+        {
+            if (i_bridge.step_ipc_lockstep(region, ctrl, i_exec_axis, i_bus_axis, cmd, ires,
+                                           owners, CtrlExecOwner, CtrlBusOwner) !=
+                rt::ErrorCode::ok)
+            {
+                return fail("KB-125 companion step_ipc_lockstep failed");
+            }
+        }
+
+        // Verify non-zero rx_default_bytes (0x607F = 0x0055AA33U) is preserved on every cycle!
+        if (read_pdo_le_u32(dres.trace.rx_bytes, 19U, 15U).value() != 0x0055AA33U ||
+            read_pdo_le_u32(ires.trace.rx_bytes, 19U, 15U).value() != 0x0055AA33U ||
+            i_bridge.pending_rx_bytes() == nullptr || i_bridge.pending_rx_length() != 19U ||
+            std::memcmp(i_bridge.pending_rx_bytes(), ires.trace.rx_bytes, 19U) != 0)
+        {
+            return fail("KB-125 rx_default_bytes or pending_rx_bytes mismatch");
+        }
+
+        // Verify direct KB-121 & 0x603F telemetry fields.
+        if (k == 6U)
+        {
+            if (dres.transport_ok || dres.sample_valid || dres.has_error_code_603f ||
+                ires.transport_ok || ires.sample_valid || ires.has_error_code_603f)
+            {
+                return fail("KB-125 WKC=0 cycle must clear transport_ok/sample_valid/603f");
+            }
+        }
+        else
+        {
+            if (!dres.transport_ok || !dres.sample_valid || !ires.transport_ok ||
+                !ires.sample_valid || dres.statusword != ires.statusword ||
+                dres.raw_position_counts != ires.raw_position_counts ||
+                dres.mode_display != Cia402ModeCsp || ires.mode_display != Cia402ModeCsp ||
+                !dres.has_error_code_603f || !ires.has_error_code_603f ||
+                dres.error_code_603f != ires.error_code_603f)
+            {
+                return fail("KB-125 step result telemetry mismatch");
+            }
+            if (k == 7U && (dres.error_code_603f != 0x7300U || ires.error_code_603f != 0x7300U))
+            {
+                return fail("KB-125 fault cycle 0x603F code 0x7300 not exposed");
+            }
+        }
+
+        if (k == 5U && (d_slave.probe_function_60b8 != 0x0011U ||
+                        i_slave.probe_function_60b8 != 0x0011U))
+        {
+            return fail("KB-125 companion 0x60B8 did not reach slave on cycle 5");
+        }
+
+        d_traces[k] = dres.trace;
+        i_traces[k] = ires.trace;
+    }
+
+    if (!compare_pdo_traces(d_traces.data(), d_traces.size(), i_traces.data(), i_traces.size())
+             .matched ||
+        i_slave.probe_function_60b8 != 0U ||
+        read_pdo_le_u16(i_traces[4].rx_bytes, 19U, 13U).value() != 0x0011U ||
+        read_pdo_le_u16(i_traces[7].rx_bytes, 19U, 0U).value() != Cia402CwFaultReset ||
+        read_pdo_le_u16(i_traces[13].rx_bytes, 19U, 0U).value() != Cia402CwQuickStop)
+    {
+        return fail("KB-125 companion control channel direct vs IPC parity");
+    }
+
+    // 3. Bounded drain on executor burst: push 3 setpoints, bus consumes all 3 in 1 cycle
+    //    and lands directly on the latest target without lag!
+    {
+        VirtualSv660nSlave burst_slave{};
+        burst_slave.initialize(InitCounts);
+        Cia402FieldbusBridge burst_bridge;
+        auto bcfg = dcfg;
+        bcfg.exchange_ctx = &burst_slave;
+        static adapters::ipc::ServoIpcRegion<8> burst_region{};
+        static Cia402IpcControlChannel burst_ctrl{};
+        burst_ctrl.reset();
+        if (burst_bridge.configure(bcfg) != rt::ErrorCode::ok ||
+            !burst_region.initialize(1U, 1000000ULL, 88ULL) ||
+            !Cia402FieldbusBridge::claim_ipc_bus_owners(burst_region, owners) ||
+            !Cia402FieldbusBridge::claim_ipc_executor_owners(burst_region, owners) ||
+            !burst_ctrl.claim_executor(CtrlExecOwner) || !burst_ctrl.claim_bus(CtrlBusOwner) ||
+            !burst_region.transition(adapters::ipc::TransportState::priming,
+                                     adapters::ipc::TransportState::running))
+        {
+            return fail("KB-125 burst drain setup");
+        }
+        static axis::AxisModel b_exec_ax;
+        static axis::AxisModel b_bus_ax;
+        b_exec_ax.set_power_feedback(false);
+        b_bus_ax.set_power_feedback(false);
+        Cia402BridgeStepResult res{};
+        for (int k = 0; k < 4; ++k)
+        {
+            if (burst_bridge.step_ipc_lockstep(burst_region, burst_ctrl, b_exec_ax, b_bus_ax,
+                                               {Cia402BridgeRequest::enable}, res, owners,
+                                               CtrlExecOwner, CtrlBusOwner) != rt::ErrorCode::ok)
+            {
+                return fail("KB-125 burst drain enable");
+            }
+        }
+        if (burst_bridge.bus_publish_feedback_to_ipc(burst_region, owners) != rt::ErrorCode::ok)
+        {
+            return fail("KB-125 burst drain publish");
+        }
+        // Executor bursts 3 setpoint frames into region.setpoints before bus consumes!
+        const double burst_positions[3] = {1.30, 1.50, 1.80};
+        for (std::size_t idx = 0U; idx < 3U; ++idx)
+        {
+            adapters::ServoSetpoints sp[adapters::ipc::MaxAxes]{};
+            sp[0].position = burst_positions[idx];
+            adapters::ipc::ServoSetpointFrame sp_frame{};
+            if (!adapters::ipc::encode_setpoints(10ULL + static_cast<std::uint64_t>(idx), sp, 1U,
+                                                 sp_frame) ||
+                burst_region.setpoints.push(owners.setpoint_writer, sp_frame) != rt::IpcStatus::ok)
+            {
+                return fail("KB-125 push burst setpoint");
+            }
+        }
+        Cia402IpcControlFrame cf{};
+        cf.tick = 12ULL;
+        cf.request = static_cast<std::uint32_t>(Cia402BridgeRequest::enable);
+        cf.has_target = 1U;
+        if (burst_ctrl.publish(CtrlExecOwner, cf) != rt::ErrorCode::ok ||
+            burst_bridge.bus_consume_setpoint_from_ipc(burst_region, burst_ctrl, b_bus_ax, res,
+                                                       owners, CtrlBusOwner) != rt::ErrorCode::ok)
+        {
+            return fail("KB-125 bus_consume burst drain");
+        }
+        const std::int32_t expected_counts_180 = sv660.scale.encode(1.80).value();
+        adapters::ipc::ServoSetpointFrame leftover{};
+        if (res.target_counts != expected_counts_180 ||
+            burst_region.setpoints.pop(owners.setpoint_reader, leftover) != rt::IpcStatus::empty)
+        {
+            return fail("KB-125 burst drain did not jump to latest setpoint and empty ring");
+        }
+
+        // Wrong control_bus_owner rejected fail-closed and clears latched_tx_.active.
+        if (burst_bridge.bus_publish_feedback_to_ipc(burst_region, owners) != rt::ErrorCode::ok ||
+            burst_bridge.bus_consume_setpoint_from_ipc(burst_region, burst_ctrl, b_bus_ax, res,
+                                                       owners, 0x9999ULL) !=
+                rt::ErrorCode::precondition_failed)
+        {
+            return fail("KB-125 wrong control_bus_owner must fail-closed");
+        }
+
+        // Companion starvation reaches max_ipc_starvation_cycles (2) -> QuickStop 0x0002!
+        for (std::uint32_t s = 1U; s <= 2U; ++s)
+        {
+            if (burst_bridge.bus_publish_feedback_to_ipc(burst_region, owners) !=
+                    rt::ErrorCode::ok ||
+                burst_bridge.bus_consume_setpoint_from_ipc(burst_region, burst_ctrl, b_bus_ax, res,
+                                                           owners, CtrlBusOwner) !=
+                    rt::ErrorCode::ok)
+            {
+                return fail("KB-125 companion starvation cycle");
+            }
+            if (!res.starvation_detected || res.starvation_streak != s)
+            {
+                return fail("KB-125 companion starvation streak");
+            }
+        }
+        if (res.controlword != Cia402CwQuickStop ||
+            res.trace.outcome != Cia402StepOutcome::starved_fault)
+        {
+            return fail("KB-125 companion starvation did not trip QuickStop");
+        }
+    }
+    return 0;
+}
+
 } // namespace
 
 int main()
@@ -2042,7 +2482,8 @@ int main()
         check_powered_idle_direct_vs_ipc_parity() != 0 ||
         check_ipc_executor_guard_fault_and_reset_parity() != 0 ||
         check_probe_cycle0_baseline_and_wkc0_gating() != 0 ||
-        check_wkc_disable_stale_ladder_and_starvation_boundaries() != 0)
+        check_wkc_disable_stale_ladder_and_starvation_boundaries() != 0 ||
+        check_kb125_companion_control_channel_drain_and_telemetry() != 0)
     {
         return 1;
     }

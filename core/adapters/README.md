@@ -111,3 +111,12 @@ T28 反馈通道毒性防线（KB-105，`servo.h` + `feedback_guard.h`）：`bri
 （Debug/Release）与 WSL2 Ubuntu 24.04（GCC 13.3 / Clang 18.1.3 Release）下完成逐字节 CSV 等价与 `clang-tidy` 零告警验证。见
 [跨平台主程序矩阵](../../doc/compliance/cia402-cross-platform-runner-semantics.md)、`plcopen_core_cia402_cross_platform_replay_tests` 与
 `plcopen_core_cia402_single_axis_demo_smoke`。
+
+### F1 主仓宿主接缝与真机防坑加固（KB-125）
+
+为降低独立仓 `plcopen-fieldbus` 接入真实 SOEM 2.x（直连与跨进程 `X5` IPC 双形态）的宿主封装风险，主仓在不改动 `X5` `ServoIpcRegion<8>`（`9344/128` 字节）ABI、`KB-122` 锁定摘要 `0x7b48728487f1abff` 与 18 份黄金回放的前提下补齐以下公开能力：
+
+- **伴生双进程控制通道与通道可观测性**：[`cia402_fieldbus_bridge.h`](cia402_fieldbus_bridge.h) 新增 32 字节定长平凡可拷贝 `Cia402IpcControlFrame` 与基于 `rt::IpcDoubleBuffer` 的无锁 `Cia402IpcControlChannel`（配 `executor_step_via_ipc` / `bus_consume_setpoint_from_ipc` / `step_ipc_lockstep` 双进程重载），在独立两进程间直接传递 `Cia402BridgeRequest`、`probe_function_60b8`、`has_target` 与 `motion_due` 而不借用 `ServoSetpoints` 力矩字段（保留单 `region` 旧重载向后兼容）；[`../rt/ipc_channel.h`](../rt/ipc_channel.h) 新增零体积变化的只读 `has_writer()` / `has_reader()`。
+- **RxPDO 非零安全初值、`0x603F` 故障码与小端编解码**：[`cia402_static_mapping.h`](cia402_static_mapping.h) 在 `Cia402StaticDriveProfile` 新增默认关闭的 `{use_rx_default_bytes, rx_default_bytes}`，开启后 `pack_rx` 先拷贝默认基底再写 `0x6040`/`0x607A`/`0x6060`，避免映射进 RxPDO 的非关键限值槽位（如 SV660N `0x607F` / `0x6072`）被写零；`Cia402StaticPdoMapper` 解析可选 `0x603F:00` 故障码（`has_error_code_603f()` / `unpack_error_code_603f()`）；[`cia402_pdo_replay.h`](cia402_pdo_replay.h) 补齐 `read/write_pdo_le_i16` 与 `read/write_pdo_le_u32`。
+- **桥接防错与直出遥测字段**：`Cia402FieldbusBridge` 新增 `configure()` 中 `coordinator.scale` 与 `profile->scale` 一致性校验、`bus_publish_feedback_to_ipc` 错误分支清理 `latched_tx_.active`、`bus_consume_setpoint_from_ipc` 有界 drain 至最新帧、只读 `last_exchange_meta()` / `pending_rx_bytes()` / `pending_rx_length()`，以及 `Cia402BridgeStepResult` 直出 `transport_ok`、`sample_valid`、`statusword`、`raw_position_counts`、`mode_display`、`has_error_code_603f` 与 `error_code_603f`。
+- **SOEM 过程数据回调边界约定**：① 进入循环前用已准入 `mapper.pack_rx` 预填从站 `IOmap`（含 `0x6040 = 0x0000`、`0x6060 = 8`、`0x607A = initial_counts`），第 `k = 0` 拍回调收到 `rx_bytes == nullptr` 时保留预填 `IOmap` 仍执行收发；② SOEM `ecx_receive_processdata` 返回负 WKC（如 `EC_NOFRAME`）时必须钳位 `wkc_out = 0` 并返回非 `ok` 错误码，严禁强转 `uint16_t`；③ 基于实测编码器增量/速度维护 `Cia402ExchangeMeta::stationary`；④ 停机 `disable`/`quick_stop` 或故障后须额外执行尾拍或显式发出 `pending_rx_bytes()`/`pending_rx_length()` 确保最后一帧安全控制字送达从站。见 [双形态桥接矩阵](../../doc/compliance/cia402-fieldbus-bridge-semantics.md) 与 [已知边界 KB-125](../../doc/compliance/known-boundaries.md)。

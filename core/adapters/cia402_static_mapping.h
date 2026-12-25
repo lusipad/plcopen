@@ -21,6 +21,7 @@ inline constexpr std::size_t Cia402MaxPdoEntries = 12U;
 inline constexpr std::uint8_t Cia402PolarityPositionInvertBit = 0x80U;
 
 inline constexpr std::uint16_t Cia402ObjPadding = 0x0000U;
+inline constexpr std::uint16_t Cia402ObjErrorCode = 0x603FU;
 inline constexpr std::uint16_t Cia402ObjControlword = 0x6040U;
 inline constexpr std::uint16_t Cia402ObjStatusword = 0x6041U;
 inline constexpr std::uint16_t Cia402ObjModeOperation = 0x6060U;
@@ -78,6 +79,8 @@ struct Cia402StaticDriveProfile
     std::uint8_t tx_byte_length = 0U;
     std::uint8_t tx_entry_count = 0U;
     Cia402PdoEntrySpec tx_entries[Cia402MaxPdoEntries] = {};
+    bool use_rx_default_bytes = false;
+    std::uint8_t rx_default_bytes[Cia402MaxPdoBytes] = {};
 };
 
 struct Cia402SlaveReadback
@@ -123,6 +126,8 @@ struct ResolvedCia402Offsets
     std::uint8_t tx_actual_position = 0U;
     bool has_tx_mode = false;
     std::uint8_t tx_mode = 0U;
+    bool has_tx_error_code = false;
+    std::uint8_t tx_error_code = 0U;
 };
 
 inline bool entries_equal(const Cia402PdoEntrySpec &lhs, const Cia402PdoEntrySpec &rhs) noexcept
@@ -303,6 +308,15 @@ inline bool resolve_drive_profile(const Cia402StaticDriveProfile &profile,
             offsets.has_tx_mode = true;
             offsets.tx_mode = e.byte_offset;
         }
+        else if (e.index == Cia402ObjErrorCode && e.subindex == 0x00U)
+        {
+            if (e.bit_length != 16U)
+            {
+                return false;
+            }
+            offsets.has_tx_error_code = true;
+            offsets.tx_error_code = e.byte_offset;
+        }
     }
     if (!has_sw || !has_actual)
     {
@@ -431,6 +445,37 @@ class Cia402StaticPdoMapper
     std::uint32_t config_version() const noexcept { return last_config_version_; }
     Cia402MappingFault last_fault() const noexcept { return last_fault_; }
     std::size_t fault_entry_index() const noexcept { return fault_entry_index_; }
+    bool has_error_code_603f() const noexcept { return admitted_ && offsets_.has_tx_error_code; }
+
+    rt::ErrorCode unpack_error_code_603f(const std::uint8_t *tx_bytes, std::uint8_t tx_len,
+                                         std::uint16_t &out_code) const noexcept
+    {
+        out_code = 0U;
+        if (!admitted_)
+        {
+            return rt::ErrorCode::precondition_failed;
+        }
+        if (!offsets_.has_tx_error_code)
+        {
+            return rt::ErrorCode::unsupported;
+        }
+        if (tx_bytes == nullptr)
+        {
+            return rt::ErrorCode::invalid_argument;
+        }
+        if (tx_len != profile_.tx_byte_length)
+        {
+            return rt::ErrorCode::out_of_range;
+        }
+        const auto code = read_pdo_le_u16(tx_bytes, static_cast<std::size_t>(tx_len),
+                                          static_cast<std::size_t>(offsets_.tx_error_code));
+        if (!code)
+        {
+            return code.error();
+        }
+        out_code = code.value();
+        return rt::ErrorCode::ok;
+    }
 
     rt::ErrorCode unpack_tx(const std::uint8_t *tx_bytes, std::size_t tx_length,
                             Cia402CycleSample &sample) const noexcept
@@ -489,7 +534,14 @@ class Cia402StaticPdoMapper
         {
             return rt::ErrorCode::out_of_range;
         }
-        std::memset(rx_bytes, 0, width);
+        if (profile_.use_rx_default_bytes)
+        {
+            std::memcpy(rx_bytes, profile_.rx_default_bytes, width);
+        }
+        else
+        {
+            std::memset(rx_bytes, 0, width);
+        }
         if (write_pdo_le_u16(rx_bytes, width, static_cast<std::size_t>(offsets_.rx_controlword),
                              controlword) != rt::ErrorCode::ok ||
             write_pdo_le_i32(rx_bytes, width, static_cast<std::size_t>(offsets_.rx_target_position),

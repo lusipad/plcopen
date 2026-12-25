@@ -111,6 +111,16 @@ public:
         return detail::claim_owner(reader_owner_, owner);
     }
 
+    bool has_writer() const noexcept
+    {
+        return writer_owner_.load(std::memory_order_acquire) != 0;
+    }
+
+    bool has_reader() const noexcept
+    {
+        return reader_owner_.load(std::memory_order_acquire) != 0;
+    }
+
     IpcStatus push(std::uint64_t owner, const T &value)
     {
         if(!detail::owner_matches(writer_owner_, owner)) {
@@ -183,6 +193,11 @@ public:
     bool claim_writer(std::uint64_t owner)
     {
         return detail::claim_owner(writer_owner_, owner);
+    }
+
+    bool has_writer() const noexcept
+    {
+        return writer_owner_.load(std::memory_order_acquire) != 0;
     }
 
     IpcStatus publish(std::uint64_t owner, const T &value)
