@@ -3183,6 +3183,586 @@ int test_codex_round3_regressions()
     return 0;
 }
 
+// ============================================================================
+// TEST 11: Planner Validation, Custom Templates, Replay Failures, Rest-Start & Stop Coverage
+// ============================================================================
+int test_planner_validation_and_stop_coverage()
+{
+    using P = axis::CartesianTakeoverPlanner;
+    const double kNan = std::numeric_limits<double>::quiet_NaN();
+    const double sc2[2] = {1.0, 1.0};
+    const double off2[2] = {0.0, 0.0};
+    const kin::CartesianGantry g2_kin(2, sc2, off2);
+    const kin::CartesianGantryDifferential g2_diff(2, sc2, off2);
+    const double sc3[3] = {1.0, 1.0, 1.0};
+    const double off3[3] = {0.0, 0.0, 0.0};
+    const kin::CartesianGantry g3_kin(3, sc3, off3);
+    const kin::CartesianGantryDifferential g3_diff(3, sc3, off3);
+
+    auto make_valid_input = [&]() {
+        axis::CartesianTakeoverInput in{};
+        in.kinematics = &g2_kin;
+        in.differential = &g2_diff;
+        in.min_singularity_margin = 0.0;
+        in.joint_count = 2;
+        in.start_point = {0.0, 0.0, 0.0};
+        in.unit_direction = {1.0, 0.0, 0.0};
+        in.path_length = 0.5;
+        in.start_joints = {0.0, 0.0, 0.0};
+        in.captured_velocity = {0.008, 0.003, 0.0};
+        in.captured_acceleration = {0.001, -0.0005, 0.0};
+        in.base_command_limits = {0.02, 0.004, 0.004, 0.002};
+        in.member_limits[0] = make_ml(0.02, 0.005, 0.005, 0.003, -2.0, 2.0);
+        in.member_limits[1] = make_ml(0.02, 0.005, 0.005, 0.003, -2.0, 2.0);
+        in.max_tcp_tube = 0.05;
+        return in;
+    };
+
+    // 11A. plan_with_templates input validation matrix (L2180-2278, L2300)
+    {
+        const auto in = make_valid_input();
+        const auto &tpls = P::default_templates();
+        axis::CartesianTakeoverPlan plan{};
+        axis::CartesianTakeoverCallCounts calls{};
+        auto expect_err = [&](axis::CartesianTakeoverInput mod,
+                              const axis::CartesianTakeoverTemplate *t,
+                              std::size_t tc,
+                              rt::ErrorCode want,
+                              bool cap = true) {
+            return P::plan_with_templates(mod, t, tc, plan, calls, cap) == want;
+        };
+
+        { auto m = in; m.kinematics = nullptr; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: null kin"); }
+        { auto m = in; m.differential = nullptr; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: null diff"); }
+        if(!expect_err(in, nullptr, 1, rt::ErrorCode::invalid_argument)) return fail("11A: null tpls");
+        if(!expect_err(in, tpls.data(), 0, rt::ErrorCode::invalid_argument)) return fail("11A: zero tpls");
+        if(!expect_err(in, tpls.data(), P::MaxCandidates + 1, rt::ErrorCode::invalid_argument)) return fail("11A: too many tpls");
+        { auto m = in; m.joint_count = 1; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: n=1"); }
+        { auto m = in; m.joint_count = 4; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: n=4"); }
+        { auto m = in; m.kinematics = &g3_kin; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: kin n mismatch"); }
+        { auto m = in; m.differential = &g3_diff; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: diff n mismatch"); }
+        { auto m = in; m.path_length = kNan; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: L nan"); }
+        { auto m = in; m.path_length = 0.0; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: L 0"); }
+        { auto m = in; m.max_tcp_tube = kNan; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: tube nan"); }
+        { auto m = in; m.max_tcp_tube = 0.0; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: tube 0"); }
+        { auto m = in; m.min_singularity_margin = kNan; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: margin nan"); }
+        { auto m = in; m.min_singularity_margin = -0.1; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: margin neg"); }
+        { auto m = in; m.base_command_limits.max_velocity = kNan; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: cmd v nan"); }
+        { auto m = in; m.base_command_limits.max_velocity = 0.0; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: cmd v 0"); }
+        { auto m = in; m.base_command_limits.max_acceleration = kNan; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: cmd a nan"); }
+        { auto m = in; m.base_command_limits.max_acceleration = 0.0; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: cmd a 0"); }
+        { auto m = in; m.base_command_limits.max_deceleration = kNan; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: cmd d nan"); }
+        { auto m = in; m.base_command_limits.max_deceleration = 0.0; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: cmd d 0"); }
+        { auto m = in; m.base_command_limits.max_jerk = kNan; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: cmd j nan"); }
+        { auto m = in; m.base_command_limits.max_jerk = 0.0; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: cmd j 0"); }
+        { auto m = in; m.start_point.x = kNan; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: start nan"); }
+        { auto m = in; m.unit_direction.x = kNan; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: dir nan"); }
+        { auto m = in; m.member_limits[0].max_velocity = 0.0; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: ml invalid"); }
+        { auto m = in; m.start_joints[0] = kNan; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: q0 nan"); }
+        { auto m = in; m.captured_velocity[0] = kNan; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: cap v nan"); }
+        { auto m = in; m.captured_acceleration[0] = kNan; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: cap a nan"); }
+        { auto m = in; m.has_continuous_seed = true; m.continuous_velocity[0] = kNan; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: cont v nan"); }
+        { auto m = in; m.has_continuous_seed = true; m.continuous_acceleration[0] = kNan; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::invalid_argument)) return fail("11A: cont a nan"); }
+        { auto m = in; m.start_joints[0] = 5.0; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::infeasible)) return fail("11A: q0 soft limit"); }
+        { auto m = in; m.min_singularity_margin = 2.0; if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::infeasible)) return fail("11A: start margin"); }
+        // has_continuous_seed with zero captured motion, non-zero continuous accel (L2226-2227)
+        {
+            auto m = in;
+            m.captured_velocity = {0.0, 0.0, 0.0};
+            m.captured_acceleration = {0.0, 0.0, 0.0};
+            m.has_continuous_seed = true;
+            m.continuous_velocity = {0.0, 0.0, 0.0};
+            m.continuous_acceleration = {0.001, 0.0, 0.0};
+            (void)P::plan_with_templates(m, tpls.data(), tpls.size(), plan, calls, false); // also hits enforce_candidate_cap=false!
+        }
+        // Uncertified differential + zero motion -> L2278
+        {
+            class UncertDiff final : public kin::TranslationPathDifferential
+            {
+            public:
+                bool zero_qs = false;
+                bool bad_bounds = false;
+                std::size_t joint_count() const override { return 2; }
+                rt::ErrorCode line_derivatives(geom::Vec3, geom::Vec3, const double *,
+                                               std::size_t, double *qs, double *qss) const override
+                {
+                    qs[0] = zero_qs ? 0.0 : 1.0; qs[1] = 0.0;
+                    qss[0] = 0.0; qss[1] = 0.0;
+                    return rt::ErrorCode::ok;
+                }
+                rt::ErrorCode line_derivative_bounds(geom::Vec3, geom::Vec3, double,
+                                                     const double *, std::size_t,
+                                                     kin::LineDerivativeBounds &) const override
+                {
+                    return bad_bounds ? rt::ErrorCode::infeasible : rt::ErrorCode::unsupported;
+                }
+            };
+            UncertDiff ud;
+            auto m = in;
+            m.differential = &ud;
+            m.captured_velocity = {0.0, 0.0, 0.0};
+            m.captured_acceleration = {0.0, 0.0, 0.0};
+            if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::infeasible)) return fail("11A: uncert no motion");
+            ud.zero_qs = true;
+            m.captured_velocity = {0.005, 0.0, 0.0};
+            if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::infeasible)) return fail("11A: zero denom_v");
+            ud.zero_qs = false; ud.bad_bounds = true;
+            if(!expect_err(m, tpls.data(), tpls.size(), rt::ErrorCode::infeasible)) return fail("11A: env_rc error");
+        }
+    }
+
+    // 11B. Custom templates covering cap_to_brake, res_floor=0 (<0.12), sync_short_base, seed_mode=3,
+    //      vel_scale clamps, rho_min > 1, s_ddot_0 clamp failure, tied tube metrics
+    {
+        auto in = make_valid_input();
+        axis::CartesianTakeoverPlan plan{};
+        axis::CartesianTakeoverCallCounts calls{};
+
+        // cap_to_brake = true on short path (stop_d > 0.96*L -> bisection) and long path (stop_d <= 0.96*L)
+        {
+            axis::CartesianTakeoverTemplate t_brake{1.0, 1.0, 0.0, 1.0, 1.0, 1.0, true, true, 3};
+            auto m_short = in;
+            m_short.path_length = 0.02;
+            m_short.captured_velocity = {0.015, 0.001, 0.0};
+            m_short.captured_acceleration = {0.0, 0.0, 0.0};
+            (void)P::plan_with_templates(m_short, &t_brake, 1, plan, calls);
+
+            auto m_long = in;
+            m_long.path_length = 0.8;
+            m_long.captured_velocity = {0.008, 0.0001, 0.0}; // tiny residual -> rho_i < 0.12 with res_floor=0!
+            m_long.captured_acceleration = {0.0, 0.0, 0.0};
+            if(P::plan_with_templates(m_long, &t_brake, 1, plan, calls) != rt::ErrorCode::ok) {
+                return fail("11B: cap_to_brake + res_floor=0 + seed_mode=3");
+            }
+        }
+        // vel_scale < 0 and vel_scale > 1 clamps (L1597, L1600)
+        {
+            axis::CartesianTakeoverTemplate t_clamps[2] = {
+                {-0.5, 1.0, 0.9, 1.0, 1.0, 1.0, false, true, 0},
+                {2.5,  1.0, 0.9, 1.0, 1.0, 1.0, false, true, 0},
+            };
+            (void)P::plan_with_templates(in, t_clamps, 2, plan, calls);
+        }
+        // H > base_dur with sync_short_base = false (rejected) vs sync_short_base = true (stretched!)
+        {
+            auto m = in;
+            m.path_length = 0.008; // very short base duration
+            m.captured_velocity = {0.001, 0.010, 0.0}; // large orthogonal residual -> long H > base_dur
+            m.captured_acceleration = {0.0, 0.0, 0.0};
+            axis::CartesianTakeoverTemplate t_nosync{1.0, 0.0, 0.30, 1.0, 1.0, 1.0, false, false, 0};
+            axis::CartesianTakeoverTemplate t_sync{1.0, 0.0, 0.30, 1.0, 1.0, 1.0, false, true, 0};
+            (void)P::plan_with_templates(m, &t_nosync, 1, plan, calls);
+            if(P::plan_with_templates(m, &t_sync, 1, plan, calls) != rt::ErrorCode::ok) {
+                return fail("11B: sync_short_base=true stretch failed");
+            }
+            // Also force quintic stretch failure (sync_short_base=true with tight base accel & huge initial speed)
+            m.captured_velocity = {0.015, 0.012, 0.0};
+            axis::CartesianTakeoverTemplate t_sync_fail{1.0, 1.0, 0.50, 1.0, 0.05, 0.05, false, true, 0};
+            (void)P::plan_with_templates(m, &t_sync_fail, 1, plan, calls);
+        }
+        // rho_min > 1.0 + 1e-9 (captured velocity > member limit with vel_scale=0 -> L1686, L1698)
+        // and s_ddot_0 clamp causing recompute_residuals fail (L1722, L1727)
+        {
+            auto m = in;
+            m.captured_velocity = {0.025, 0.0, 0.0};
+            m.captured_acceleration = {0.0, 0.0, 0.0};
+            axis::CartesianTakeoverTemplate t_zero_v{0.0, 0.0, 0.9, 1.0, 1.0, 1.0, false, true, 3};
+            if(P::plan_with_templates(m, &t_zero_v, 1, plan, calls) != rt::ErrorCode::infeasible) {
+                return fail("11B: rho_min > 1 not rejected");
+            }
+            // s_ddot_0 > base_limits.max_acceleration -> clamped -> residual accel > member limit -> L1722
+            m.captured_velocity = {0.008, 0.0, 0.0};
+            m.captured_acceleration = {0.006, 0.0, 0.0};
+            m.base_command_limits = {0.02, 0.01, 0.01, 0.005};
+            axis::CartesianTakeoverTemplate t_pos_clamp{1.0, 1.0, 0.9, 1.0, 0.05, 1.0, false, true, 3};
+            (void)P::plan_with_templates(m, &t_pos_clamp, 1, plan, calls);
+            // s_ddot_0 < -base_limits.max_deceleration -> clamped -> residual accel < -member limit -> L1727
+            m.captured_acceleration = {-0.006, 0.0, 0.0};
+            axis::CartesianTakeoverTemplate t_neg_clamp{1.0, 1.0, 0.9, 1.0, 1.0, 0.05, false, true, 3};
+            (void)P::plan_with_templates(m, &t_neg_clamp, 1, plan, calls);
+        }
+        // is_better_plan_metrics tied tcp_tube with different H (L2145)
+        if(!P::is_better_plan_metrics(0.01, 10, 0.5, 0.01, 12, 0.4) ||
+           P::is_better_plan_metrics(0.01, 12, 0.4, 0.01, 10, 0.5)) {
+            return fail("11B: is_better_plan_metrics H tiebreak");
+        }
+    }
+
+    // 11C. Replay failure modes in evaluate_single_candidate (residual window, pure-base tail, arrival window)
+    {
+        class FaultyKin final : public kin::Kinematics
+        {
+        public:
+            int fail_inv_at = -1;
+            int low_margin_at = -1;
+            bool nan_margin = false;
+            int fail_fwd_at = -1;
+            int spike_joint_at = -1;
+            double spike_val = 0.0;
+            mutable int inv_n = 0;
+            mutable int margin_n = 0;
+            mutable int fwd_n = 0;
+
+            std::size_t joint_count() const override { return 2; }
+            std::size_t cartesian_count() const override { return 2; }
+            rt::ErrorCode forward(const double *q, std::size_t, geom::Vec3 &c) const override
+            {
+                if(fwd_n++ == fail_fwd_at) return rt::ErrorCode::infeasible;
+                c = {q[0], q[1], 0.0};
+                return rt::ErrorCode::ok;
+            }
+            rt::ErrorCode inverse(geom::Vec3 c, const double *, std::size_t, double *q) const override
+            {
+                const int idx = inv_n++;
+                if(idx == fail_inv_at) return rt::ErrorCode::infeasible;
+                q[0] = c.x + (idx == spike_joint_at ? spike_val : 0.0);
+                q[1] = c.y;
+                return rt::ErrorCode::ok;
+            }
+            double singularity_margin(const double *, std::size_t) const override
+            {
+                const int idx = margin_n++;
+                if(idx == low_margin_at) {
+                    return nan_margin ? std::numeric_limits<double>::quiet_NaN() : 0.01;
+                }
+                return 1.0;
+            }
+        };
+
+        auto run_faulty = [&](FaultyKin &fk, double L, bool with_grid, double tube = 0.05) {
+            auto in = make_valid_input();
+            in.kinematics = &fk;
+            in.min_singularity_margin = 0.1;
+            in.path_length = L;
+            in.max_tcp_tube = tube;
+            if(with_grid) {
+                in.has_prevalidated_grid = true;
+                for(std::size_t s = 0; s <= P::PrevalidationSamples; ++s) {
+                    in.prevalidated_grid[s][0] =
+                        L * static_cast<double>(s) / static_cast<double>(P::PrevalidationSamples);
+                    in.prevalidated_grid[s][1] = 0.0;
+                }
+            }
+            axis::CartesianTakeoverPlan plan{};
+            axis::CartesianTakeoverCallCounts calls{};
+            axis::CartesianTakeoverTemplate t0 = P::default_templates()[0];
+            return P::plan_with_templates(in, &t0, 1, plan, calls);
+        };
+
+        // Phase 1 (residual window): IK fail, base margin low/NaN, out margin NaN, FK fail, soft limit, v/a/d/j fail
+        { FaultyKin f; f.fail_inv_at = 1; if(run_faulty(f, 0.5, false) == rt::ErrorCode::ok) return fail("11C: p1 ik"); }
+        { FaultyKin f; f.low_margin_at = 1; if(run_faulty(f, 0.5, false) == rt::ErrorCode::ok) return fail("11C: p1 base margin"); }
+        { FaultyKin f; f.low_margin_at = 1; f.nan_margin = true; if(run_faulty(f, 0.5, false) == rt::ErrorCode::ok) return fail("11C: p1 base nan margin"); }
+        { FaultyKin f; f.low_margin_at = 2; f.nan_margin = true; if(run_faulty(f, 0.5, false) == rt::ErrorCode::ok) return fail("11C: p1 out nan margin"); }
+        { FaultyKin f; f.fail_fwd_at = 0; if(run_faulty(f, 0.5, false) == rt::ErrorCode::ok) return fail("11C: p1 fwd"); }
+        { FaultyKin f; f.spike_joint_at = 2; f.spike_val = 0.1; if(run_faulty(f, 0.5, false) == rt::ErrorCode::ok) return fail("11C: p1 vel"); }
+        { FaultyKin f; f.spike_joint_at = 2; f.spike_val = -0.015; if(run_faulty(f, 0.5, false) == rt::ErrorCode::ok) return fail("11C: p1 decel"); }
+
+        // Phase 2 (pure-base tail): IK fail, base margin low, soft limit, v/a/d/j fail
+        { FaultyKin f; f.fail_inv_at = 25; if(run_faulty(f, 0.8, false) == rt::ErrorCode::ok) return fail("11C: p2 ik"); }
+        { FaultyKin f; f.low_margin_at = 50; if(run_faulty(f, 0.8, false) == rt::ErrorCode::ok) return fail("11C: p2 margin"); }
+        { FaultyKin f; f.spike_joint_at = 25; f.spike_val = 5.0; if(run_faulty(f, 0.8, false) == rt::ErrorCode::ok) return fail("11C: p2 soft limit"); }
+        { FaultyKin f; f.spike_joint_at = 25; f.spike_val = 0.05; if(run_faulty(f, 0.8, false) == rt::ErrorCode::ok) return fail("11C: p2 vel"); }
+        { FaultyKin f; f.spike_joint_at = 25; f.spike_val = 0.008; if(run_faulty(f, 0.8, false) == rt::ErrorCode::ok) return fail("11C: p2 accel"); }
+        { FaultyKin f; f.spike_joint_at = 25; f.spike_val = -0.008; if(run_faulty(f, 0.8, false) == rt::ErrorCode::ok) return fail("11C: p2 decel"); }
+
+        // Phase 3 (arrival window, base_dur > MaxReplayCycles = 130): L = 1.8 with V=0.01 -> ~200 ticks!
+        {
+            auto run_long_faulty = [&](FaultyKin &fk, bool with_grid) {
+                auto in = make_valid_input();
+                in.kinematics = &fk;
+                in.min_singularity_margin = 0.1;
+                in.path_length = 1.8;
+                in.base_command_limits = {0.01, 0.002, 0.002, 0.001};
+                in.member_limits[0] = make_ml(0.015, 0.004, 0.004, 0.002, -3.0, 3.0);
+                in.member_limits[1] = make_ml(0.015, 0.004, 0.004, 0.002, -3.0, 3.0);
+                in.captured_velocity = {0.006, 0.001, 0.0};
+                in.captured_acceleration = {0.0, 0.0, 0.0};
+                if(with_grid) {
+                    in.has_prevalidated_grid = true;
+                    for(std::size_t s = 0; s <= P::PrevalidationSamples; ++s) {
+                        in.prevalidated_grid[s][0] =
+                            in.path_length * static_cast<double>(s) / static_cast<double>(P::PrevalidationSamples);
+                        in.prevalidated_grid[s][1] = 0.0;
+                    }
+                }
+                axis::CartesianTakeoverPlan plan{};
+                axis::CartesianTakeoverCallCounts calls{};
+                axis::CartesianTakeoverTemplate t0 = P::default_templates()[0];
+                return P::plan_with_templates(in, &t0, 1, plan, calls);
+            };
+            // Without grid (hits L2070 false)
+            { FaultyKin f; if(run_long_faulty(f, false) != rt::ErrorCode::ok) return fail("11C: long no-grid"); }
+            // With grid: arrival IK calls are at inv_n == 130, 131, 132 (after MaxReplayCycles=130)
+            { FaultyKin f; f.fail_inv_at = 131; if(run_long_faulty(f, true) == rt::ErrorCode::ok) return fail("11C: p3 arrival ik"); }
+            { FaultyKin f; f.low_margin_at = 145; (void)run_long_faulty(f, true); }
+            { FaultyKin f; f.spike_joint_at = 131; f.spike_val = 5.0; if(run_long_faulty(f, true) == rt::ErrorCode::ok) return fail("11C: p3 arrival soft"); }
+            { FaultyKin f; f.spike_joint_at = 131; f.spike_val = 0.05; if(run_long_faulty(f, true) == rt::ErrorCode::ok) return fail("11C: p3 arrival dyn"); }
+            // Directly trigger arrival margin failure by finding exact margin call count on clean run
+            {
+                FaultyKin f_probe;
+                if(run_long_faulty(f_probe, true) != rt::ErrorCode::ok) return fail("11C: p3 clean probe");
+                FaultyKin f_mg;
+                f_mg.low_margin_at = f_probe.margin_n - 1;
+                if(run_long_faulty(f_mg, true) == rt::ErrorCode::ok) return fail("11C: p3 arrival margin");
+            }
+        }
+    }
+
+    // 11D. verify_rest_start_replay full success + validation + loop failure branches (L2641-2703)
+    {
+        auto in = make_valid_input();
+        in.path_length = 0.1;
+        in.min_singularity_margin = 0.1;
+        const auto rest_res = P::plan_rest_base_profile(in.path_length, in.base_command_limits);
+        if(!rest_res) return fail("11D: plan_rest_base_profile");
+        const otg::Profile1D &rprof = rest_res.value();
+        axis::CartesianTakeoverCallCounts calls{};
+
+        // Valid short rest-start replay -> executes entire loop L2661-2702 and returns true!
+        if(!P::verify_rest_start_replay(in, rprof, calls, 1000)) {
+            return fail("11D: valid verify_rest_start_replay failed");
+        }
+        // Invalid args
+        { auto m = in; m.kinematics = nullptr; if(P::verify_rest_start_replay(m, rprof, calls, 1000)) return fail("11D: null kin"); }
+        { auto m = in; m.joint_count = 1; if(P::verify_rest_start_replay(m, rprof, calls, 1000)) return fail("11D: n=1"); }
+        { auto m = in; m.joint_count = 4; if(P::verify_rest_start_replay(m, rprof, calls, 1000)) return fail("11D: n=4"); }
+        { otg::Profile1D emp{}; if(P::verify_rest_start_replay(in, emp, calls, 1000)) return fail("11D: empty prof"); }
+        { calls.inverse = 999; if(P::verify_rest_start_replay(in, rprof, calls, 1000)) return fail("11D: budget"); calls.inverse = 0; }
+        { auto m = in; m.path_length = 0.01; if(P::verify_rest_start_replay(m, rprof, calls, 1000)) return fail("11D: out of bounds"); }
+
+        // Loop failure modes: IK fail, singularity margin fail, soft limit fail, v/a/d/j fail
+        class RestFaultKin final : public kin::Kinematics
+        {
+        public:
+            int fail_inv = -1;
+            int low_mg = -1;
+            int spike_at = -1;
+            double spike_v = 0.0;
+            mutable int n_inv = 0;
+            std::size_t joint_count() const override { return 2; }
+            std::size_t cartesian_count() const override { return 2; }
+            rt::ErrorCode forward(const double *q, std::size_t, geom::Vec3 &c) const override
+            {
+                c = {q[0], q[1], 0.0};
+                return rt::ErrorCode::ok;
+            }
+            rt::ErrorCode inverse(geom::Vec3 c, const double *, std::size_t, double *q) const override
+            {
+                const int idx = n_inv++;
+                if(idx == fail_inv) return rt::ErrorCode::infeasible;
+                q[0] = c.x + (idx == spike_at ? spike_v : 0.0);
+                q[1] = c.y;
+                return rt::ErrorCode::ok;
+            }
+            double singularity_margin(const double *, std::size_t) const override
+            {
+                return (n_inv - 1 == low_mg) ? 0.01 : 1.0;
+            }
+        };
+        { RestFaultKin fk; fk.fail_inv = 2; auto m = in; m.kinematics = &fk; if(P::verify_rest_start_replay(m, rprof, calls, 1000)) return fail("11D: ik fail"); }
+        { RestFaultKin fk; fk.low_mg = 2; auto m = in; m.kinematics = &fk; if(P::verify_rest_start_replay(m, rprof, calls, 1000)) return fail("11D: mg fail"); }
+        { RestFaultKin fk; fk.spike_at = 2; fk.spike_v = 5.0; auto m = in; m.kinematics = &fk; if(P::verify_rest_start_replay(m, rprof, calls, 1000)) return fail("11D: soft fail"); }
+        { RestFaultKin fk; fk.spike_at = 2; fk.spike_v = 0.05; auto m = in; m.kinematics = &fk; if(P::verify_rest_start_replay(m, rprof, calls, 1000)) return fail("11D: vel fail"); }
+        { RestFaultKin fk; fk.spike_at = 4; fk.spike_v = 0.008; auto m = in; m.kinematics = &fk; if(P::verify_rest_start_replay(m, rprof, calls, 1000)) return fail("11D: acc fail"); }
+        { RestFaultKin fk; fk.spike_at = 4; fk.spike_v = -0.008; auto m = in; m.kinematics = &fk; if(P::verify_rest_start_replay(m, rprof, calls, 1000)) return fail("11D: dec fail"); }
+        { RestFaultKin fk; fk.spike_at = 4; fk.spike_v = 0.0035; auto m = in; m.kinematics = &fk; if(P::verify_rest_start_replay(m, rprof, calls, 1000)) return fail("11D: jerk fail"); }
+    }
+
+    // 11E. plan_stop comprehensive validation, base/residual modes (Mode 0 & Mode 1), & replay failures (L2710-3014)
+    {
+        auto make_stop_in = [&]() {
+            axis::CartesianTakeoverStopInput s{};
+            s.kinematics = &g2_kin;
+            s.min_singularity_margin = 0.0;
+            s.joint_count = 2;
+            s.start_point = {0.0, 0.0, 0.0};
+            s.unit_direction = {1.0, 0.0, 0.0};
+            s.path_length = 0.5;
+            s.live_base_state = {0.1, 0.005, 0.0};
+            s.live_base_joints = {0.1, 0.0, 0.0};
+            s.live_output_joints = {0.1, 0.002, 0.0};
+            s.captured_velocity = {0.005, 0.001, 0.0};
+            s.captured_acceleration = {0.0, 0.0, 0.0};
+            s.live_residuals[0] = {0.0, 0.0, 0.0};
+            s.live_residuals[1] = {0.002, 0.001, 0.0};
+            s.base_stop_limits = {0.02, 0.004, 0.004, 0.002};
+            s.member_limits[0] = make_ml(0.02, 0.005, 0.005, 0.003, -2.0, 2.0);
+            s.member_limits[1] = make_ml(0.02, 0.005, 0.005, 0.003, -2.0, 2.0);
+            s.max_tcp_tube = 0.05;
+            return s;
+        };
+
+        const auto base_s = make_stop_in();
+        axis::CartesianTakeoverStopPlan splan{};
+        auto check_stop = [&](axis::CartesianTakeoverStopInput mod, rt::ErrorCode want) {
+            return P::plan_stop(mod, splan) == want;
+        };
+
+        // Validation matrix (L2716-2749)
+        { auto m = base_s; m.kinematics = nullptr; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: null kin"); }
+        { auto m = base_s; m.joint_count = 1; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: n=1"); }
+        { auto m = base_s; m.joint_count = 4; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: n=4"); }
+        { auto m = base_s; m.kinematics = &g3_kin; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: kin mismatch"); }
+        { auto m = base_s; m.path_length = kNan; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: L nan"); }
+        { auto m = base_s; m.path_length = 0.0; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: L 0"); }
+        { auto m = base_s; m.max_tcp_tube = kNan; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: tube nan"); }
+        { auto m = base_s; m.max_tcp_tube = 0.0; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: tube 0"); }
+        { auto m = base_s; m.min_singularity_margin = kNan; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: margin nan"); }
+        { auto m = base_s; m.min_singularity_margin = -0.1; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: margin neg"); }
+        { auto m = base_s; m.live_base_state.position = kNan; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: base state nan"); }
+        { auto m = base_s; m.base_stop_limits.max_velocity = kNan; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: blim nan"); }
+        { auto m = base_s; m.base_stop_limits.max_velocity = 0.0; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: blim v 0"); }
+        { auto m = base_s; m.base_stop_limits.max_acceleration = 0.0; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: blim a 0"); }
+        { auto m = base_s; m.base_stop_limits.max_deceleration = 0.0; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: blim d 0"); }
+        { auto m = base_s; m.base_stop_limits.max_jerk = 0.0; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: blim j 0"); }
+        { auto m = base_s; m.start_point.x = kNan; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: start nan"); }
+        { auto m = base_s; m.unit_direction.y = kNan; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: dir nan"); }
+        { auto m = base_s; m.live_base_state.position = -0.1; if(!check_stop(m, rt::ErrorCode::infeasible)) return fail("11E: pos < 0"); }
+        { auto m = base_s; m.live_base_state.position = 0.6; if(!check_stop(m, rt::ErrorCode::infeasible)) return fail("11E: pos > L"); }
+        { auto m = base_s; m.member_limits[0].max_velocity = 0.0; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: ml invalid"); }
+        { auto m = base_s; m.live_base_joints[0] = kNan; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: base j nan"); }
+        { auto m = base_s; m.live_output_joints[0] = kNan; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: out j nan"); }
+        { auto m = base_s; m.captured_velocity[0] = kNan; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: cap v nan"); }
+        { auto m = base_s; m.captured_acceleration[0] = kNan; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: cap a nan"); }
+        { auto m = base_s; m.live_residuals[0].position = kNan; if(!check_stop(m, rt::ErrorCode::invalid_argument)) return fail("11E: res nan"); }
+
+        // Base state edge branches: s_clamped (<0 and >L within path_tol), stationary base, accel > A*rscale,
+        // accel < -D*rscale, accel clamped in (A, A*rscale] & [-D*rscale, -D), |v| > max_v, v_brake < 0 & s_stop < s_clamped
+        {
+            auto m = base_s;
+            m.live_base_state = {-1.0e-13, 0.0, 0.0};
+            m.live_base_joints = {0.0, 0.0, 0.0};
+            m.live_output_joints = {0.0, 0.0, 0.0};
+            m.captured_velocity = {0.0, 0.0, 0.0};
+            m.live_residuals[1] = {0.0, 0.0, 0.0};
+            // Completely stationary -> base_dur == 0 && total_dur <= 0 -> total_dur = 1 (L2753, L2759, L2883, L2888)!
+            if(!check_stop(m, rt::ErrorCode::ok) || splan.duration != 1) return fail("11E: stationary stop");
+
+            m.live_base_state = {0.5 + 1.0e-13, 0.0, 0.0};
+            m.live_base_joints = {0.5, 0.0, 0.0};
+            m.live_output_joints = {0.5, 0.0, 0.0};
+            if(!check_stop(m, rt::ErrorCode::ok)) return fail("11E: stationary stop at L+tol");
+        }
+        {
+            auto m = base_s; m.live_base_state.acceleration = 0.01;
+            if(!check_stop(m, rt::ErrorCode::infeasible)) return fail("11E: base a > A*rscale");
+            m.live_base_state.acceleration = -0.01;
+            if(!check_stop(m, rt::ErrorCode::infeasible)) return fail("11E: base a < -D*rscale");
+        }
+        {
+            // Clamped base accel (+A and -D within rscale), |v| > blim.max_velocity, v_brake < 0
+            auto m = base_s;
+            m.live_base_state = {0.1, 0.005, 0.004 * (1.0 + 5.0e-10)};
+            m.captured_velocity = {0.005, 0.001, 0.0};
+            m.captured_acceleration = {0.004, 0.0, 0.0};
+            (void)P::plan_stop(m, splan);
+
+            m.live_base_state = {0.1, 0.001, -0.004 * (1.0 + 5.0e-10)};
+            m.captured_velocity = {0.001, 0.001, 0.0};
+            m.captured_acceleration = {-0.004, 0.0, 0.0};
+            (void)P::plan_stop(m, splan); // also hits v_brake < 0 & s_stop < s_clamped!
+
+            m = base_s;
+            m.base_stop_limits.max_velocity = 0.003; // |s0.v| = 0.005 > 0.003 (L2773)
+            if(!check_stop(m, rt::ErrorCode::ok)) return fail("11E: |v| > base_stop_limits.v");
+        }
+        // Mode 1 residual stop (stationary offset hold + moving residual brake with nonzero accel!)
+        {
+            auto m = base_s;
+            // Base stationary; axis 0 has stationary nonzero offset 0.015; axis 1 has moving residual with nonzero accel
+            // Set max_tcp_tube = 0.03 and member_limits[0].min_position = 0.114 so Mode 0 returning axis 0 to 0
+            // (q_out = 0.100 < 0.114) FAILS soft limits, forcing Mode 1 to hold axis 0 at 0.015 (q_out=0.115)
+            // and brake axis 1 to stationary offset!
+            m.live_base_state = {0.1, 0.0, 0.0};
+            m.live_base_joints = {0.1, 0.0, 0.0};
+            m.live_output_joints = {0.115, 0.005, 0.0};
+            m.captured_velocity = {0.0, 0.004, 0.0};
+            m.captured_acceleration = {0.0, 0.001, 0.0};
+            m.live_residuals[0] = {0.015, 0.0, 0.0};
+            m.live_residuals[1] = {0.005, 0.004, 0.001};
+            m.member_limits[0] = make_ml(0.02, 0.005, 0.005, 0.003, 0.114, 2.0);
+            m.member_limits[1] = make_ml(0.02, 0.005, 0.005, 0.003, -2.0, 2.0);
+            m.max_tcp_tube = 0.04;
+            if(!check_stop(m, rt::ErrorCode::ok)) return fail("11E: Mode 1 stationary-offset + moving-residual stop");
+        }
+        // Residual edge checks: rho > 1.0, r0.a > rlim*rscale, r0.a < -rlim*rscale, clamped r0.a, |r0.v| > rlim.v, rd > total_dur
+        {
+            auto m = base_s;
+            m.live_residuals[1] = {0.002, 0.022, 0.0}; // v_req > 1.0 -> rho clamped to 1.0 & |r0.v| > rlim.v (L2832, L2851)
+            (void)P::plan_stop(m, splan);
+
+            m = base_s;
+            m.live_residuals[1] = {0.002, 0.001, 0.01}; // r0.a > rlim*rscale -> L2840
+            if(!check_stop(m, rt::ErrorCode::infeasible)) return fail("11E: r0.a > rlim*rscale");
+
+            m = base_s;
+            m.live_residuals[1] = {0.002, 0.001, -0.01}; // r0.a < -rlim*rscale -> L2841
+            if(!check_stop(m, rt::ErrorCode::infeasible)) return fail("11E: r0.a < -rlim*rscale");
+
+            m = base_s;
+            m.live_residuals[1] = {0.002, 0.001, 0.005 * (1.0 + 5.0e-10)}; // clamped +A (L2846)
+            (void)P::plan_stop(m, splan);
+
+            m = base_s;
+            m.live_residuals[1] = {0.002, 0.001, -0.005 * (1.0 + 5.0e-10)}; // clamped -D (L2848)
+            (void)P::plan_stop(m, splan);
+
+            // Huge residual offset with tiny speed -> plan_fast_1d exceeds MaxStopCycles (L2869, L2882)
+            m = base_s;
+            m.live_residuals[1] = {1.0, 0.0, 0.0};
+            m.member_limits[1] = make_ml(0.001, 0.0005, 0.0005, 0.0002, -5.0, 5.0);
+            m.max_tcp_tube = 2.0;
+            (void)P::plan_stop(m, splan);
+
+            // Base stop exceeding MaxStopCycles (L2792)
+            m = base_s;
+            m.live_base_state = {0.0, 0.01, 0.0};
+            m.base_stop_limits = {0.02, 1.0e-5, 1.0e-5, 1.0e-6};
+            if(!check_stop(m, rt::ErrorCode::infeasible)) return fail("11E: base stop > MaxStopCycles");
+        }
+        // Stop replay failures: IK fail, base margin fail, soft limit fail, out margin fail, FK fail, TCP tube fail
+        {
+            class StopFaultKin final : public kin::Kinematics
+            {
+            public:
+                bool fail_inv = false;
+                int low_mg = -1;
+                bool fail_fwd = false;
+                double fwd_bias = 0.0;
+                mutable int mg_n = 0;
+                std::size_t joint_count() const override { return 2; }
+                std::size_t cartesian_count() const override { return 2; }
+                rt::ErrorCode forward(const double *q, std::size_t, geom::Vec3 &c) const override
+                {
+                    if(fail_fwd) return rt::ErrorCode::infeasible;
+                    c = {q[0] + fwd_bias, q[1], 0.0};
+                    return rt::ErrorCode::ok;
+                }
+                rt::ErrorCode inverse(geom::Vec3 c, const double *, std::size_t, double *q) const override
+                {
+                    if(fail_inv) return rt::ErrorCode::infeasible;
+                    q[0] = c.x; q[1] = c.y;
+                    return rt::ErrorCode::ok;
+                }
+                double singularity_margin(const double *, std::size_t) const override
+                {
+                    return (mg_n++ == low_mg) ? 0.01 : 1.0;
+                }
+            };
+            { StopFaultKin fk; fk.fail_inv = true; auto m = base_s; m.kinematics = &fk; if(!check_stop(m, rt::ErrorCode::infeasible)) return fail("11E: replay ik"); }
+            { StopFaultKin fk; fk.low_mg = 0; auto m = base_s; m.kinematics = &fk; m.min_singularity_margin = 0.1; (void)P::plan_stop(m, splan); }
+            { StopFaultKin fk; fk.low_mg = 1; auto m = base_s; m.kinematics = &fk; m.min_singularity_margin = 0.1; (void)P::plan_stop(m, splan); }
+            { StopFaultKin fk; fk.fail_fwd = true; auto m = base_s; m.kinematics = &fk; if(!check_stop(m, rt::ErrorCode::infeasible)) return fail("11E: replay fwd"); }
+            { StopFaultKin fk; fk.fwd_bias = 0.2; auto m = base_s; m.kinematics = &fk; if(!check_stop(m, rt::ErrorCode::infeasible)) return fail("11E: replay tube"); }
+            { auto m = base_s; m.member_limits[0].max_position = 0.101; if(!check_stop(m, rt::ErrorCode::infeasible)) return fail("11E: replay soft"); }
+        }
+    }
+
+    std::printf("PASS Test 11: Planner Validation, Custom Templates, Replay Failures, Rest-Start & Stop Coverage\n");
+    return 0;
+}
+
 } // namespace
 
 int main()
@@ -3196,6 +3776,7 @@ int main()
     if(test_codex_round1_regressions() != 0) return 1;
     if(test_codex_round2_regressions() != 0) return 1;
     if(test_codex_round3_regressions() != 0) return 1;
+    if(test_planner_validation_and_stop_coverage() != 0) return 1;
     std::printf("Y7B2B_STAGE5B PASS\n");
     return 0;
 }

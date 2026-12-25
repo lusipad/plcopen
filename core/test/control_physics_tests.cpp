@@ -2004,6 +2004,632 @@ int check_4c_backlash_compensator()
     return 0;
 }
 
+int check_4a_master_filter_branch_edges()
+{
+    const double nan_v = std::numeric_limits<double>::quiet_NaN();
+    const double inf_v = std::numeric_limits<double>::infinity();
+
+    // 1. Config validation edges: non-finite modulo_period, non-finite explicit gains,
+    //    and Jury kGammaFloor absolute margin boundary.
+    {
+        exec::MasterTrackingFilter f;
+        exec::MasterFilterConfig cfg{};
+        cfg.mode = exec::MasterFilterMode::alpha_beta_gamma;
+        cfg.pole_radius = 0.7;
+
+        cfg.lead_cycles = nan_v;
+        if(f.configure(cfg) != rt::ErrorCode::invalid_argument) return fail("4A edge lead NaN");
+        cfg.lead_cycles = 0.0;
+
+        cfg.modulo_period = nan_v;
+        if(f.configure(cfg) != rt::ErrorCode::invalid_argument) return fail("4A edge modulo NaN");
+        cfg.modulo_period = inf_v;
+        if(f.configure(cfg) != rt::ErrorCode::invalid_argument) return fail("4A edge modulo Inf");
+        cfg.modulo_period = 0.0;
+
+        cfg.use_explicit_gains = true;
+        cfg.alpha = nan_v; cfg.beta = 0.2; cfg.gamma = 0.05;
+        if(f.configure(cfg) != rt::ErrorCode::invalid_argument) return fail("4A edge alpha NaN");
+        cfg.alpha = 0.5; cfg.beta = nan_v; cfg.gamma = 0.05;
+        if(f.configure(cfg) != rt::ErrorCode::invalid_argument) return fail("4A edge beta NaN");
+        cfg.alpha = 0.5; cfg.beta = 0.2; cfg.gamma = nan_v;
+        if(f.configure(cfg) != rt::ErrorCode::invalid_argument) return fail("4A edge gamma NaN");
+
+        // lhs = 2.5e-15 > rhs*(1+1e-9) (~2.0e-15), but lhs - rhs = 0.5e-15 <= kGammaFloor (1e-15).
+        cfg.alpha = 5.0e-8;
+        cfg.beta = 5.0e-8;
+        cfg.gamma = 2.0e-15;
+        if(f.configure(cfg) != rt::ErrorCode::invalid_argument) {
+            return fail("4A edge Jury kGammaFloor margin rejection");
+        }
+    }
+
+    // 2. prime() edges: non-finite args, alpha_beta acceleration clamp, extrapolation overflow.
+    {
+        exec::MasterTrackingFilter f;
+        exec::MasterFilterConfig cfg{};
+        cfg.mode = exec::MasterFilterMode::alpha_beta;
+        cfg.pole_radius = 0.7;
+        cfg.lead_cycles = 0.0;
+        if(f.configure(cfg) != rt::ErrorCode::ok) return fail("4A edge prime setup");
+        if(f.prime(nan_v, 0.0, 0.0) != rt::ErrorCode::invalid_argument ||
+           f.prime(0.0, nan_v, 0.0) != rt::ErrorCode::invalid_argument ||
+           f.prime(0.0, 0.0, nan_v) != rt::ErrorCode::invalid_argument) {
+            return fail("4A edge prime non-finite rejection");
+        }
+        if(f.prime(3.0, 1.5, 9.0) != rt::ErrorCode::ok ||
+           f.filtered_state().acceleration != 0.0 ||
+           f.state().acceleration != 0.0) {
+            return fail("4A edge alpha_beta prime clamps acceleration to 0");
+        }
+
+        // Linear extrapolation position overflow in prime() and reanchor().
+        cfg.mode = exec::MasterFilterMode::alpha_beta_gamma;
+        cfg.extrapolation_order = exec::ExtrapolationOrder::linear;
+        cfg.lead_cycles = 16.0;
+        if(f.configure(cfg) != rt::ErrorCode::ok) return fail("4A edge linear lead setup");
+        if(f.prime(1.0e308, 1.0e308, 0.0) != rt::ErrorCode::invalid_argument) {
+            return fail("4A edge prime linear extrapolation overflow");
+        }
+        // Unprimed reanchor delegates to prime().
+        if(f.reanchor(42.0) != rt::ErrorCode::ok || !near(f.filtered_state().position, 42.0, 1e-12)) {
+            return fail("4A edge unprimed reanchor");
+        }
+        if(f.prime(0.0, 1.0e307, 0.0) != rt::ErrorCode::ok ||
+           f.reanchor(1.0e308) != rt::ErrorCode::invalid_argument ||
+           f.filtered_state().position != 0.0) {
+            return fail("4A edge reanchor extrapolation overflow atomic");
+        }
+
+        // Quadratic extrapolation velocity overflow with finite position.
+        cfg.extrapolation_order = exec::ExtrapolationOrder::quadratic;
+        cfg.lead_cycles = 1.0;
+        if(f.configure(cfg) != rt::ErrorCode::ok ||
+           f.prime(-1.0e308, 1.0e308, 1.0e308) != rt::ErrorCode::invalid_argument) {
+            return fail("4A edge prime quadratic velocity overflow");
+        }
+    }
+
+    // 3. update() overflow paths across raw, alpha_beta, alpha_beta_gamma, and extrapolation.
+    {
+        exec::MasterFilterState out{};
+
+        // Non-modulo raw acceleration overflow and extrapolation overflow.
+        exec::MasterTrackingFilter raw;
+        exec::MasterFilterConfig rcfg{};
+        rcfg.mode = exec::MasterFilterMode::raw;
+        rcfg.lead_cycles = 0.0;
+        if(raw.configure(rcfg) != rt::ErrorCode::ok ||
+           raw.prime(0.0, -1.0e308, 0.0) != rt::ErrorCode::ok ||
+           raw.update(1.0e308, out) != rt::ErrorCode::invalid_argument) {
+            return fail("4A edge raw a_new overflow");
+        }
+        rcfg.extrapolation_order = exec::ExtrapolationOrder::linear;
+        rcfg.lead_cycles = 16.0;
+        if(raw.configure(rcfg) != rt::ErrorCode::ok ||
+           raw.prime(0.0, 0.0, 0.0) != rt::ErrorCode::ok ||
+           raw.update(2.0e307, out) != rt::ErrorCode::invalid_argument) {
+            return fail("4A edge raw update extrapolation overflow");
+        }
+
+        // Non-modulo ABG: diff overflow, p_pred overflow, v_pred overflow, residual overflow.
+        exec::MasterTrackingFilter abg;
+        exec::MasterFilterConfig cfg{};
+        cfg.mode = exec::MasterFilterMode::alpha_beta_gamma;
+        cfg.pole_radius = 0.7;
+        cfg.lead_cycles = 0.0;
+        if(abg.configure(cfg) != rt::ErrorCode::ok) return fail("4A edge abg setup");
+        if(abg.prime(-1.0e308, 0.0, 0.0) != rt::ErrorCode::ok ||
+           abg.update(1.0e308, out) != rt::ErrorCode::invalid_argument) {
+            return fail("4A edge non-modulo diff overflow");
+        }
+        if(abg.prime(1.0e308, 1.0e308, 0.0) != rt::ErrorCode::ok ||
+           abg.update(1.0e308, out) != rt::ErrorCode::invalid_argument) {
+            return fail("4A edge p_pred overflow");
+        }
+        if(abg.prime(-1.0e308, 1.0e308, 1.0e308) != rt::ErrorCode::ok ||
+           abg.update(0.0, out) != rt::ErrorCode::invalid_argument) {
+            return fail("4A edge v_pred overflow");
+        }
+        if(abg.prime(0.0, -1.0e308, 0.0) != rt::ErrorCode::ok ||
+           abg.update(1.0e308, out) != rt::ErrorCode::invalid_argument) {
+            return fail("4A edge residual overflow");
+        }
+
+        // p_new overflow (alpha > 1).
+        exec::MasterFilterConfig p_ov{};
+        p_ov.mode = exec::MasterFilterMode::alpha_beta_gamma;
+        p_ov.use_explicit_gains = true;
+        p_ov.alpha = 1.5; p_ov.beta = 0.9; p_ov.gamma = 0.5;
+        if(abg.configure(p_ov) != rt::ErrorCode::ok ||
+           abg.prime(0.5e308, 0.0, 0.0) != rt::ErrorCode::ok ||
+           abg.update(1.7e308, out) != rt::ErrorCode::invalid_argument) {
+            return fail("4A edge p_new overflow");
+        }
+        // v_new overflow with finite p_new.
+        exec::MasterFilterConfig v_ov{};
+        v_ov.mode = exec::MasterFilterMode::alpha_beta;
+        v_ov.use_explicit_gains = true;
+        v_ov.alpha = 0.5; v_ov.beta = 2.5; v_ov.gamma = 0.0;
+        if(abg.configure(v_ov) != rt::ErrorCode::ok ||
+           abg.prime(0.0, 0.0, 0.0) != rt::ErrorCode::ok ||
+           abg.update(1.0e308, out) != rt::ErrorCode::invalid_argument) {
+            return fail("4A edge v_new overflow");
+        }
+        // a_new overflow with finite p_new and v_new.
+        exec::MasterFilterConfig a_ov{};
+        a_ov.mode = exec::MasterFilterMode::alpha_beta_gamma;
+        a_ov.use_explicit_gains = true;
+        a_ov.alpha = 0.5; a_ov.beta = 0.5; a_ov.gamma = 0.2;
+        if(abg.configure(a_ov) != rt::ErrorCode::ok ||
+           abg.prime(0.0, -1.6e308, 1.6e308) != rt::ErrorCode::ok ||
+           abg.update(0.8e308, out) != rt::ErrorCode::invalid_argument) {
+            return fail("4A edge a_new overflow");
+        }
+    }
+
+    // 4. Modulo unwrapping edge cases: unprimed split out_of_range, turns_mag Inf,
+    //    exact sum_gt_half boundary, +/-MaxModuloTurnsInt wrap overflow,
+    //    mag_turns > MaxModuloTurns, and cand_pos overflow.
+    {
+        exec::MasterFilterState out{};
+        exec::MasterFilterConfig mcfg{};
+        mcfg.mode = exec::MasterFilterMode::raw;
+        mcfg.lead_cycles = 0.0;
+        mcfg.modulo_period = 1.0;
+
+        exec::MasterTrackingFilter f;
+        if(f.configure(mcfg) != rt::ErrorCode::ok ||
+           f.update(2.0e12, out) != rt::ErrorCode::out_of_range) {
+            return fail("4A edge unprimed modulo out_of_range");
+        }
+
+        // turns_mag == +Inf in split_to_turns_phase.
+        exec::MasterFilterConfig tiny_m = mcfg;
+        tiny_m.modulo_period = exec::MasterTrackingFilter::MinModuloPeriod;
+        if(f.configure(tiny_m) != rt::ErrorCode::ok ||
+           f.update(1.0e100, out) != rt::ErrorCode::out_of_range) {
+            return fail("4A edge turns_mag Inf out_of_range");
+        }
+
+        // Exact half-turn boundary for sum_gt_half (cur_phase=0.3 > 0, z_rem=-0.2 < 0 -> sum == 0.5).
+        if(f.configure(mcfg) != rt::ErrorCode::ok ||
+           f.prime(0.3, 0.0, 0.0) != rt::ErrorCode::ok ||
+           f.update(-0.2, out) != rt::ErrorCode::ok ||
+           !near(out.position, -0.2, 1e-15)) {
+            return fail("4A edge sum_gt_half exact half boundary no wrap");
+        }
+
+        // mag_turns > MaxModuloTurns (cand_turns == 1e12, z_rem == 0.3).
+        if(f.prime(1.0e12, 0.0, 0.0) != rt::ErrorCode::ok ||
+           f.update(0.3, out) != rt::ErrorCode::out_of_range) {
+            return fail("4A edge mag_turns > MaxModuloTurns");
+        }
+
+        // Positive cand_turns > MaxModuloTurnsInt (1e12 + 1e-5 rounds to 1e12 in double).
+        if(f.prime(1.0e12, 0.0, 0.0) != rt::ErrorCode::ok ||
+           f.update(1.0e-5, out) != rt::ErrorCode::ok ||
+           f.update(-0.5, out) != rt::ErrorCode::out_of_range) {
+            return fail("4A edge cand_turns > +MaxModuloTurnsInt");
+        }
+
+        // Negative cand_turns < -MaxModuloTurnsInt.
+        if(f.prime(-1.0e12, 0.0, 0.0) != rt::ErrorCode::ok ||
+           f.update(-1.0e-5, out) != rt::ErrorCode::ok ||
+           f.update(0.499995, out) != rt::ErrorCode::out_of_range) {
+            return fail("4A edge cand_turns < -MaxModuloTurnsInt");
+        }
+
+        // cand_pos overflow at period = 1e308 across 2 forward wraps.
+        exec::MasterFilterConfig big_m = mcfg;
+        big_m.modulo_period = 1.0e308;
+        if(f.configure(big_m) != rt::ErrorCode::ok ||
+           f.prime(0.0, 0.0, 0.0) != rt::ErrorCode::ok ||
+           f.update(0.3e308, out) != rt::ErrorCode::ok ||
+           f.update(-0.3e308, out) != rt::ErrorCode::ok ||
+           f.update(0.2e308, out) != rt::ErrorCode::ok ||
+           f.update(-0.4e308, out) != rt::ErrorCode::invalid_argument) {
+            return fail("4A edge cand_pos overflow");
+        }
+    }
+
+    return 0;
+}
+
+int check_4b_input_shaper_branch_edges()
+{
+    const double nan_v = std::numeric_limits<double>::quiet_NaN();
+    const double inf_v = std::numeric_limits<double>::infinity();
+
+    // 1. freq_cycles_from_hz validation & overflow/underflow edges.
+    if(stream::freq_cycles_from_hz(nan_v, 1000.0) ||
+       stream::freq_cycles_from_hz(25.0, nan_v) ||
+       stream::freq_cycles_from_hz(-1.0, 1000.0) ||
+       stream::freq_cycles_from_hz(1.0e308, 1.0e-308) ||
+       stream::freq_cycles_from_hz(1.0e-308, 1.0e308)) {
+        return fail("4B edge freq_cycles_from_hz rejection");
+    }
+
+    // 2. configure() rejection edges across ZV, ZVD, EI, and 2-mode cascade.
+    stream::InputShaper1D shaper;
+    {
+        // Combined 2-mode delay > MaxDelayCycles where each mode fits individually.
+        stream::InputShaperConfig c{};
+        c.mode_count = 2;
+        c.mode[0] = {stream::InputShaperType::zv, 0.00167, 0.0, 0.05};
+        c.mode[1] = {stream::InputShaperType::zv, 0.00167, 0.0, 0.05};
+        if(shaper.configure(c) != rt::ErrorCode::out_of_range) {
+            return fail("4B edge 2-mode combined delay out_of_range");
+        }
+    }
+    {
+        // Non-finite / non-positive freq and non-finite / negative damping.
+        stream::InputShaperConfig c{};
+        c.mode_count = 1;
+        c.mode[0] = {stream::InputShaperType::zv, nan_v, 0.0, 0.05};
+        if(shaper.configure(c) != rt::ErrorCode::invalid_argument) return fail("4B edge freq NaN");
+        c.mode[0] = {stream::InputShaperType::zv, 0.0, 0.0, 0.05};
+        if(shaper.configure(c) != rt::ErrorCode::invalid_argument) return fail("4B edge freq 0");
+        c.mode[0] = {stream::InputShaperType::zv, 0.05, nan_v, 0.05};
+        if(shaper.configure(c) != rt::ErrorCode::invalid_argument) return fail("4B edge damp NaN");
+        c.mode[0] = {stream::InputShaperType::zv, 0.05, -0.01, 0.05};
+        if(shaper.configure(c) != rt::ErrorCode::invalid_argument) return fail("4B edge damp < 0");
+    }
+    {
+        // build_zv_kernel edges: omega_n overflow, omega_d <= 1e-9, half_period > 513,
+        // and half_period = 512.5 triggering add_split_impulse delay_cycles > MaxDelayCycles.
+        stream::InputShaperConfig c{};
+        c.mode_count = 1;
+        c.mode[0] = {stream::InputShaperType::zv, 1.0e308, 0.0, 0.05};
+        if(shaper.configure(c) != rt::ErrorCode::invalid_argument) return fail("4B edge omega_n Inf");
+        c.mode[0] = {stream::InputShaperType::zv, 1.0e-12, 0.0, 0.05};
+        if(shaper.configure(c) != rt::ErrorCode::invalid_argument) return fail("4B edge omega_d <= 1e-9");
+        c.mode[0] = {stream::InputShaperType::zv, 0.0005, 0.0, 0.05};
+        if(shaper.configure(c) != rt::ErrorCode::out_of_range) return fail("4B edge half_period > 513");
+        c.mode[0] = {stream::InputShaperType::zv, 1.0 / 1025.0, 0.0, 0.05};
+        if(shaper.configure(c) != rt::ErrorCode::out_of_range) {
+            return fail("4B edge add_split_impulse delay > MaxDelayCycles");
+        }
+        // ZVD convolve_self out_of_range (ZV fits at 334, ZVD needs 668 > 512).
+        c.mode[0] = {stream::InputShaperType::zvd, 0.0015, 0.0, 0.05};
+        if(shaper.configure(c) != rt::ErrorCode::out_of_range) {
+            return fail("4B edge ZVD convolve_self out_of_range");
+        }
+    }
+    {
+        // EI edges: v_tol NaN, freq >= f_nyq, nyq_delta <= 1e-6, baseline ZVD out_of_range.
+        stream::InputShaperConfig c{};
+        c.mode_count = 1;
+        c.mode[0] = {stream::InputShaperType::ei, 0.05, 0.0, nan_v};
+        if(shaper.configure(c) != rt::ErrorCode::invalid_argument) return fail("4B edge EI v_tol NaN");
+        c.mode[0] = {stream::InputShaperType::ei, 0.5, 0.0, 0.05};
+        if(shaper.configure(c) != rt::ErrorCode::invalid_argument) return fail("4B edge EI freq >= f_nyq");
+        c.mode[0] = {stream::InputShaperType::ei, 0.5 - 3.0e-7, 0.0, 0.05};
+        if(shaper.configure(c) != rt::ErrorCode::invalid_argument) return fail("4B edge EI nyq_delta <= 1e-6");
+        c.mode[0] = {stream::InputShaperType::ei, 0.0005, 0.0, 0.05};
+        if(shaper.configure(c) != rt::ErrorCode::out_of_range) return fail("4B edge EI f_lo ZV out_of_range");
+        c.mode[0] = {stream::InputShaperType::ei, 0.001, 0.0, 0.05};
+        if(shaper.configure(c) != rt::ErrorCode::out_of_range) return fail("4B edge EI ZVD convolve out_of_range");
+    }
+    {
+        // 2-mode cascade with long low-frequency ZV + wide high-frequency EI exercises
+        // v_ub > w_ub clamping inside certify_continuum_bound().
+        stream::InputShaperConfig c{};
+        c.mode_count = 2;
+        c.mode[0] = {stream::InputShaperType::zv, 0.002, 0.0, 0.05};
+        c.mode[1] = {stream::InputShaperType::ei, 0.30, 0.0, 0.25};
+        if(shaper.configure(c) != rt::ErrorCode::ok) {
+            return fail("4B edge long-ZV + wide-EI cascade configure");
+        }
+        const auto vr = shaper.evaluate_residual_vibration(0.30, 0.0);
+        if(!vr || vr.value() > 0.25) {
+            return fail("4B edge long-ZV + wide-EI residual bound");
+        }
+
+        // Long ZV (delay ~455) + tight high-frequency EI (v_tol = 1e-3): combined
+        // L2 curvature bound exhausts certify_continuum_bound() kMaxSplits cleanly.
+        stream::InputShaperConfig c_split{};
+        c_split.mode_count = 2;
+        c_split.mode[0] = {stream::InputShaperType::zv, 0.0011, 0.0, 0.05};
+        c_split.mode[1] = {stream::InputShaperType::ei, 0.30, 0.0, stream::InputShaper1D::MinEiTolerance};
+        if(shaper.configure(c_split) != rt::ErrorCode::invalid_argument) {
+            return fail("4B edge certify_continuum_bound split-budget rejection");
+        }
+    }
+
+    // 3. tap() OOB, prime() non-finite, step() candidate overflow, and
+    //    evaluate_residual_vibration() invalid/overflow/underflow edges.
+    {
+        stream::InputShaperConfig c{};
+        c.mode_count = 1;
+        c.mode[0] = {stream::InputShaperType::zv, 0.05, 0.0, 0.05};
+        if(shaper.configure(c) != rt::ErrorCode::ok) return fail("4B edge runtime setup");
+        const stream::ShaperTap oob = shaper.tap(shaper.tap_count());
+        if(oob.delay_cycles != 0 || oob.weight != 0.0) {
+            return fail("4B edge tap OOB returns zero tap");
+        }
+        if(shaper.prime(nan_v) != rt::ErrorCode::invalid_argument ||
+           shaper.prime(otg::State1D{0.0, inf_v, 0.0}) != rt::ErrorCode::invalid_argument) {
+            return fail("4B edge prime non-finite rejection");
+        }
+        if(shaper.prime(-1.0e308) != rt::ErrorCode::ok) return fail("4B edge prime -1e308");
+        otg::State1D out{123.0, 0.0, 0.0};
+        if(shaper.step(otg::State1D{1.0e308, 0.0, 0.0}, out) != rt::ErrorCode::invalid_argument ||
+           out.position != 123.0) {
+            return fail("4B edge step candidate overflow rejected atomically");
+        }
+        if(shaper.evaluate_residual_vibration(nan_v, 0.0) ||
+           shaper.evaluate_residual_vibration(0.0, 0.0) ||
+           shaper.evaluate_residual_vibration(-0.1, 0.0) ||
+           shaper.evaluate_residual_vibration(0.05, nan_v) ||
+           shaper.evaluate_residual_vibration(0.05, -0.1) ||
+           shaper.evaluate_residual_vibration(0.05, 1.0) ||
+           shaper.evaluate_residual_vibration(1.0e308, 0.0) ||
+           shaper.evaluate_residual_vibration(std::numeric_limits<double>::denorm_min(),
+                                              std::nextafter(1.0, 0.0))) {
+            return fail("4B edge evaluate_residual_vibration rejects invalid/overflow/underflow");
+        }
+    }
+
+    return 0;
+}
+
+int check_4c_mech_comp_branch_edges()
+{
+    const double nan_v = std::numeric_limits<double>::quiet_NaN();
+
+    // 1. PitchErrorTable::build() validation & extreme-scale edges.
+    {
+        exec::PitchErrorTable tbl;
+        const exec::PitchErrorPoint bad_nom[2] = {{nan_v, 0.0}, {1.0, 0.0}};
+        const exec::PitchErrorPoint bad_err[2] = {{0.0, nan_v}, {1.0, 0.0}};
+        const exec::PitchErrorPoint m_ov[2] = {{1.0e308, 1.0e308}, {1.5e308, 0.0}};
+        const exec::PitchErrorPoint span_ov[2] = {{-1.0e308, 0.0}, {1.0e308, 0.0}};
+        const exec::PitchErrorPoint diffy_ov[2] = {{0.0, -1.0e308}, {1.0, 1.0e308}};
+        const exec::PitchErrorPoint mspan_ov[2] = {{-0.8e308, -0.4e308}, {0.8e308, 0.4e308}};
+        const double x53 = std::ldexp(1.0, 53);
+        const exec::PitchErrorPoint mspan_zero[2] = {{x53, 0.0}, {x53 + 2.0, -1.0}};
+        const exec::PitchErrorPoint slope_half[2] = {{0.0, 0.0}, {1.0, 0.5}};
+        const exec::PitchErrorPoint slope_3q[2] = {{0.0, 0.0}, {1.0, 0.75}};
+        const exec::PitchErrorPoint slope_2[2] = {{0.0, 0.0}, {1.0, 2.0}};
+
+        if(tbl.build(bad_nom, 2) != rt::ErrorCode::invalid_argument ||
+           tbl.build(bad_err, 2) != rt::ErrorCode::invalid_argument ||
+           tbl.build(m_ov, 2) != rt::ErrorCode::invalid_argument ||
+           tbl.build(span_ov, 2) != rt::ErrorCode::invalid_argument ||
+           tbl.build(diffy_ov, 2) != rt::ErrorCode::invalid_argument ||
+           tbl.build(mspan_ov, 2) != rt::ErrorCode::invalid_argument ||
+           tbl.build(mspan_zero, 2) != rt::ErrorCode::invalid_argument ||
+           tbl.build(slope_3q, 2) != rt::ErrorCode::invalid_argument ||
+           tbl.build(slope_2, 2) != rt::ErrorCode::invalid_argument ||
+           tbl.build(slope_half, 2) != rt::ErrorCode::ok) {
+            return fail("4C edge pitch build validation matrix");
+        }
+    }
+
+    // 2. PCHIP interior diff > 60 (both sides), d2_1 overflow with finite d2_0,
+    //    endpoint zero/sign-flip, c2_s == 0, and knot slope |d1_0| > 0.5 / |d1_1| > 0.5.
+    {
+        exec::PitchErrorTable tbl;
+        const exec::PitchErrorPoint diff_l[3] = {
+            {0.0, 0.0}, {1.0, std::ldexp(1.0, -70)}, {2.0, 0.25}};
+        const exec::PitchErrorPoint diff_r[3] = {
+            {0.0, 0.0}, {1.0, 0.25}, {1.0 + std::ldexp(1.0, 70), 0.5}};
+        if(tbl.build(diff_l, 3, exec::PitchInterpolationMode::pchip) != rt::ErrorCode::ok ||
+           tbl.build(diff_r, 3, exec::PitchInterpolationMode::pchip) != rt::ErrorCode::ok) {
+            return fail("4C edge PCHIP diff > 60");
+        }
+
+        // d2_0 == 0 (finite), d2_1 == -Inf.
+        const double h_tiny = 4.0e-309;
+        const exec::PitchErrorPoint d21_ov[3] = {
+            {0.0, 0.0}, {h_tiny, 0.25 * h_tiny}, {2.0 * h_tiny, 0.25 * h_tiny}};
+        if(tbl.build(d21_ov, 3, exec::PitchInterpolationMode::pchip) != rt::ErrorCode::invalid_argument) {
+            return fail("4C edge PCHIP d2_1 overflow");
+        }
+
+        // Exact zero endpoint slope (w0*d0 - w1*d1 == 0) and sign-flipped endpoint slope.
+        const exec::PitchErrorPoint ep_zero[3] = {{0.0, 0.0}, {1.0, 0.05}, {2.0, 0.20}};
+        const exec::PitchErrorPoint ep_flip[3] = {{0.0, 0.0}, {1.0, 0.05}, {2.0, 0.25}};
+        const exec::PitchErrorPoint c2_zero[3] = {{0.0, 0.0}, {1.0, 0.25}, {2.0, 0.25}};
+        if(tbl.build(ep_zero, 3, exec::PitchInterpolationMode::pchip) != rt::ErrorCode::ok ||
+           tbl.build(ep_flip, 3, exec::PitchInterpolationMode::pchip) != rt::ErrorCode::ok ||
+           tbl.build(c2_zero, 3, exec::PitchInterpolationMode::pchip) != rt::ErrorCode::ok) {
+            return fail("4C edge PCHIP endpoint slope and c2_s==0");
+        }
+
+        // Knot slope |d1_0| > 0.5 and |d1_1| > 0.5 with all secants <= 0.5.
+        const exec::PitchErrorPoint d10_gt[3] = {{0.0, 0.0}, {1.0, 0.45}, {2.0, 0.0}};
+        const exec::PitchErrorPoint d11_gt[3] = {{0.0, 0.0}, {1.0, 0.0}, {2.0, 0.45}};
+        if(tbl.build(d10_gt, 3, exec::PitchInterpolationMode::pchip) != rt::ErrorCode::invalid_argument ||
+           tbl.build(d11_gt, 3, exec::PitchInterpolationMode::pchip) != rt::ErrorCode::invalid_argument) {
+            return fail("4C edge knot slope > 0.5 rejected");
+        }
+    }
+
+    // 3. Cubic spline edges: all-zero table, shifted_exp < -1021, back-sub underflow,
+    //    materialize_against eb - term.exp <= 60, and m2_s overflow.
+    {
+        exec::PitchErrorTable tbl;
+        const exec::PitchErrorPoint all_zero[4] = {{0.0, 0.0}, {1.0, 0.0}, {2.0, 0.0}, {3.0, 0.0}};
+        if(tbl.build(all_zero, 4, exec::PitchInterpolationMode::cubic_spline) != rt::ErrorCode::ok ||
+           !near(tbl.evaluate(1.5).value().error, 0.0, 0.0)) {
+            return fail("4C edge cubic_spline all-zero");
+        }
+
+        const exec::PitchErrorPoint tiny_diff[4] = {
+            {0.0, 0.0},
+            {1.0, 0.25},
+            {2.0, 0.25},
+            {2.0 + std::ldexp(1.0, 1022), 0.25 + std::ldexp(1.0, -50)},
+        };
+        if(tbl.build(tiny_diff, 4, exec::PitchInterpolationMode::cubic_spline) != rt::ErrorCode::invalid_argument) {
+            return fail("4C edge cubic_spline shifted_exp < -1021");
+        }
+
+        const exec::PitchErrorPoint back_uf[4] = {
+            {-2.0e-300, 0.0}, {-1.0e-300, 0.0}, {0.0, 0.0}, {1.0e300, 0.25e300}};
+        if(tbl.build(back_uf, 4, exec::PitchInterpolationMode::cubic_spline) != rt::ErrorCode::invalid_argument) {
+            return fail("4C edge cubic_spline back-sub materialize_against");
+        }
+
+        const exec::PitchErrorPoint close_eb[4] = {
+            {-std::ldexp(1.0, 540), -std::ldexp(1.0, 50)},
+            {0.0, 0.0},
+            {1.0, 0.0},
+            {2.0, std::ldexp(1.0, -1018)},
+        };
+        if(tbl.build(close_eb, 4, exec::PitchInterpolationMode::cubic_spline) != rt::ErrorCode::invalid_argument) {
+            return fail("4C edge cubic_spline materialize_against eb - exp <= 60");
+        }
+
+        const double h_tiny = 1.0e-309;
+        const exec::PitchErrorPoint m2_ov[4] = {
+            {0.0, 0.0}, {h_tiny, 0.0}, {2.0 * h_tiny, 0.3 * h_tiny}, {3.0 * h_tiny, 0.3 * h_tiny}};
+        if(tbl.build(m2_ov, 4, exec::PitchInterpolationMode::cubic_spline) != rt::ErrorCode::invalid_argument) {
+            return fail("4C edge cubic_spline m2_s overflow");
+        }
+    }
+
+    // 4. evaluate / compensate_state / invert_position / invert_state edge paths.
+    {
+        // Cubic arch error overflow at midpoint while knots/slopes/curvatures are finite.
+        exec::PitchErrorTable arch;
+        const exec::PitchErrorPoint arch_pts[4] = {
+            {-1.7e308, 1.74e308},
+            {-1.6e308, 1.78e308},
+            {-1.0e308, 1.78e308},
+            {-0.9e308, 1.74e308},
+        };
+        if(arch.build(arch_pts, 4, exec::PitchInterpolationMode::cubic_spline) != rt::ErrorCode::ok) {
+            return fail("4C edge arch build");
+        }
+        if(arch.evaluate(-1.3e308).error() != rt::ErrorCode::invalid_argument ||
+           arch.compensate_state({-1.3e308, 0.0, 0.0}).error() != rt::ErrorCode::invalid_argument ||
+           arch.invert_position(0.48e308).error() != rt::ErrorCode::invalid_argument) {
+            return fail("4C edge arch midpoint error overflow");
+        }
+
+        // compensate_state & invert_state velocity^2 acceleration overflow.
+        exec::PitchErrorTable curved;
+        const exec::PitchErrorPoint cpts[3] = {{0.0, 0.0}, {1.0, 0.1}, {2.0, 0.0}};
+        if(curved.build(cpts, 3, exec::PitchInterpolationMode::pchip) != rt::ErrorCode::ok ||
+           curved.compensate_state({0.5, 1.0e200, 0.0}).error() != rt::ErrorCode::invalid_argument ||
+           curved.invert_state({0.5, 1.0e200, 0.0}).error() != rt::ErrorCode::invalid_argument) {
+            return fail("4C edge state v^2 acceleration overflow");
+        }
+
+        // invert_position outside-left / outside-right overflow + invert_state propagation.
+        exec::PitchErrorTable pos_err, neg_err;
+        const exec::PitchErrorPoint pe[2] = {{-0.5e308, 1.0e308}, {0.0, 1.0e308}};
+        const exec::PitchErrorPoint ne[2] = {{0.0, -1.0e308}, {0.5e308, -1.0e308}};
+        if(pos_err.build(pe, 2) != rt::ErrorCode::ok ||
+           neg_err.build(ne, 2) != rt::ErrorCode::ok ||
+           pos_err.invert_position(-1.0e308).error() != rt::ErrorCode::invalid_argument ||
+           pos_err.invert_state({-1.0e308, 0.0, 0.0}).error() != rt::ErrorCode::invalid_argument ||
+           neg_err.invert_position(1.0e308).error() != rt::ErrorCode::invalid_argument) {
+            return fail("4C edge invert outside-clamp overflow");
+        }
+
+        // Right-side asymptotic regime (from_left == false, target_scaled < 1e-20).
+        const double H = std::ldexp(1.0, 1023);
+        const double tiny_m = std::ldexp(1.0, -53);
+        const exec::PitchErrorPoint right_asym[2] = {{-H, -0.25 * H}, {0.0, 0.0}};
+        exec::PitchErrorTable ra_tbl;
+        if(ra_tbl.build(right_asym, 2, exec::PitchInterpolationMode::pchip) != rt::ErrorCode::ok) {
+            return fail("4C edge right asymptotic build");
+        }
+        const auto fw_ra = ra_tbl.compensate_state({-tiny_m, 0.0, 0.0});
+        const auto inv_ra = ra_tbl.invert_position(fw_ra.value().position);
+        if(!fw_ra || !inv_ra || !near(inv_ra.value(), -tiny_m, 1e-14 * tiny_m)) {
+            return fail("4C edge right asymptotic exact round-trip");
+        }
+
+        // Steeply curved spline inversion sweep to exercise safeguarded Newton + bisection.
+        const exec::PitchErrorPoint steep_sp[5] = {
+            {-2.0, 0.0}, {-1.0, 0.0}, {0.0, 0.30}, {1.0, 0.30}, {2.0, 0.0}};
+        exec::PitchErrorTable sp_tbl;
+        if(sp_tbl.build(steep_sp, 5, exec::PitchInterpolationMode::cubic_spline) != rt::ErrorCode::ok) {
+            return fail("4C edge steep spline build");
+        }
+        for(int k = 1; k < 200; ++k) {
+            const double x = -1.0 + 2.0 * (static_cast<double>(k) / 200.0);
+            const auto fw = sp_tbl.compensate_state({x, 0.0, 0.0});
+            const auto iv = sp_tbl.invert_position(fw.value().position);
+            if(!fw || !iv || !near(iv.value(), x, 1e-12)) {
+                return fail("4C edge steep spline invert sweep");
+            }
+        }
+
+        // Near-extremal-slope PCHIP intervals (delta = +/-0.4999) where initial Newton step
+        // exceeds the slope-derived [lo, hi] bracket and exercises bisection safeguard.
+        const exec::PitchErrorPoint bisect_neg[4] = {
+            {-1.0, 0.496}, {0.0, 0.0}, {1.0, -0.495}, {2.0, -0.991}};
+        const exec::PitchErrorPoint bisect_pos[4] = {
+            {-1.0, -0.496}, {0.0, 0.0}, {1.0, 0.495}, {2.0, 0.991}};
+        exec::PitchErrorTable bn_tbl, bp_tbl;
+        if(bn_tbl.build(bisect_neg, 4, exec::PitchInterpolationMode::pchip) != rt::ErrorCode::ok ||
+           bp_tbl.build(bisect_pos, 4, exec::PitchInterpolationMode::pchip) != rt::ErrorCode::ok) {
+            return fail("4C edge bisect safeguard build");
+        }
+        const double probes[5] = {1.0e-4, 1.0e-3, 1.0e-2, 0.05, 0.2};
+        for(double xp : probes) {
+            const auto fn = bn_tbl.compensate_state({xp, 0.0, 0.0});
+            const auto in = bn_tbl.invert_position(fn.value().position);
+            const auto fp = bp_tbl.compensate_state({xp, 0.0, 0.0});
+            const auto ip = bp_tbl.invert_position(fp.value().position);
+            if(!fn || !in || !near(in.value(), xp, 1e-12) ||
+               !fp || !ip || !near(ip.value(), xp, 1e-12)) {
+                return fail("4C edge bisect safeguard round-trip");
+            }
+        }
+    }
+
+    // 5. BacklashCompensator1D edges: NaN config, neutral prime(0), deadband==0,
+    //    negative engagement from neutral, already-at-target multi-cycle settle,
+    //    and candidate / next_offset overflow.
+    {
+        exec::BacklashCompensator1D bl;
+        if(bl.configure({nan_v, 0.0, 1, exec::BacklashBias::symmetric}) != rt::ErrorCode::invalid_argument ||
+           bl.configure({0.01, nan_v, 1, exec::BacklashBias::symmetric}) != rt::ErrorCode::invalid_argument) {
+            return fail("4C edge backlash NaN config");
+        }
+
+        if(bl.configure({0.02, 0.01, 10, exec::BacklashBias::positive_side}) != rt::ErrorCode::ok ||
+           bl.prime(0.0, 0) != rt::ErrorCode::ok) {
+            return fail("4C edge backlash neutral prime");
+        }
+        otg::State1D out{};
+        // Zero move from neutral: hits exceeds_deadband !(high > low) and both neutral branches false.
+        if(bl.step({0.0, 0.0, 0.0}, out) != rt::ErrorCode::ok ||
+           bl.engaged_direction() != 0 || bl.reversal_count() != 0) {
+            return fail("4C edge backlash neutral zero move");
+        }
+        // Negative move > deadband from neutral: engages -1 with positive_side target == 0.0 == offset_.position.
+        if(bl.step({-0.05, 0.0, 0.0}, out) != rt::ErrorCode::ok ||
+           bl.engaged_direction() != -1 || bl.reversal_count() != 1 || bl.in_transition()) {
+            return fail("4C edge backlash neutral negative immediate settle");
+        }
+
+        // candidate overflow (finite offset + huge nominal).
+        if(bl.configure({1.0e308, 0.0, 1, exec::BacklashBias::symmetric}) != rt::ErrorCode::ok ||
+           bl.prime(0.0, 1) != rt::ErrorCode::ok ||
+           bl.step({1.5e308, 0.0, 0.0}, out) != rt::ErrorCode::invalid_argument) {
+            return fail("4C edge backlash candidate overflow");
+        }
+
+        // next_offset acceleration overflow (finite next_c[], 20*next_c[5] overflows).
+        if(bl.configure({1.0e307, 0.0, 2, exec::BacklashBias::symmetric}) != rt::ErrorCode::ok ||
+           bl.prime(0.0, 1) != rt::ErrorCode::ok ||
+           bl.step({-1.0, 0.0, 0.0}, out) != rt::ErrorCode::invalid_argument ||
+           bl.reversal_count() != 0) {
+            return fail("4C edge backlash next_offset overflow atomic");
+        }
+    }
+
+    return 0;
+}
+
 // =========================================================================
 // Multi-operator randomized-config + full-chain 10,000-frame toxic fuzz
 // =========================================================================
@@ -2184,9 +2810,12 @@ int main()
 {
     if(check_4a_master_filter_tracking_and_lead() != 0) return 1;
     if(check_4a_master_filter_jury_and_atomicity() != 0) return 1;
+    if(check_4a_master_filter_branch_edges() != 0) return 1;
     if(check_4b_input_shaper_vibration_and_envelope() != 0) return 1;
+    if(check_4b_input_shaper_branch_edges() != 0) return 1;
     if(check_4c_pitch_error_table() != 0) return 1;
     if(check_4c_backlash_compensator() != 0) return 1;
+    if(check_4c_mech_comp_branch_edges() != 0) return 1;
     if(check_composed_pipeline_and_fuzz() != 0) return 1;
     std::printf("PASS control_physics (Step 4 T6 + T11) tests\n");
     return 0;

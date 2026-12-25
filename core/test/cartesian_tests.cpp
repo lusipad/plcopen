@@ -8,10 +8,14 @@
 
 #include <cmath>
 #include <cstdio>
+#include <limits>
+#include <memory>
 
 #include "axis/group.h"
 #include "axis/state.h"
 #include "geom/frame.h"
+#include "kin/differential.h"
+#include "kin/gantry.h"
 #include "kin/scara.h"
 #include "kin/wrist6r.h"
 
@@ -36,7 +40,8 @@ struct TriRig
     axis::AxisModel x;
     axis::AxisModel y;
     axis::AxisModel z;
-    axis::AxisGroup group;
+    std::unique_ptr<axis::AxisGroup> group_storage{std::make_unique<axis::AxisGroup>()};
+    axis::AxisGroup &group{*group_storage};
 
     TriRig()
     {
@@ -59,7 +64,8 @@ struct TriRig
 struct PoseRig
 {
     axis::AxisModel axes[6];
-    axis::AxisGroup group;
+    std::unique_ptr<axis::AxisGroup> group_storage{std::make_unique<axis::AxisGroup>()};
+    axis::AxisGroup &group{*group_storage};
 
     PoseRig()
     {
@@ -1914,6 +1920,1335 @@ int check_rejections()
     return 0;
 }
 
+// ---------- Coverage-gate behavioral tests for group_cartesian_impl.h ----------
+
+class FaultableTransKin final : public kin::Kinematics
+{
+public:
+    std::size_t dims = 3;
+    bool fail_forward = false;
+    int fail_inverse_after = -1; // >=0: fail when inverse_calls > value
+    mutable int inverse_calls = 0;
+    double margin = 1.0;
+
+    std::size_t joint_count() const override { return dims; }
+    std::size_t cartesian_count() const override { return dims; }
+
+    rt::ErrorCode forward(const double *q, std::size_t n,
+                          geom::Vec3 &out) const override
+    {
+        if(fail_forward) return rt::ErrorCode::infeasible;
+        out = {n > 0 ? q[0] : 0.0, n > 1 ? q[1] : 0.0, n > 2 ? q[2] : 0.0};
+        return rt::ErrorCode::ok;
+    }
+
+    rt::ErrorCode inverse(geom::Vec3 p, const double *, std::size_t n,
+                          double *q_out) const override
+    {
+        ++inverse_calls;
+        if(fail_inverse_after >= 0 && inverse_calls > fail_inverse_after) {
+            return rt::ErrorCode::infeasible;
+        }
+        if(n > 0) q_out[0] = p.x;
+        if(n > 1) q_out[1] = p.y;
+        if(n > 2) q_out[2] = p.z;
+        return rt::ErrorCode::ok;
+    }
+
+    double singularity_margin(const double *, std::size_t) const override
+    {
+        return margin;
+    }
+};
+
+class FaultablePoseKin final : public kin::PoseKinematics
+{
+public:
+    double margin = 1.0;
+    bool fail_inverse = false;
+
+    std::size_t joint_count() const override { return 6; }
+
+    void forward(const double *q, kin::Pose6 &pose) const override
+    {
+        pose = kin::Pose6{};
+        pose.position[0] = q[0];
+        pose.position[1] = q[1];
+        pose.position[2] = q[2];
+        const geom::RigidTransform tf =
+            geom::make_rpy_transform(0.0, 0.0, 0.0, q[3], q[4], q[5]);
+        for(int i = 0; i < 3; ++i) {
+            for(int j = 0; j < 3; ++j) {
+                pose.rotation[i][j] = tf.rotation[i][j];
+            }
+        }
+    }
+
+    rt::ErrorCode inverse(const kin::Pose6 &pose, const double *, double,
+                          double *q_out) const override
+    {
+        if(fail_inverse) return rt::ErrorCode::infeasible;
+        q_out[0] = pose.position[0];
+        q_out[1] = pose.position[1];
+        q_out[2] = pose.position[2];
+        double r = 0.0, p = 0.0, y = 0.0;
+        geom::extract_rpy(pose.rotation, r, p, y);
+        q_out[3] = r;
+        q_out[4] = p;
+        q_out[5] = y;
+        return rt::ErrorCode::ok;
+    }
+
+    double singularity_margin(const double *) const override { return margin; }
+};
+
+class UncertifiedGantryDiff final : public kin::TranslationPathDifferential
+{
+public:
+    std::size_t joint_count() const override { return 3; }
+
+    rt::ErrorCode line_derivatives(geom::Vec3, geom::Vec3 unit_dir,
+                                   const double *, std::size_t n,
+                                   double *q_s_out,
+                                   double *q_ss_out) const override
+    {
+        const double d[3] = {unit_dir.x, unit_dir.y, unit_dir.z};
+        for(std::size_t i = 0; i < n; ++i) {
+            q_s_out[i] = (i < 3) ? d[i] : 0.0;
+            q_ss_out[i] = 0.0;
+        }
+        return rt::ErrorCode::ok;
+    }
+    // Uses default line_derivative_bounds -> rt::ErrorCode::unsupported
+};
+
+int check_verify_profile_monotonic_branches()
+{
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double inf = std::numeric_limits<double>::infinity();
+    const double huge = 1.0e305;
+
+    auto make_prof = [](const otg::Segment1D &s) {
+        otg::Profile1D p{};
+        p.add_segment(s);
+        return p;
+    };
+
+    // 1. Invalid length
+    {
+        otg::Profile1D empty{};
+        if(axis::AxisGroup::verify_profile_monotonic(empty, -1.0) ||
+           axis::AxisGroup::verify_profile_monotonic(empty, nan) ||
+           axis::AxisGroup::verify_profile_monotonic(empty, inf)) {
+            return fail("vpm: invalid length");
+        }
+    }
+
+    // 2. Bad segment metadata (negative duration, non-finite start/finish/c0..c5)
+    {
+        otg::Segment1D base{};
+        base.duration_cycles = 10;
+        base.start = {0.0, 0.0, 0.0};
+        base.finish = {1.0, 0.0, 0.0};
+
+        auto bad = [&](auto mut) {
+            otg::Segment1D s = base;
+            mut(s);
+            return !axis::AxisGroup::verify_profile_monotonic(make_prof(s), 1.0);
+        };
+        if(!bad([](otg::Segment1D &s) { s.duration_cycles = -1; }) ||
+           !bad([&](otg::Segment1D &s) { s.start.position = nan; }) ||
+           !bad([&](otg::Segment1D &s) { s.finish.velocity = nan; }) ||
+           !bad([&](otg::Segment1D &s) { s.c0 = nan; }) ||
+           !bad([&](otg::Segment1D &s) { s.c1 = nan; }) ||
+           !bad([&](otg::Segment1D &s) { s.c2 = nan; }) ||
+           !bad([&](otg::Segment1D &s) { s.c3 = nan; }) ||
+           !bad([&](otg::Segment1D &s) { s.c4 = nan; }) ||
+           !bad([&](otg::Segment1D &s) { s.c5 = nan; })) {
+            return fail("vpm: non-finite segment fields");
+        }
+        // Bad start/finish bounds
+        if(!bad([](otg::Segment1D &s) { s.start.velocity = -0.01; }) ||
+           !bad([](otg::Segment1D &s) { s.start.position = -0.01; }) ||
+           !bad([](otg::Segment1D &s) { s.finish.position = 1.01; }) ||
+           !bad([](otg::Segment1D &s) { s.finish.velocity = -0.01; })) {
+            return fail("vpm: start/finish state_ok");
+        }
+        // Zero-duration segment continues cleanly
+        otg::Segment1D z = base;
+        z.duration_cycles = 0;
+        if(!axis::AxisGroup::verify_profile_monotonic(make_prof(z), 1.0)) {
+            return fail("vpm: zero duration");
+        }
+        // Overflow in scaled polynomial coeffs d1..d5 / v1..v4
+        if(!bad([&](otg::Segment1D &s) { s.duration_cycles = 100000; s.c1 = huge; }) ||
+           !bad([&](otg::Segment1D &s) { s.duration_cycles = 100000; s.c2 = huge; }) ||
+           !bad([&](otg::Segment1D &s) { s.duration_cycles = 100000; s.c3 = huge; }) ||
+           !bad([&](otg::Segment1D &s) { s.duration_cycles = 100000; s.c4 = huge; }) ||
+           !bad([&](otg::Segment1D &s) { s.duration_cycles = 100000; s.c5 = huge; })) {
+            return fail("vpm: scaled coeff overflow");
+        }
+    }
+
+    // 3. Step 1 root cases on [0, 1] with dur_d = 1.0 (c_k == d_k, v_k = k*c_k)
+    //    j_u(u) = 12*v4*u^2 + 6*v3*u + 2*v2 = 60*c5*u^2 + 24*c4*u + 6*c3.
+    {
+        auto make_u_seg = [](std::int64_t dur, double c0, double c1, double c2,
+                             double c3, double c4, double c5) {
+            const double d = static_cast<double>(dur);
+            otg::Segment1D s{};
+            s.duration_cycles = dur;
+            s.c0 = c0;
+            s.c1 = c1 / d;
+            s.c2 = c2 / (d * d);
+            s.c3 = c3 / (d * d * d);
+            s.c4 = c4 / (d * d * d * d);
+            s.c5 = c5 / (d * d * d * d * d);
+            s.start = {0.0, 0.0, 0.0};
+            s.finish = {1.0, 0.0, 0.0};
+            return s;
+        };
+
+        // 3a. qa != 0, disc > 0, two distinct roots in (0,1):
+        //     j_u(u) = 60*(u - 0.25)*(u - 0.75) = 60*u^2 - 60*u + 11.25
+        //     -> c5 = 1, c4 = -2.5, c3 = 1.875. Add large c1 = 10 so v > 0 and p stays in [0, 20].
+        {
+            const otg::Segment1D s = make_u_seg(1, 0.0, 10.0, 0.0, 1.875, -2.5, 1.0);
+            if(!axis::AxisGroup::verify_profile_monotonic(make_prof(s), 20.0)) {
+                return fail("vpm: two roots in (0,1)");
+            }
+        }
+        // 3b. qa != 0, disc > 0, roots outside (0,1):
+        //     j_u(u) = 60*(u + 1)*(u - 2) = 60*u^2 - 60*u - 120 -> c5=1, c4=-2.5, c3=-20
+        {
+            const otg::Segment1D s = make_u_seg(10, 0.0, 200.0, 0.0, -20.0, -2.5, 1.0);
+            if(!axis::AxisGroup::verify_profile_monotonic(make_prof(s), 500.0)) {
+                return fail("vpm: two roots outside (0,1)");
+            }
+        }
+        // 3c. qa != 0, qb == 0, qc == 0 -> q_tmp == 0 (L682 false)
+        {
+            const otg::Segment1D s = make_u_seg(10, 0.0, 1.0, 0.0, 0.0, 0.0, 0.1);
+            if(!axis::AxisGroup::verify_profile_monotonic(make_prof(s), 10.0)) {
+                return fail("vpm: q_tmp == 0");
+            }
+        }
+        // 3d. qa != 0, disc < 0 with rv in (0,1) AND rv outside (0,1) (L678 false, L692 true/false)
+        //     j_u(u) = 60*((u - 0.5)^2 + 0.1) = 60*u^2 - 60*u + 21 -> c5=1, c4=-2.5, c3=3.5
+        {
+            const otg::Segment1D s_in = make_u_seg(10, 0.0, 10.0, 0.0, 3.5, -2.5, 1.0);
+            if(!axis::AxisGroup::verify_profile_monotonic(make_prof(s_in), 50.0)) {
+                return fail("vpm: disc<0 rv in (0,1)");
+            }
+            // rv = -1.0 outside (0,1): 60*((u+1)^2 + 0.1) = 60*u^2 + 120*u + 66 -> c5=1, c4=5, c3=11
+            const otg::Segment1D s_out = make_u_seg(10, 0.0, 10.0, 0.0, 11.0, 5.0, 1.0);
+            if(!axis::AxisGroup::verify_profile_monotonic(make_prof(s_out), 100.0)) {
+                return fail("vpm: disc<0 rv outside");
+            }
+        }
+        // 3e. qa == 0, qb != 0 (linear jerk, L696 true): r1 in (0,1) and outside (0,1)
+        //     j_u(u) = 24*c4*u + 6*c3 = 0 -> u = -c3 / (4*c4)
+        {
+            const otg::Segment1D s_in = make_u_seg(10, 0.0, 10.0, 0.0, -2.0, 1.0, 0.0); // r1 = 0.5
+            const otg::Segment1D s_out = make_u_seg(10, 0.0, 10.0, 0.0, 2.0, 1.0, 0.0); // r1 = -0.5
+            if(!axis::AxisGroup::verify_profile_monotonic(make_prof(s_in), 50.0) ||
+               !axis::AxisGroup::verify_profile_monotonic(make_prof(s_out), 50.0)) {
+                return fail("vpm: linear jerk roots");
+            }
+        }
+        // 3f. v(u) sign changes both - -> + and + -> -, failing check_u on interior root (L750, L756, L763)
+        //     Choose p(u) = u*(u - 0.5)^2? Wait: v(u) = (u - 0.3)*(u - 0.7) = u^2 - u + 0.21:
+        //     v(0) = 0.21 > 0, v(0.5) = -0.04 < 0, v(1) = 0.21 > 0.
+        //     p(u) = 0.21*u - 0.5*u^2 + (1/3)*u^3 -> c1=0.21, c2=-0.5, c3=1/3.
+        //     Here v crosses +->- at 0.3 and -->+ at 0.7, and fails at u=0.5 (v < 0).
+        //     To reach L750 (v-root bisection) WITHOUT failing earlier at a_u=0 (u=0.5),
+        //     we need check_u(v_breaks) to PASS while v still crosses 0 — e.g., p(u) exceeds length at v=0!
+        //     Take p(u) = 1.0005 - 0.5*(u - 0.5)^2 -> v(u) = -(u - 0.5): v(0)=+0.5, v(0.5)=0, v(1)=-0.5.
+        //     Wait: at u=0.5, a_u=-1 (no a_u root!), so v_breaks={0,1}, vlo=+0.5, vhi=-0.5 -> bisects to u=0.5 -> p(0.5)=1.0005 > 1 -> FAILS L763!
+        {
+            const otg::Segment1D s_pos_neg = make_u_seg(10, 0.8755, 0.5, -0.5, 0.0, 0.0, 0.0);
+            if(axis::AxisGroup::verify_profile_monotonic(make_prof(s_pos_neg), 1.0)) {
+                return fail("vpm: v +->- bisection fail");
+            }
+            // Reverse sign: p(u) = -0.0005 + 0.5*(u - 0.5)^2 -> v(u) = u - 0.5: vlo=-0.5, vhi=+0.5 -> bisects to u=0.5 -> p(0.5)=-0.0005 < 0 -> FAILS L763!
+            const otg::Segment1D s_neg_pos = make_u_seg(10, 0.1245, -0.5, 0.5, 0.0, 0.0, 0.0);
+            if(axis::AxisGroup::verify_profile_monotonic(make_prof(s_neg_pos), 1.0)) {
+                return fail("vpm: v -->+ bisection fail");
+            }
+        }
+        // 3g. check_u passes at u=0.45 (a_u=0) but fails at uf=0.4 (L655) and at uc=0.5 (L660)!
+        //     For L655: v(u) = -10*(u - 0.45)^2 -> v(0.45)=0 (passes), v(0.4)=-0.025 (fails at uf!).
+        //     Integrate: p(u) = 0.5 - (10/3)*(u - 0.45)^3
+        //       = (0.5 + 10/3*0.45^3) - 10*0.45^2*u + 10*0.45*u^2 - (10/3)*u^3.
+        {
+            const double u0 = 0.45;
+            const double c0 = 0.5 + (10.0 / 3.0) * u0 * u0 * u0;
+            const double c1 = -10.0 * u0 * u0;
+            const double c2 = 10.0 * u0;
+            const double c3 = -10.0 / 3.0;
+            const otg::Segment1D s_uf = make_u_seg(10, c0, c1, c2, c3, 0.0, 0.0);
+            if(axis::AxisGroup::verify_profile_monotonic(make_prof(s_uf), 1.0)) {
+                return fail("vpm: check_u uf fail");
+            }
+        }
+        //     For L660: a_u(0.45)=0 (inflection), v>=0 everywhere, p(0.4)<=1, p(0.45)<=1, p(0.5)>1.0001!
+        //     p(u) = 0.999999 + 0.001*(u - 0.45) + 1.0*(u - 0.45)^3 ->
+        //     v(u) = 0.001 + 3*(u - 0.45)^2 > 0 everywhere; a_u(u) = 6*(u - 0.45) = 0 at u=0.45;
+        //     p(0.4) = 0.999824 <= 1, p(0.45) = 0.999999 <= 1, p(0.5) = 1.000174 > 1 + 1e-7 -> FAILS L660!
+        {
+            const double u0 = 0.45;
+            const double c0 = 0.999999 - 0.001 * u0 - u0 * u0 * u0;
+            const double c1 = 0.001 + 3.0 * u0 * u0;
+            const double c2 = -3.0 * u0;
+            const double c3 = 1.0;
+            const otg::Segment1D s_uc = make_u_seg(10, c0, c1, c2, c3, 0.0, 0.0);
+            if(axis::AxisGroup::verify_profile_monotonic(make_prof(s_uc), 1.0)) {
+                return fail("vpm: check_u uc fail");
+            }
+        }
+    }
+    return 0;
+}
+
+int check_cartesian_window_and_blend_coverage()
+{
+    static const kin::SphericalWrist6R arm(0.3, 0.4, 0.35, 0.08);
+
+    // 1. Pose Cartesian window: PCS target (L84), OrientationMode::constant (L154),
+    //    collinear passthrough (L356/L359/L314/L265) with transition_velocity cap (L373),
+    //    extend on tail_index == piece_index_ (L138-144), extend while riding corner (L235),
+    //    stop while riding corner (L1104-1106), stop at zero velocity (L1135-1136),
+    //    rejections (relative, arc active, angle_driven active, stopping window, capacity_exceeded).
+    {
+        PoseRig rig;
+        if(rig.group.set_pose_kinematics(&arm, 0.0, 3.0) != rt::ErrorCode::ok ||
+           rig.group.set_pose_window_enabled(true) != rt::ErrorCode::ok ||
+           rig.group.set_workpiece_frame_rpy(0.02, -0.01, 0.0, 0.0, 0.0, 0.1) !=
+               rt::ErrorCode::ok) {
+            return fail("cw-pose: setup");
+        }
+        const double q0[6] = {0.3, 0.6, 1.0, -0.4, 0.9, 0.2};
+        if(!rig.group.submit_linear(command_for(6, q0)) || settle(rig.group) != 0) {
+            return fail("cw-pose: approach");
+        }
+        axis::GroupPosition p0{};
+        rig.group.read_cartesian(axis::CoordSystem::mcs, axis::PositionSource::command, p0);
+
+        auto make_p = [](const double *v, bool blend, double tol = 0.01) {
+            axis::GroupCommand c = command_for(6, v);
+            c.coord_system = axis::CoordSystem::mcs;
+            c.interpolation_space = axis::InterpolationSpace::cartesian;
+            c.velocity = 0.005;
+            c.acceleration = 0.001;
+            c.deceleration = 0.001;
+            c.jerk = 0.001;
+            if(blend) {
+                c.buffer_mode = axis::BufferMode::blending_high;
+                c.transition_mode = axis::TransitionMode::max_corner_deviation;
+                c.transition_parameter = tol;
+            }
+            return c;
+        };
+
+        // 1a. Start leg 1, test relative rejection (L18), then collinear passthrough with
+        //     OrientationMode::constant (L154) and transition_velocity (L373) -> L356/L359!
+        const double t1[6] = {p0.value[0] + 0.04, p0.value[1], p0.value[2],
+                              p0.value[3], p0.value[4], p0.value[5] + 0.1};
+        if(!rig.group.submit_linear(make_p(t1, false))) return fail("cw-pose: leg1");
+        rig.group.cycle();
+        {
+            axis::GroupCommand rel = make_p(t1, true);
+            rel.relative = true;
+            if(rig.group.submit_linear(rel)) return fail("cw-pose: relative reject");
+        }
+        const double t2[6] = {p0.value[0] + 0.08, p0.value[1], p0.value[2],
+                              p0.value[3], p0.value[4], p0.value[5] + 0.2};
+        axis::GroupCommand pass_cmd = make_p(t2, true);
+        pass_cmd.orientation_mode = axis::OrientationMode::constant;
+        pass_cmd.transition_velocity = 0.002;
+        if(!rig.group.submit_linear(pass_cmd)) return fail("cw-pose: passthrough");
+        // Extend with PCS target + collinear passthrough while on piece 0 -> L84, L314 false
+        axis::GroupPosition pcs_cur{};
+        rig.group.read_cartesian(axis::CoordSystem::pcs, axis::PositionSource::command, pcs_cur);
+        // Step until we are riding the LAST piece (tail_index == piece_index_) then extend! (L138-144)
+        for(int k = 0; k < 20; ++k) rig.group.cycle();
+        const double t3[6] = {p0.value[0] + 0.08, p0.value[1] + 0.04, p0.value[2],
+                              p0.value[3], p0.value[4], p0.value[5] + 0.15};
+        axis::GroupCommand ext_cmd = make_p(t3, true);
+        ext_cmd.transition_velocity = 0.002; // hits L230
+        if(!rig.group.submit_linear(ext_cmd)) return fail("cw-pose: extend on tail");
+        // Also test PCS target extension
+        const double t4_mcs[6] = {p0.value[0] + 0.04, p0.value[1] + 0.04, p0.value[2],
+                                  p0.value[3], p0.value[4], p0.value[5] + 0.15};
+        geom::RigidTransform t4_tf = geom::make_rpy_transform(
+            t4_mcs[0], t4_mcs[1], t4_mcs[2], t4_mcs[3], t4_mcs[4], t4_mcs[5]);
+        geom::RigidTransform wp_tf = geom::make_rpy_transform(0.02, -0.01, 0.0, 0.0, 0.0, 0.1);
+        geom::RigidTransform t4_pcs_tf = geom::compose(geom::invert(wp_tf), t4_tf);
+        double rr = 0.0, pp = 0.0, yy = 0.0;
+        geom::extract_rpy(t4_pcs_tf.rotation, rr, pp, yy);
+        const double t4_pcs[6] = {t4_pcs_tf.translation.x, t4_pcs_tf.translation.y,
+                                  t4_pcs_tf.translation.z, rr, pp, yy};
+        axis::GroupCommand pcs_ext = make_p(t4_pcs, true);
+        pcs_ext.coord_system = axis::CoordSystem::pcs;
+        if(!rig.group.submit_linear(pcs_ext)) return fail("cw-pose: pcs extend");
+        if(settle(rig.group) != 0) return fail("cw-pose: settle 1a");
+
+        // 1b. Active angle_driven (pure rotation) rejects Cartesian window (L54)
+        if(!rig.group.submit_linear(command_for(6, q0)) || settle(rig.group) != 0) {
+            return fail("cw-pose: reset q0");
+        }
+        const double rot_t[6] = {p0.value[0], p0.value[1], p0.value[2],
+                                 p0.value[3], p0.value[4], p0.value[5] + 0.25};
+        if(!rig.group.submit_linear(make_p(rot_t, false))) return fail("cw-pose: rot");
+        rig.group.cycle();
+        if(rig.group.submit_linear(make_p(t1, true))) {
+            return fail("cw-pose: angle_driven should reject window");
+        }
+        if(settle(rig.group) != 0) return fail("cw-pose: rot settle");
+
+        // 1c. Tiny trim (L194) degrades cleanly; unreadable/unreachable degraded target fails L560;
+        //     extending while stopping rejects (L58); stopping while on corner (L1104-1106);
+        //     extending while on corner degrades (L235).
+        if(!rig.group.submit_linear(command_for(6, q0)) || settle(rig.group) != 0) {
+            return fail("cw-pose: reset q0 1c");
+        }
+        if(!rig.group.submit_linear(make_p(t1, false))) return fail("cw-pose: 1c leg1");
+        rig.group.cycle();
+        // Tiny transition_parameter -> trim <= 1e-9 -> degrade (L194)
+        const double t1c_deg[6] = {p0.value[0] + 0.04, p0.value[1] + 0.03, p0.value[2],
+                                   p0.value[3], p0.value[4], p0.value[5] + 0.1};
+        if(!rig.group.submit_linear(make_p(t1c_deg, true, 1e-12))) {
+            return fail("cw-pose: tiny trim degrade");
+        }
+        // Now queue is non-empty -> another window submit rejected (L18)
+        if(rig.group.submit_linear(make_p(t1, true))) {
+            return fail("cw-pose: non-empty queue reject");
+        }
+        if(settle(rig.group) != 0) return fail("cw-pose: 1c settle");
+
+        // Unreachable reflex target -> degrades, then prepare_cartesian_linear fails (L560)
+        if(!rig.group.submit_linear(command_for(6, q0)) || settle(rig.group) != 0) {
+            return fail("cw-pose: reset q0 1d");
+        }
+        if(!rig.group.submit_linear(make_p(t1, false))) return fail("cw-pose: 1d leg1");
+        rig.group.cycle();
+        const double far_back[6] = {p0.value[0] - 5.0, p0.value[1], p0.value[2],
+                                    p0.value[3], p0.value[4], p0.value[5]};
+        if(rig.group.submit_linear(make_p(far_back, true))) {
+            return fail("cw-pose: far reflex should fail L560");
+        }
+        if(settle(rig.group) != 0) return fail("cw-pose: 1d settle");
+
+        // Tight pose_max_joint_step hits velocity cap (L495)
+        {
+            PoseRig tight;
+            if(tight.group.set_pose_kinematics(&arm, 0.0, 0.05) != rt::ErrorCode::ok ||
+               tight.group.set_pose_window_enabled(true) != rt::ErrorCode::ok) {
+                return fail("cw-pose: tight setup");
+            }
+            if(!tight.group.submit_linear(command_for(6, q0)) || settle(tight.group) != 0) {
+                return fail("cw-pose: tight q0");
+            }
+            axis::GroupCommand c1 = make_p(t1, false);
+            c1.velocity = 0.5;
+            if(!tight.group.submit_linear(c1)) return fail("cw-pose: tight c1");
+            tight.group.cycle();
+            axis::GroupCommand c2 = make_p(t1c_deg, true);
+            c2.velocity = 0.5;
+            if(!tight.group.submit_linear(c2) || settle(tight.group) != 0) {
+                return fail("cw-pose: tight c2");
+            }
+        }
+    }
+
+    // 2. Translational Cartesian window: capacity_exceeded (L225), riding corner -> degrade (L235)
+    //    and stop while riding corner (L1104-1106), extend while stopping (L58),
+    //    stop at zero velocity (L1135-1136), mid-window singularity/IK faults (L938/L941/L1003/L1034),
+    //    backstep/corner IK & margin failures (L417/L452/L504).
+    {
+        TriRig rig;
+        FaultableTransKin kin3;
+        if(rig.group.set_kinematics(&kin3, 0.5) != rt::ErrorCode::ok) {
+            return fail("cw-tr: setup");
+        }
+        auto make_t = [](double x, double y, double z, bool blend, double tol = 0.05) {
+            const double p[3] = {x, y, z};
+            axis::GroupCommand c = command_for(3, p);
+            c.coord_system = axis::CoordSystem::mcs;
+            c.interpolation_space = axis::InterpolationSpace::cartesian;
+            c.velocity = 0.02;
+            c.acceleration = 0.004;
+            c.deceleration = 0.004;
+            c.jerk = 0.004;
+            if(blend) {
+                c.buffer_mode = axis::BufferMode::blending_high;
+                c.transition_mode = axis::TransitionMode::max_corner_deviation;
+                c.transition_parameter = tol;
+            }
+            return c;
+        };
+
+        // Capacity exceeded (> 32 pieces = 16 corners + 17 lines): zig-zag 17 legs
+        if(!rig.group.submit_linear(make_t(0.5, 0.0, 0.0, false))) return fail("cw-tr: cap 0");
+        rig.group.cycle();
+        bool hit_cap = false;
+        double cx = 0.5, cy = 0.0;
+        for(int i = 1; i <= 20; ++i) {
+            if(i % 2 == 1) cy += 0.5;
+            else cx += 0.5;
+            const auto r = rig.group.submit_linear(make_t(cx, cy, 0.0, true));
+            if(!r) {
+                if(r.error() == rt::ErrorCode::capacity_exceeded) {
+                    hit_cap = true;
+                    break;
+                }
+                return fail("cw-tr: cap unexpected error");
+            }
+        }
+        if(!hit_cap) return fail("cw-tr: did not hit capacity_exceeded");
+        // Stop while stopping -> extending rejected (L58)
+        if(rig.group.stop(0.01, 0.01) != rt::ErrorCode::ok) return fail("cw-tr: cap stop");
+        if(rig.group.submit_linear(make_t(cx + 0.5, cy, 0.0, true))) {
+            return fail("cw-tr: stopping extend should reject");
+        }
+        if(settle(rig.group) != 0) return fail("cw-tr: cap settle");
+
+        // Ride right into a corner piece -> test extending on corner (degrades L235)
+        // and stopping on corner (L1104-1106).
+        {
+            TriRig crig;
+            FaultableTransKin ck;
+            crig.group.set_kinematics(&ck, 0.0);
+            if(!crig.group.submit_linear(make_t(0.2, 0.0, 0.0, false))) return fail("cw-cr: l0");
+            crig.group.cycle();
+            if(!crig.group.submit_linear(make_t(0.2, 0.5, 0.0, true, 0.08))) {
+                return fail("cw-cr: l1");
+            }
+            // Advance until x > 0.1 and y > 0.001 (inside the corner piece!)
+            bool in_corner = false;
+            for(int t = 0; t < 500; ++t) {
+                crig.group.cycle();
+                if(crig.position(0) > 0.05 && crig.position(0) < 0.199 &&
+                   crig.position(1) > 1e-4) {
+                    in_corner = true;
+                    break;
+                }
+            }
+            if(!in_corner) return fail("cw-cr: never entered corner");
+            // Extend while on corner -> degrades to buffered (L235)
+            const auto deg = crig.group.submit_linear(make_t(0.5, 0.5, 0.0, true, 0.05));
+            if(!deg || crig.group.last_blend_degraded_command() != deg.value()) {
+                return fail("cw-cr: corner extend should degrade");
+            }
+            // Stop while on corner (L1104-1106)
+            if(crig.group.stop(0.01, 0.01) != rt::ErrorCode::ok) {
+                return fail("cw-cr: stop on corner");
+            }
+            if(settle(crig.group) != 0) return fail("cw-cr: corner stop settle");
+        }
+
+        // Stop at zero velocity right at piece_tick_ == 0 with tiny decel (L1135-1136)
+        {
+            TriRig zrig;
+            FaultableTransKin zk;
+            zrig.group.set_kinematics(&zk, 0.0);
+            if(!zrig.group.submit_linear(make_t(0.5, 0.0, 0.0, false))) return fail("cw-z: l0");
+            // At tick 0, active_tick_ == 0 -> velocity == 0, accel == 0!
+            // Submit blend immediately -> window starts with piece_tick_ == 0, entry_v == 0, entry_a == 0!
+            if(!zrig.group.submit_linear(make_t(0.5, 0.5, 0.0, true, 0.05))) {
+                return fail("cw-z: l1");
+            }
+            // stop at tick 0 with tiny decel where target == 0 -> halt fails -> L1135-1136 standby!
+            if(zrig.group.stop(0.001, 0.001) != rt::ErrorCode::ok) {
+                return fail("cw-z: stop at zero vel");
+            }
+            if(zrig.group.status() != axis::GroupStatus::standby) {
+                settle(zrig.group);
+            }
+        }
+
+        // Mid-window faults: translational margin drop during normal (L938/L941/L1034)
+        // and during stopping (L1003), plus backstep/corner prevalidation failure (L417/L452/L504).
+        {
+            TriRig frig;
+            FaultableTransKin fk;
+            frig.group.set_kinematics(&fk, 0.5);
+            if(!frig.group.submit_linear(make_t(0.5, 0.0, 0.0, false))) return fail("cw-f: l0");
+            frig.group.cycle();
+            // Backstep IK fail (L452)
+            fk.inverse_calls = 0;
+            fk.fail_inverse_after = 2;
+            if(frig.group.submit_linear(make_t(0.5, 0.5, 0.0, true))) {
+                return fail("cw-f: backstep fail");
+            }
+            // Corner prevalidate IK fail (L504)
+            fk.inverse_calls = 0;
+            fk.fail_inverse_after = 12;
+            if(frig.group.submit_linear(make_t(0.5, 0.5, 0.0, true))) {
+                return fail("cw-f: corner fail");
+            }
+            // Margin fail during solve_sample_ik (L417)
+            fk.fail_inverse_after = -1;
+            fk.margin = 0.1;
+            if(frig.group.submit_linear(make_t(0.5, 0.5, 0.0, true))) {
+                return fail("cw-f: margin fail");
+            }
+            // Succeed window, then drop margin mid-cycle (L938/L941/L1034)
+            fk.margin = 1.0;
+            if(!frig.group.submit_linear(make_t(0.5, 0.5, 0.0, true))) {
+                return fail("cw-f: ok window");
+            }
+            frig.group.cycle();
+            fk.margin = 0.1;
+            frig.group.cycle();
+            if(frig.group.status() != axis::GroupStatus::errorstop) {
+                return fail("cw-f: mid-cycle margin errorstop");
+            }
+        }
+        {
+            TriRig frig;
+            FaultableTransKin fk;
+            frig.group.set_kinematics(&fk, 0.5);
+            if(!frig.group.submit_linear(make_t(0.5, 0.0, 0.0, false))) return fail("cw-fs: l0");
+            frig.group.cycle();
+            if(!frig.group.submit_linear(make_t(0.5, 0.5, 0.0, true))) return fail("cw-fs: l1");
+            for(int k = 0; k < 5; ++k) frig.group.cycle();
+            if(frig.group.stop(0.01, 0.01) != rt::ErrorCode::ok) return fail("cw-fs: stop");
+            fk.margin = 0.1;
+            frig.group.cycle();
+            if(frig.group.status() != axis::GroupStatus::errorstop) {
+                return fail("cw-fs: stopping margin errorstop");
+            }
+        }
+
+        // Pose mid-window margin drop (L407, L972, L975, L997, L1030)
+        {
+            PoseRig prig;
+            FaultablePoseKin pk;
+            prig.group.set_pose_kinematics(&pk, 0.5, 5.0);
+            prig.group.set_pose_window_enabled(true);
+            auto mp = [](double x, double y, bool blend) {
+                const double p[6] = {x, y, 0.0, 0.0, 0.0, 0.0};
+                axis::GroupCommand c = command_for(6, p);
+                c.coord_system = axis::CoordSystem::mcs;
+                c.interpolation_space = axis::InterpolationSpace::cartesian;
+                c.velocity = 0.02;
+                c.acceleration = 0.004;
+                c.deceleration = 0.004;
+                c.jerk = 0.004;
+                if(blend) {
+                    c.buffer_mode = axis::BufferMode::blending_high;
+                    c.transition_mode = axis::TransitionMode::max_corner_deviation;
+                    c.transition_parameter = 0.05;
+                }
+                return c;
+            };
+            if(!prig.group.submit_linear(mp(0.5, 0.0, false))) return fail("cw-pf: l0");
+            prig.group.cycle();
+            pk.margin = 0.1;
+            if(prig.group.submit_linear(mp(0.5, 0.5, true))) return fail("cw-pf: L407");
+            pk.margin = 1.0;
+            if(!prig.group.submit_linear(mp(0.5, 0.5, true))) return fail("cw-pf: l1");
+            prig.group.cycle();
+            pk.margin = 0.1;
+            prig.group.cycle();
+            if(prig.group.status() != axis::GroupStatus::errorstop) {
+                return fail("cw-pf: L1030 errorstop");
+            }
+        }
+        {
+            PoseRig prig;
+            FaultablePoseKin pk;
+            prig.group.set_pose_kinematics(&pk, 0.5, 5.0);
+            prig.group.set_pose_window_enabled(true);
+            const double p1[6] = {0.5, 0.0, 0.0, 0.0, 0.0, 0.0};
+            const double p2[6] = {0.5, 0.5, 0.0, 0.0, 0.0, 0.0};
+            axis::GroupCommand c1 = command_for(6, p1);
+            c1.coord_system = axis::CoordSystem::mcs;
+            c1.interpolation_space = axis::InterpolationSpace::cartesian;
+            c1.velocity = 0.02; c1.acceleration = 0.004; c1.deceleration = 0.004; c1.jerk = 0.004;
+            axis::GroupCommand c2 = command_for(6, p2);
+            c2.coord_system = axis::CoordSystem::mcs;
+            c2.interpolation_space = axis::InterpolationSpace::cartesian;
+            c2.buffer_mode = axis::BufferMode::blending_high;
+            c2.transition_mode = axis::TransitionMode::max_corner_deviation;
+            c2.transition_parameter = 0.05;
+            c2.velocity = 0.02; c2.acceleration = 0.004; c2.deceleration = 0.004; c2.jerk = 0.004;
+            if(!prig.group.submit_linear(c1)) return fail("cw-pfs: c1");
+            prig.group.cycle();
+            if(!prig.group.submit_linear(c2)) return fail("cw-pfs: c2");
+            for(int k = 0; k < 5; ++k) prig.group.cycle();
+            if(prig.group.stop(0.01, 0.01) != rt::ErrorCode::ok) return fail("cw-pfs: stop");
+            pk.margin = 0.1;
+            prig.group.cycle();
+            if(prig.group.status() != axis::GroupStatus::errorstop) {
+                return fail("cw-pfs: L997 errorstop");
+            }
+        }
+    }
+
+    // 3. submit_cartesian_blend (single-chain, pose_window_enabled_ == false):
+    //    guards (active chain, active angle_driven, active arc), tiny trim (L1271),
+    //    transition_velocity cap (L1350), prevalidate failure (L1370).
+    {
+        PoseRig rig;
+        FaultablePoseKin pk;
+        rig.group.set_pose_kinematics(&pk, 0.5, 5.0);
+        auto mp = [](double x, double y, double yaw, bool blend, double tol = 0.05) {
+            const double p[6] = {x, y, 0.0, 0.0, 0.0, yaw};
+            axis::GroupCommand c = command_for(6, p);
+            c.coord_system = axis::CoordSystem::mcs;
+            c.interpolation_space = axis::InterpolationSpace::cartesian;
+            c.velocity = 0.02; c.acceleration = 0.004; c.deceleration = 0.004; c.jerk = 0.004;
+            if(blend) {
+                c.buffer_mode = axis::BufferMode::blending_high;
+                c.transition_mode = axis::TransitionMode::max_corner_deviation;
+                c.transition_parameter = tol;
+            }
+            return c;
+        };
+        // Blend with transition_velocity cap (L1350), then try 3rd blend on active chain (L1201)
+        if(!rig.group.submit_linear(mp(0.5, 0.0, 0.0, false))) return fail("cb: l0");
+        rig.group.cycle();
+        axis::GroupCommand b1 = mp(0.5, 0.5, 0.2, true);
+        b1.transition_velocity = 0.005;
+        if(!rig.group.submit_linear(b1)) return fail("cb: l1");
+        if(rig.group.submit_linear(mp(1.0, 0.5, 0.2, true))) {
+            return fail("cb: chain should reject 3rd blend");
+        }
+        if(settle(rig.group) != 0) return fail("cb: settle 1");
+
+        // Tiny trim degrades (L1271)
+        if(!rig.group.submit_linear(mp(1.0, 0.5, 0.2, false))) return fail("cb: l2");
+        rig.group.cycle();
+        if(!rig.group.submit_linear(mp(1.0, 1.0, 0.2, true, 1e-12))) {
+            return fail("cb: tiny trim degrade");
+        }
+        if(settle(rig.group) != 0) return fail("cb: settle 2");
+
+        // Prevalidate failure during blend (L1370)
+        if(!rig.group.submit_linear(mp(1.5, 1.0, 0.2, false))) return fail("cb: l3");
+        rig.group.cycle();
+        pk.margin = 0.1;
+        if(rig.group.submit_linear(mp(1.5, 1.5, 0.2, true))) {
+            return fail("cb: margin fail L1370");
+        }
+        pk.margin = 1.0;
+        if(settle(rig.group) != 0) return fail("cb: settle 3");
+    }
+
+    return 0;
+}
+
+int check_prepare_linear_circular_and_takeover_coverage()
+{
+    // 1. Pose relative linear (MCS/PCS + constant/shortest_path, L1450-1476),
+    //    pose relative & absolute circular (border/center/radius, xy_helical + tolerance + flip L1558-1707),
+    //    cartesian_guards (L1727-1730), spatial_3d on 2-axis kin (L1533-1534),
+    //    translational forward fail (L1500, L1608), PCS border/radius (L1624-1630).
+    {
+        PoseRig rig;
+        FaultablePoseKin pk;
+        if(rig.group.set_pose_kinematics(&pk, 0.5, 10.0) != rt::ErrorCode::ok ||
+           rig.group.set_workpiece_frame_rpy(0.1, 0.2, 0.0, 0.0, 0.0, 0.25) !=
+               rt::ErrorCode::ok ||
+           rig.group.set_cartesian_velocity_limit(0.015) != rt::ErrorCode::ok) {
+            return fail("prep-p: setup");
+        }
+        // Relative PCS linear with OrientationMode::constant (L1452, L1456-1458)
+        {
+            const double d[6] = {0.2, 0.1, 0.0, 0.0, 0.0, 0.5};
+            axis::GroupCommand c = command_for(6, d);
+            c.coord_system = axis::CoordSystem::pcs;
+            c.relative = true;
+            c.orientation_mode = axis::OrientationMode::constant;
+            c.velocity = 0.05; // triggers L1855 cartesian_velocity_limit cap!
+            if(!rig.group.submit_linear(c) || settle(rig.group) != 0) {
+                return fail("prep-p: rel pcs constant");
+            }
+        }
+        // Relative PCS circular border with constant orientation (L1558, L1560, L1565, L1568)
+        {
+            const double d[6] = {0.2, 0.0, 0.0, 0.0, 0.0, 0.4};
+            axis::GroupCommand c = command_for(6, d);
+            c.coord_system = axis::CoordSystem::pcs;
+            c.relative = true;
+            c.orientation_mode = axis::OrientationMode::constant;
+            c.path_kind = axis::GroupPathKind::circular;
+            c.circ_mode = axis::CircMode::border;
+            c.aux.size = 6;
+            c.aux.value[0] = 0.1;
+            c.aux.value[1] = 0.1;
+            c.path_choice = axis::CircPathChoice::clockwise;
+            if(!rig.group.submit_circular(c) || settle(rig.group) != 0) {
+                return fail("prep-p: rel pcs circ border constant");
+            }
+        }
+        // Relative PCS circular radius with shortest_path (L1560 false, L1565 false, L1568 false)
+        {
+            const double d[6] = {0.2, 0.0, 0.0, 0.0, 0.0, 0.2};
+            axis::GroupCommand c = command_for(6, d);
+            c.coord_system = axis::CoordSystem::pcs;
+            c.relative = true;
+            c.orientation_mode = axis::OrientationMode::shortest_path;
+            c.path_kind = axis::GroupPathKind::circular;
+            c.circ_mode = axis::CircMode::radius;
+            c.circ_radius = 0.2;
+            c.path_choice = axis::CircPathChoice::counter_clockwise;
+            if(!rig.group.submit_circular(c) || settle(rig.group) != 0) {
+                return fail("prep-p: rel pcs circ radius");
+            }
+        }
+        // Absolute PCS circular radius with constant orientation (L1581 false, L1585-1587 true)
+        {
+            axis::GroupPosition cur{};
+            rig.group.read_cartesian(axis::CoordSystem::pcs, axis::PositionSource::command, cur);
+            const double tgt[6] = {cur.value[0] + 0.2, cur.value[1], cur.value[2],
+                                   0.0, 0.0, 0.9};
+            axis::GroupCommand c = command_for(6, tgt);
+            c.coord_system = axis::CoordSystem::pcs;
+            c.orientation_mode = axis::OrientationMode::constant;
+            c.path_kind = axis::GroupPathKind::circular;
+            c.circ_mode = axis::CircMode::radius;
+            c.circ_radius = 0.2;
+            c.path_choice = axis::CircPathChoice::counter_clockwise;
+            if(!rig.group.submit_circular(c) || settle(rig.group) != 0) {
+                return fail("prep-p: abs pcs circ radius constant");
+            }
+            // Invalid radius (too small < chord/2 -> L1704)
+            c.circ_radius = 0.01;
+            if(rig.group.submit_circular(c)) return fail("prep-p: bad radius L1704");
+        }
+        // xy_helical CircMode::center valid & invalid (L1695, L1698),
+        // CircMode::border edge rejections (coincident L1665-1666, collinear L1671, huge radius L1674,
+        // tolerance pass & fail L1683/L1691), 180-deg flip (L1601), cartesian_guards (L1727-1730)
+        {
+            axis::GroupPosition cur{};
+            rig.group.read_cartesian(axis::CoordSystem::mcs, axis::PositionSource::command, cur);
+            const double tgt[6] = {cur.value[0] + 0.2, cur.value[1], cur.value[2] + 0.02,
+                                   cur.value[3], cur.value[4], cur.value[5]};
+            axis::GroupCommand c = command_for(6, tgt);
+            c.coord_system = axis::CoordSystem::mcs;
+            c.interpolation_space = axis::InterpolationSpace::cartesian;
+            c.path_kind = axis::GroupPathKind::circular;
+            // Center mode valid (center at mid) & invalid (equidistance broken)
+            c.circ_mode = axis::CircMode::center;
+            c.aux = cur;
+            c.aux.value[0] = cur.value[0] + 0.1;
+            c.path_choice = axis::CircPathChoice::counter_clockwise;
+            if(!rig.group.submit_circular(c) || settle(rig.group) != 0) {
+                return fail("prep-p: xy center ok");
+            }
+            rig.group.read_cartesian(axis::CoordSystem::mcs, axis::PositionSource::command, cur);
+            c.target = cur;
+            c.target.value[0] += 0.2;
+            c.aux = cur;
+            c.aux.value[0] += 0.5; // invalid center
+            if(rig.group.submit_circular(c)) return fail("prep-p: xy center bad L1698");
+
+            // Border mode: coincident aux==start, aux==finish, finish==start (L1665-1666)
+            c.circ_mode = axis::CircMode::border;
+            c.aux = cur;
+            if(rig.group.submit_circular(c)) return fail("prep-p: coincident aux==start");
+            c.aux = c.target;
+            if(rig.group.submit_circular(c)) return fail("prep-p: coincident aux==finish");
+            c.target = cur;
+            c.aux = cur;
+            c.aux.value[0] += 0.1;
+            if(rig.group.submit_circular(c)) return fail("prep-p: coincident finish==start");
+
+            // Collinear points (L1671)
+            c.target = cur;
+            c.target.value[0] += 0.2;
+            c.aux = cur;
+            c.aux.value[0] += 0.1;
+            if(rig.group.submit_circular(c)) return fail("prep-p: collinear L1671");
+
+            // Nearly collinear -> huge radius > 1e6 * chord (L1674)
+            c.aux.value[1] += 1e-8;
+            if(rig.group.submit_circular(c)) return fail("prep-p: huge radius L1674");
+
+            // Helical tolerance pass & fail (L1683, L1691)
+            c.target = cur;
+            c.target.value[0] += 0.2;
+            c.target.value[2] += 0.04;
+            c.aux = cur;
+            c.aux.value[0] += 0.1;
+            c.aux.value[1] += 0.1;
+            c.aux.value[2] += 0.05; // expected z is +0.02, error is 0.03
+            c.path_choice = axis::CircPathChoice::clockwise;
+            c.tolerance = 0.005;
+            if(rig.group.submit_circular(c)) return fail("prep-p: helical tol fail L1691");
+            c.tolerance = 0.1;
+            if(!rig.group.submit_circular(c) || settle(rig.group) != 0) {
+                return fail("prep-p: helical tol ok");
+            }
+
+            // 180-deg flip on circular (L1601)
+            rig.group.read_cartesian(axis::CoordSystem::mcs, axis::PositionSource::command, cur);
+            c.target = cur;
+            c.target.value[0] += 0.2;
+            c.target.value[5] += 3.14159265358979323846;
+            c.aux = cur;
+            c.aux.value[0] += 0.1;
+            c.aux.value[1] += 0.1;
+            c.tolerance = 0.0;
+            if(rig.group.submit_circular(c)) return fail("prep-p: circ flip L1601");
+
+            // cartesian_guards on submit_circular (L1727-1730)
+            c.target.value[5] = cur.value[5];
+            c.buffer_mode = axis::BufferMode::blending_low;
+            if(rig.group.submit_circular(c)) return fail("prep-p: guard blending_low");
+            c.buffer_mode = axis::BufferMode::blending_high;
+            if(rig.group.submit_circular(c)) return fail("prep-p: guard blending_high");
+            c.buffer_mode = axis::BufferMode::aborting;
+            c.transition_mode = axis::TransitionMode::max_corner_deviation;
+            if(rig.group.submit_circular(c)) return fail("prep-p: guard trans_mode");
+            c.transition_mode = axis::TransitionMode::none;
+            c.transition_parameter = 0.01;
+            if(rig.group.submit_circular(c)) return fail("prep-p: guard trans_param");
+        }
+    }
+
+    // 2. Translational kinematics: spatial_3d rejected on 2D kin (L1533-1534),
+    //    forward fail on linear/circular (L1500, L1608), PCS circular border & radius (L1624-1630),
+    //    prevalidate margin violation (L1811), mid-cycle margin drop (L1938/L1946).
+    {
+        axis::AxisModel a, b;
+        a.set_power(true);
+        b.set_power(true);
+        auto g2_ptr = std::make_unique<axis::AxisGroup>();
+        axis::AxisGroup &g2 = *g2_ptr;
+        g2.add_axis(a);
+        g2.add_axis(b);
+        g2.enable();
+        FaultableTransKin k2;
+        k2.dims = 2;
+        g2.set_kinematics(&k2);
+        const double p[2] = {0.2, 0.0};
+        axis::GroupCommand c = command_for(2, p);
+        c.coord_system = axis::CoordSystem::mcs;
+        c.interpolation_space = axis::InterpolationSpace::cartesian;
+        c.path_kind = axis::GroupPathKind::circular;
+        c.circ_plane_mode = axis::CircPlaneMode::spatial_3d;
+        c.circ_mode = axis::CircMode::radius;
+        c.circ_radius = 0.2;
+        if(g2.submit_circular(c)) return fail("prep-t: 2D spatial_3d reject L1534");
+    }
+
+    {
+        TriRig rig;
+        FaultableTransKin k3;
+        rig.group.set_kinematics(&k3, 0.5);
+        rig.group.set_workpiece_frame_rpy(0.1, 0.1, 0.0, 0.0, 0.0, 0.2);
+
+        const double p[3] = {0.3, 0.0, 0.0};
+        axis::GroupCommand cl = command_for(3, p);
+        cl.coord_system = axis::CoordSystem::pcs;
+        cl.interpolation_space = axis::InterpolationSpace::cartesian;
+        k3.fail_forward = true;
+        if(rig.group.submit_linear(cl)) return fail("prep-t: linear forward fail L1500");
+
+        axis::GroupCommand cc = cl;
+        cc.path_kind = axis::GroupPathKind::circular;
+        cc.circ_mode = axis::CircMode::border;
+        cc.aux.size = 3;
+        cc.aux.value[0] = 0.15;
+        cc.aux.value[1] = 0.15;
+        cc.path_choice = axis::CircPathChoice::clockwise;
+        if(rig.group.submit_circular(cc)) return fail("prep-t: circ forward fail L1608");
+
+        k3.fail_forward = false;
+        // PCS circular border & radius (L1624, L1625, L1630)
+        if(!rig.group.submit_circular(cc) || settle(rig.group) != 0) {
+            return fail("prep-t: pcs circ border");
+        }
+        cc.circ_mode = axis::CircMode::radius;
+        cc.circ_radius = 0.2;
+        cc.target.value[0] = 0.0;
+        if(!rig.group.submit_circular(cc) || settle(rig.group) != 0) {
+            return fail("prep-t: pcs circ radius");
+        }
+
+        // Prevalidate margin fail (L1811)
+        k3.margin = 0.1;
+        if(rig.group.submit_linear(cl)) return fail("prep-t: prevalidate margin L1811");
+        k3.margin = 1.0;
+
+        // Mid-cycle margin drop in cartesian_cycle (L1946)
+        if(!rig.group.submit_linear(cl)) return fail("prep-t: mid-cycle start");
+        rig.group.cycle();
+        k3.margin = 0.1;
+        rig.group.cycle();
+        if(rig.group.status() != axis::GroupStatus::errorstop) {
+            return fail("prep-t: mid-cycle margin L1946");
+        }
+    }
+
+    // Pose mid-cycle margin drop in cartesian_cycle (L1938)
+    {
+        PoseRig rig;
+        FaultablePoseKin pk;
+        rig.group.set_pose_kinematics(&pk, 0.5, 5.0);
+        const double p[6] = {0.4, 0.0, 0.0, 0.0, 0.0, 0.0};
+        axis::GroupCommand c = command_for(6, p);
+        c.coord_system = axis::CoordSystem::mcs;
+        c.interpolation_space = axis::InterpolationSpace::cartesian;
+        if(!rig.group.submit_linear(c)) return fail("prep-pm: start");
+        rig.group.cycle();
+        pk.margin = 0.1;
+        rig.group.cycle();
+        if(rig.group.status() != axis::GroupStatus::errorstop) {
+            return fail("prep-pm: mid-cycle margin L1938");
+        }
+    }
+
+    // 3. Companion soft limit enforcement (L1830), certified rest-start fallback (L2055),
+    //    uncertified short rest-start replay fallback (L2078 true) & long fail-closed (L2089),
+    //    Cartesian takeover completion (L1970-1971) & stop infeasible (L2152) + zero-residual axis (L2133).
+    {
+        axis::AxisModel ax, ay, az;
+        axis::MotionLimits lim{};
+        lim.min_position = -1.0;
+        lim.max_position = 1.0;
+        lim.min_position_enabled = true;
+        lim.max_position_enabled = true;
+        lim.max_velocity = 0.05;
+        lim.max_acceleration = 0.005;
+        lim.max_deceleration = 0.005;
+        lim.max_jerk = 0.005;
+        ax.configure_limits(lim);
+        ay.configure_limits(lim);
+        az.configure_limits(lim);
+        ax.set_power(true);
+        ay.set_power(true);
+        az.set_power(true);
+        auto group_ptr = std::make_unique<axis::AxisGroup>();
+        axis::AxisGroup &group = *group_ptr;
+        group.add_axis(ax);
+        group.add_axis(ay);
+        group.add_axis(az);
+        group.enable();
+
+        const double scale[3] = {1.0, 1.0, 1.0};
+        const double offset[3] = {0.0, 0.0, 0.0};
+        kin::CartesianGantry gantry(3, scale, offset);
+        kin::CartesianGantryDifferential diff(3, scale, offset);
+        group.set_kinematics(&gantry);
+        group.set_translation_path_differential(&diff);
+
+        // Exceeds soft limit with companion -> L1830 out_of_range
+        const double oob[3] = {2.0, 0.0, 0.0};
+        axis::GroupCommand coob = command_for(3, oob);
+        coob.coord_system = axis::CoordSystem::mcs;
+        coob.interpolation_space = axis::InterpolationSpace::cartesian;
+        if(group.submit_linear(coob)) return fail("ctake: soft limit L1830");
+
+        // Tiny tube limit forces certified rest-start fallback (L2055)
+        group.set_cartesian_takeover_tcp_tube_limit(1.0e-7);
+        const double p1[3] = {0.8, 0.0, 0.0};
+        axis::GroupCommand c1 = command_for(3, p1);
+        c1.coord_system = axis::CoordSystem::mcs;
+        c1.interpolation_space = axis::InterpolationSpace::cartesian;
+        c1.velocity = 0.02; c1.acceleration = 0.002; c1.deceleration = 0.002; c1.jerk = 0.002;
+        if(!group.submit_linear(c1)) return fail("ctake: c1");
+        for(int k = 0; k < 20; ++k) group.cycle();
+        const double p2[3] = {0.4, 0.6, 0.0};
+        axis::GroupCommand c2 = command_for(3, p2);
+        c2.coord_system = axis::CoordSystem::mcs;
+        c2.interpolation_space = axis::InterpolationSpace::cartesian;
+        c2.buffer_mode = axis::BufferMode::aborting;
+        c2.velocity = 0.02; c2.acceleration = 0.002; c2.deceleration = 0.002; c2.jerk = 0.002;
+        if(!group.submit_linear(c2) || group.cartesian_connector_active()) {
+            return fail("ctake: certified rest fallback L2055");
+        }
+        if(settle(group) != 0) return fail("ctake: rest fallback settle");
+
+        // Normal takeover with generous tube limit: run until residual completes (L1970-1971),
+        // and also test plan_cartesian_connector_stop infeasible + ok with Z zero-residual (L2133, L2152)
+        group.set_cartesian_takeover_tcp_tube_limit(1.0);
+        if(!group.submit_linear(c1)) return fail("ctake: c1 run2");
+        for(int k = 0; k < 15; ++k) group.cycle();
+        if(!group.submit_linear(c2) || !group.cartesian_connector_active()) {
+            return fail("ctake: active connector");
+        }
+        group.cycle();
+        // Tiny decel stop -> plan_cartesian_connector_stop fails (L2152)
+        if(group.stop(1.0e-7, 1.0e-7) == rt::ErrorCode::ok) {
+            return fail("ctake: stop infeasible L2152");
+        }
+        // Valid stop during Cartesian connector (L2133 with Z residual empty)
+        if(group.stop(0.005, 0.005) != rt::ErrorCode::ok) {
+            return fail("ctake: stop ok L2133");
+        }
+        if(settle(group) != 0) return fail("ctake: stop settle");
+
+        // Let a Cartesian takeover run naturally until residual finishes (L1970-1971)
+        if(!group.submit_linear(c1)) return fail("ctake: c1 natural");
+        for(int k = 0; k < 15; ++k) group.cycle();
+        if(!group.submit_linear(c2) || !group.cartesian_connector_active()) {
+            return fail("ctake: active natural");
+        }
+        if(settle(group) != 0 || group.cartesian_connector_active()) {
+            return fail("ctake: natural residual completion L1971");
+        }
+
+        // Also test submit_cartesian_window rejected while active takeover is running (L52)
+        if(!group.submit_linear(c1)) return fail("ctake: c1 win-guard");
+        for(int k = 0; k < 15; ++k) group.cycle();
+        if(!group.submit_linear(c2) || !group.cartesian_connector_active()) {
+            return fail("ctake: active win-guard");
+        }
+        axis::GroupCommand w_rej = c1;
+        w_rej.buffer_mode = axis::BufferMode::blending_high;
+        w_rej.transition_mode = axis::TransitionMode::max_corner_deviation;
+        w_rej.transition_parameter = 0.05;
+        if(group.submit_linear(w_rej)) return fail("ctake: window reject during takeover L52");
+        if(settle(group) != 0) return fail("ctake: win-guard settle");
+    }
+
+    // Additional high-yield Cartesian branches:
+    // - pose relative MCS linear with shortest_path (L1452 false, L1456 false)
+    // - pose absolute MCS linear with constant orientation (L1470-1472)
+    // - pose relative MCS circular (L1558 false)
+    // - submit_cartesian_blend rejected on standby / joint linear / active arc / active angle_driven (L1196-1200)
+    // - Cartesian window extending on tail_index == piece_index_ (L138-144) & backward pass tightening (L811/L816)
+    {
+        PoseRig rig;
+        FaultablePoseKin pk;
+        rig.group.set_pose_kinematics(&pk, 0.0, 10.0);
+
+        // Standby cartesian blend rejected (L1196)
+        const double p1[6] = {0.5, 0.0, 0.0, 0.0, 0.0, 0.0};
+        axis::GroupCommand b_rej = command_for(6, p1);
+        b_rej.coord_system = axis::CoordSystem::mcs;
+        b_rej.interpolation_space = axis::InterpolationSpace::cartesian;
+        b_rej.buffer_mode = axis::BufferMode::blending_high;
+        b_rej.transition_mode = axis::TransitionMode::max_corner_deviation;
+        b_rej.transition_parameter = 0.05;
+        if(rig.group.submit_linear(b_rej)) return fail("cb-extra: standby reject");
+
+        // Relative MCS linear with shortest_path (L1452 false, L1456 false)
+        const double rd[6] = {0.2, 0.0, 0.0, 0.0, 0.0, 0.3};
+        axis::GroupCommand rl = command_for(6, rd);
+        rl.coord_system = axis::CoordSystem::mcs;
+        rl.relative = true;
+        rl.orientation_mode = axis::OrientationMode::shortest_path;
+        if(!rig.group.submit_linear(rl) || settle(rig.group) != 0) {
+            return fail("cb-extra: rel mcs shortest_path");
+        }
+        // Absolute MCS linear with constant orientation (L1470-1472)
+        const double abs_c[6] = {0.4, 0.0, 0.0, 0.0, 0.0, 1.0};
+        axis::GroupCommand al = command_for(6, abs_c);
+        al.coord_system = axis::CoordSystem::mcs;
+        al.orientation_mode = axis::OrientationMode::constant;
+        if(!rig.group.submit_linear(al) || settle(rig.group) != 0) {
+            return fail("cb-extra: abs mcs constant");
+        }
+        // Relative MCS circular (L1558 false) + reject cartesian blend during active arc (L1200)
+        const double rcd[6] = {0.2, 0.0, 0.0, 0.0, 0.0, 0.2};
+        axis::GroupCommand rc = command_for(6, rcd);
+        rc.coord_system = axis::CoordSystem::mcs;
+        rc.relative = true;
+        rc.orientation_mode = axis::OrientationMode::shortest_path;
+        rc.path_kind = axis::GroupPathKind::circular;
+        rc.circ_mode = axis::CircMode::radius;
+        rc.circ_radius = 0.2;
+        if(!rig.group.submit_circular(rc)) return fail("cb-extra: rel mcs circ");
+        rig.group.cycle();
+        if(rig.group.submit_linear(b_rej)) return fail("cb-extra: blend on arc L1200");
+        if(settle(rig.group) != 0) return fail("cb-extra: rel mcs circ settle");
+
+        // Pure rotation (angle_driven) rejects cartesian blend (L1200)
+        axis::GroupPosition cur{};
+        rig.group.read_cartesian(axis::CoordSystem::mcs, axis::PositionSource::command, cur);
+        cur.value[5] += 0.3;
+        axis::GroupCommand rot = command_for(6, cur.value.data());
+        rot.coord_system = axis::CoordSystem::mcs;
+        rot.interpolation_space = axis::InterpolationSpace::cartesian;
+        if(!rig.group.submit_linear(rot)) return fail("cb-extra: rot");
+        rig.group.cycle();
+        if(rig.group.submit_linear(b_rej)) return fail("cb-extra: blend on angle_driven L1200");
+        if(settle(rig.group) != 0) return fail("cb-extra: rot settle");
+
+        // Cartesian window: extend while riding LAST piece (tail_index == piece_index_ -> L138-144)
+        // AND backward pass tightening (short slow final leg -> L811, L816)
+        TriRig trig;
+        FaultableTransKin tk;
+        trig.group.set_kinematics(&tk, 0.0);
+        auto mt = [](double x, double y, double v, bool blend) {
+            const double p[3] = {x, y, 0.0};
+            axis::GroupCommand c = command_for(3, p);
+            c.coord_system = axis::CoordSystem::mcs;
+            c.interpolation_space = axis::InterpolationSpace::cartesian;
+            c.velocity = v; c.acceleration = 0.004; c.deceleration = 0.004; c.jerk = 0.004;
+            if(blend) {
+                c.buffer_mode = axis::BufferMode::blending_high;
+                c.transition_mode = axis::TransitionMode::max_corner_deviation;
+                c.transition_parameter = 0.04;
+            }
+            return c;
+        };
+        if(!trig.group.submit_linear(mt(0.3, 0.0, 0.02, false))) return fail("cw-tail: l0");
+        trig.group.cycle();
+        if(!trig.group.submit_linear(mt(0.3, 0.8, 0.02, true))) return fail("cw-tail: l1");
+        // Advance until clearly past corner (x >= 0.2999 and y > 0.2 -> riding tail piece index 2!)
+        bool on_tail = false;
+        for(int t = 0; t < 500; ++t) {
+            trig.group.cycle();
+            if(trig.position(0) > 0.299 && trig.position(1) > 0.2) {
+                on_tail = true;
+                break;
+            }
+        }
+        if(!on_tail) return fail("cw-tail: did not reach tail piece");
+        // Extend while on tail with a short slow leg -> hits L138-144 AND backward tightening L811/L816!
+        if(!trig.group.submit_linear(mt(0.36, 0.8, 0.004, true))) {
+            return fail("cw-tail: extend on tail");
+        }
+        if(settle(trig.group) != 0) return fail("cw-tail: settle");
+
+        // Joint window active rejects both submit_cartesian_window (L18) and submit_cartesian_blend (L1201),
+        // plus active joint-linear rejects submit_cartesian_blend (L1197), and !queue_.empty() (L1201),
+        // plus transition_velocity >= cap (L230 false, L373 false, L1350 false) and asymmetric decel (L1345).
+        {
+            TriRig jrig;
+            FaultableTransKin jk;
+            jrig.group.set_kinematics(&jk, 0.0);
+            const double j0[3] = {0.5, 0.0, 0.0};
+            const double j1[3] = {0.5, 0.5, 0.0};
+            const double j2[3] = {1.0, 0.5, 0.0};
+            if(!jrig.group.submit_linear(command_for(3, j0))) return fail("cw-jw: j0");
+            jrig.group.cycle();
+            axis::GroupCommand jb = command_for(3, j1);
+            jb.buffer_mode = axis::BufferMode::blending_high;
+            jb.transition_mode = axis::TransitionMode::max_corner_deviation;
+            jb.transition_parameter = 0.05;
+            if(!jrig.group.submit_linear(jb)) return fail("cw-jw: j1");
+            axis::GroupCommand cb = command_for(3, j2);
+            cb.coord_system = axis::CoordSystem::mcs;
+            cb.interpolation_space = axis::InterpolationSpace::cartesian;
+            cb.buffer_mode = axis::BufferMode::blending_high;
+            cb.transition_mode = axis::TransitionMode::max_corner_deviation;
+            cb.transition_parameter = 0.05;
+            if(jrig.group.submit_linear(cb)) return fail("cw-jw: cart window during joint window L18");
+            if(settle(jrig.group) != 0) return fail("cw-jw: settle");
+
+            // Collinear passthrough with transition_velocity == velocity (L373 false)
+            // and corner with transition_velocity == velocity > corner_cap (L230 false)
+            if(!jrig.group.submit_linear(mt(1.0, 0.0, 0.05, false))) return fail("cw-tv: l0");
+            jrig.group.cycle();
+            axis::GroupCommand pcmd = mt(1.5, 0.0, 0.05, true);
+            pcmd.transition_velocity = 0.05; // L373 false
+            if(!jrig.group.submit_linear(pcmd)) return fail("cw-tv: pass");
+            axis::GroupCommand ccmd = mt(1.5, 0.5, 0.05, true);
+            ccmd.transition_velocity = 0.05; // > corner_cap -> L230 false
+            if(!jrig.group.submit_linear(ccmd)) return fail("cw-tv: corner");
+            if(settle(jrig.group) != 0) return fail("cw-tv: settle");
+        }
+
+        // Pose single-chain blend guards: active joint-linear (L1197), joint_window (L1201),
+        // !queue_.empty() (L1201), asymmetric decel (L1345), transition_velocity >= fused.velocity (L1350 false)
+        {
+            PoseRig prig;
+            FaultablePoseKin ppk;
+            prig.group.set_pose_kinematics(&ppk, 0.0, 10.0);
+            const double p0[6] = {0.5, 0.0, 0.0, 0.0, 0.0, 0.0};
+            const double p1[6] = {0.5, 0.5, 0.0, 0.0, 0.0, 0.0};
+            const double p2[6] = {1.0, 0.5, 0.0, 0.0, 0.0, 0.0};
+            if(!prig.group.submit_linear(command_for(6, p0))) return fail("cb-g: j0");
+            prig.group.cycle();
+            axis::GroupCommand cb = command_for(6, p1);
+            cb.coord_system = axis::CoordSystem::mcs;
+            cb.interpolation_space = axis::InterpolationSpace::cartesian;
+            cb.buffer_mode = axis::BufferMode::blending_high;
+            cb.transition_mode = axis::TransitionMode::max_corner_deviation;
+            cb.transition_parameter = 0.05;
+            if(prig.group.submit_linear(cb)) return fail("cb-g: joint-linear reject L1197");
+            axis::GroupCommand jb = command_for(6, p1);
+            jb.buffer_mode = axis::BufferMode::blending_high;
+            jb.transition_mode = axis::TransitionMode::max_corner_deviation;
+            jb.transition_parameter = 0.05;
+            if(!prig.group.submit_linear(jb)) return fail("cb-g: j1");
+            if(prig.group.submit_linear(cb)) return fail("cb-g: joint_window reject L1201");
+            if(settle(prig.group) != 0) return fail("cb-g: settle 1");
+
+            // Active cartesian linear with non-empty queue (L1201)
+            axis::GroupCommand cl = command_for(6, p0);
+            cl.coord_system = axis::CoordSystem::mcs;
+            cl.interpolation_space = axis::InterpolationSpace::cartesian;
+            cl.velocity = 0.02; cl.acceleration = 0.004; cl.deceleration = 0.002; cl.jerk = 0.004;
+            if(!prig.group.submit_linear(cl)) return fail("cb-g: cl0");
+            axis::GroupCommand cbuf = command_for(6, p1);
+            cbuf.coord_system = axis::CoordSystem::mcs;
+            cbuf.interpolation_space = axis::InterpolationSpace::cartesian;
+            cbuf.buffer_mode = axis::BufferMode::buffered;
+            if(!prig.group.submit_linear(cbuf)) return fail("cb-g: cbuf");
+            if(prig.group.submit_linear(cb)) return fail("cb-g: non-empty queue L1201");
+            if(settle(prig.group) != 0) return fail("cb-g: settle 2");
+
+            // Asymmetric decel (command.deceleration < active_command_.deceleration -> L1345)
+            // and transition_velocity >= fused.velocity (L1350 false)
+            cl.target.value[0] = 0.5; cl.target.value[1] = 0.0;
+            cl.deceleration = 0.004;
+            if(!prig.group.submit_linear(cl)) return fail("cb-g: asym0");
+            prig.group.cycle();
+            axis::GroupCommand cb2 = command_for(6, p2);
+            cb2.coord_system = axis::CoordSystem::mcs;
+            cb2.interpolation_space = axis::InterpolationSpace::cartesian;
+            cb2.buffer_mode = axis::BufferMode::blending_high;
+            cb2.transition_mode = axis::TransitionMode::max_corner_deviation;
+            cb2.transition_parameter = 0.05;
+            cb2.velocity = 0.02; cb2.acceleration = 0.004; cb2.deceleration = 0.002; cb2.jerk = 0.004;
+            cb2.transition_velocity = 0.02; // >= fused.velocity -> L1350 false
+            if(!prig.group.submit_linear(cb2) || settle(prig.group) != 0) {
+                return fail("cb-g: asym decel L1345/L1350");
+            }
+        }
+    }
+
+    // Uncertified differential: short rest-start replay fallback (L2078 true) & long fail-closed (L2089)
+    {
+        TriRig rig;
+        const double scale[3] = {1.0, 1.0, 1.0};
+        const double offset[3] = {0.0, 0.0, 0.0};
+        kin::CartesianGantry gantry(3, scale, offset);
+        UncertifiedGantryDiff udiff;
+        rig.group.set_kinematics(&gantry);
+        rig.group.set_translation_path_differential(&udiff);
+        rig.group.set_cartesian_takeover_tcp_tube_limit(1.0e-7);
+
+        const double p1[3] = {1.0, 0.0, 0.0};
+        axis::GroupCommand c1 = command_for(3, p1);
+        c1.coord_system = axis::CoordSystem::mcs;
+        c1.interpolation_space = axis::InterpolationSpace::cartesian;
+        c1.velocity = 0.02; c1.acceleration = 0.002; c1.deceleration = 0.002; c1.jerk = 0.002;
+        if(!rig.group.submit_linear(c1)) return fail("ctake-u: c1");
+        for(int k = 0; k < 20; ++k) rig.group.cycle();
+        // Long uncertified target (> MaxReplayCycles) fails closed (L2089)
+        const double p_long[3] = {0.4, 200.0, 0.0};
+        axis::GroupCommand c_long = command_for(3, p_long);
+        c_long.coord_system = axis::CoordSystem::mcs;
+        c_long.interpolation_space = axis::InterpolationSpace::cartesian;
+        c_long.buffer_mode = axis::BufferMode::aborting;
+        c_long.velocity = 0.02; c_long.acceleration = 0.002; c_long.deceleration = 0.002; c_long.jerk = 0.002;
+        if(rig.group.submit_linear(c_long)) return fail("ctake-u: long fail-closed L2089");
+        // Short uncertified target passes verify_rest_start_replay (L2078 true)
+        const double p_short[3] = {0.4, 0.4, 0.0};
+        axis::GroupCommand c_short = command_for(3, p_short);
+        c_short.coord_system = axis::CoordSystem::mcs;
+        c_short.interpolation_space = axis::InterpolationSpace::cartesian;
+        c_short.buffer_mode = axis::BufferMode::aborting;
+        c_short.velocity = 0.02; c_short.acceleration = 0.002; c_short.deceleration = 0.002; c_short.jerk = 0.002;
+        if(!rig.group.submit_linear(c_short) || rig.group.cartesian_connector_active()) {
+            return fail("ctake-u: short rest replay L2078");
+        }
+        if(settle(rig.group) != 0) return fail("ctake-u: settle");
+    }
+
+    return 0;
+}
+
 } // namespace
 
 int main()
@@ -1934,6 +3269,9 @@ int main()
     failures += check_mid_segment_fault();
     failures += check_takeover_continuity();
     failures += check_rejections();
+    failures += check_verify_profile_monotonic_branches();
+    failures += check_cartesian_window_and_blend_coverage();
+    failures += check_prepare_linear_circular_and_takeover_coverage();
     if(failures == 0) {
         std::printf("cartesian tests passed\n");
     }

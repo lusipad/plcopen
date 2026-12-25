@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 
 #include "otg/profile1d.h"
 #include "otg/time_optimal.h"
@@ -1250,6 +1251,278 @@ int check_fixed_time_very_short_fuzz(int iterations)
     return 0;
 }
 
+int check_time_optimal_edge_branches()
+{
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double inf = std::numeric_limits<double>::infinity();
+    const otg::Limits1D lim{3.0, 2.0, 2.0, 2.5};
+
+    // Negative entry acceleration below -max_deceleration (L642)
+    if(otg::plan_time_optimal({0.0, 0.0, -5.0}, {1.0, 0.0, 0.0}, lim).error() !=
+       rt::ErrorCode::infeasible) {
+        return fail("edge: entry acceleration below -max_deceleration");
+    }
+
+    // solve_fixed_time: non-finite limits (L853) and total_cycles > MaxPlanCycles (L858)
+    {
+        otg::Limits1D bad_lim = lim;
+        bad_lim.max_jerk = nan;
+        if(otg::solve_fixed_time({0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, bad_lim, 10).error() !=
+           rt::ErrorCode::invalid_argument) {
+            return fail("edge: solve_fixed_time NaN limit");
+        }
+        if(otg::solve_fixed_time({0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, lim,
+                                 otg::MaxPlanCycles + 1).error() !=
+           rt::ErrorCode::infeasible) {
+            return fail("edge: solve_fixed_time cycles > MaxPlanCycles");
+        }
+    }
+
+    // Takeover with |v0| > max_velocity in the non-cruise branch bracket (L700, L706):
+    // branch_low = max(v0, vt) > max_velocity (positive) and branch_high = min(v0, vt) < -max_velocity (negative)
+    {
+        const double v0_pos = 5.0;
+        const double d_dir = otg::detail::ramp_between(v0_pos, 0.0, lim).distance;
+        const double d_vmax = otg::detail::ramp_chain_distance(v0_pos, lim.max_velocity, 0.0, lim);
+        const double target_pos = 0.5 * (d_dir + d_vmax);
+        if(check_case("edge-takeover-branch-low", {0.0, v0_pos, 0.0}, {target_pos, 0.0, 0.0}, lim) != 0) {
+            return 1;
+        }
+        const double v0_neg = -5.0;
+        const double d_dir_n = otg::detail::ramp_between(v0_neg, 0.0, lim).distance;
+        const double d_vmin = otg::detail::ramp_chain_distance(v0_neg, -lim.max_velocity, 0.0, lim);
+        const double target_neg = 0.5 * (d_dir_n + d_vmin);
+        if(check_case("edge-takeover-branch-high", {0.0, v0_neg, 0.0}, {target_neg, 0.0, 0.0}, lim) != 0) {
+            return 1;
+        }
+    }
+
+    // Huge distance / tiny jerk overflow guards in plan_time_optimal, build_multiphase,
+    // build_refined_cruise, and tramp (L424, L481, L525, L752, L790)
+    {
+        const otg::Limits1D tiny_j{3.0, 2.0, 2.0, 1e-17};
+        if(otg::plan_time_optimal({0.0, 0.0, 1.0}, {10.0, 0.5, 0.0}, tiny_j).error() !=
+           rt::ErrorCode::infeasible) {
+            return fail("edge: tiny jerk entry zeroing > 1e15");
+        }
+        // Zero initial acceleration, nonzero target acceleration with tiny jerk -> tramp fails at L752
+        const otg::Limits1D huge_v_tiny_j{1.0e17, 2.0, 2.0, 1.0e-17};
+        const auto tramp_overflow =
+            otg::plan_time_optimal({0.0, 0.0, 0.0}, {10.0, 0.0, 1.0}, huge_v_tiny_j);
+        if(tramp_overflow && tramp_overflow.value().duration_cycles() < 1) {
+            return fail("edge: tiny jerk target ramp > 1e15 invalid profile");
+        }
+        if(!tramp_overflow && tramp_overflow.error() != rt::ErrorCode::infeasible) {
+            return fail("edge: tiny jerk target ramp > 1e15 unexpected error");
+        }
+        // Zero-distance at exact vmax -> estimate == 0.0 -> cycles < 1 clamp (L792)
+        if(check_case("edge-zero-dist-at-vmax", {0.0, 3.0, 0.0}, {0.0, 3.0, 0.0}, lim) != 0) {
+            return 1;
+        }
+        // solve_fixed_time n0 > 1e15 (L887) and nt > 1e15 (L902)
+        {
+            const otg::Limits1D ultra_tiny_j{3.0, 2.0, 2.0, 1.0e-26};
+            // plan_time_optimal succeeds via single quintic (zero jerk constant accel) in 1 cycle
+            const otg::State1D f_a0{0.0, 0.0, 1.0e-10};
+            const otg::Target1D t_a0{0.5e-10, 1.0e-10, 1.0e-10};
+            (void)otg::solve_fixed_time(f_a0, {1.0, 0.0, 0.0}, ultra_tiny_j, 2);
+            if(otg::plan_time_optimal(f_a0, t_a0, ultra_tiny_j)) {
+                (void)otg::solve_fixed_time(f_a0, {0.5e-10 + 1.0e-6, 1.0e-10, 1.0e-10},
+                                            ultra_tiny_j, 2);
+            }
+            const otg::State1D f_zero{0.0, 0.0, 0.0};
+            const otg::Target1D t_at{0.0, 0.0, 1.0e-10};
+            (void)otg::solve_fixed_time(f_zero, t_at, ultra_tiny_j, 2);
+        }
+        // Huge distance with nonzero target velocity -> base_cycles_f > 1e15 in build_refined_cruise
+        const auto huge_cruise = otg::plan_time_optimal(
+            {0.0, 0.0, 0.0}, {1.0e17, 0.5, 0.0}, {1.0, 1.0, 1.0, 1.0});
+        if(huge_cruise) {
+            return fail("edge: huge distance > MaxPlanCycles infeasible");
+        }
+    }
+
+    // solve_fixed_time: Candidate 2 try_build with from.acceleration == 0.0 (L1239),
+    // Candidate 1c with v==0 && a!=0 at segment finish (L958), Candidate 1b with nt==0 (L1015)
+    {
+        const otg::State1D from{0.0, 0.0, 0.0};
+        const otg::Target1D to{200.0, 2.9, 0.0};
+        const auto opt_long = otg::plan_time_optimal(from, to, lim);
+        if(opt_long) {
+            const auto res = otg::solve_fixed_time(
+                from, to, lim, opt_long.value().duration_cycles() + 15);
+            if(!res || verify_profile("edge-ft-long-zero-a0", res.value(), from, to, lim) != 0) {
+                return fail("edge: solve_fixed_time long zero a0");
+            }
+        }
+        // Reversal with nonzero target acceleration so optimal ends with v==0, a!=0
+        const otg::State1D rev_from{0.0, 2.5, 0.0};
+        const otg::Target1D rev_to{0.5, 0.0, 1.5};
+        const auto opt_rev = otg::plan_time_optimal(rev_from, rev_to, lim);
+        if(opt_rev) {
+            const auto res_rev = otg::solve_fixed_time(
+                rev_from, rev_to, lim, opt_rev.value().duration_cycles() + 3);
+            if(!res_rev || verify_profile("edge-ft-rev-with-at", res_rev.value(), rev_from, rev_to, lim) != 0) {
+                return fail("edge: solve_fixed_time rev with at");
+            }
+        }
+        // Nonzero target accel with zero entry accel, short tight duration reaching Candidate 1b' (n0==0, nt>0)
+        const otg::Target1D to_at{20.0, 0.0, 1.8};
+        const auto opt_at = otg::plan_time_optimal(from, to_at, lim);
+        if(!opt_at) {
+            return fail("edge: opt_at failed");
+        }
+        const auto res_at = otg::solve_fixed_time(from, to_at, lim, opt_at.value().duration_cycles() + 1);
+        if(!res_at || verify_profile("edge-ft-zero-a0-with-at", res_at.value(), from, to_at, lim) != 0) {
+            return fail("edge: solve_fixed_time zero a0 with at");
+        }
+        (void)otg::solve_fixed_time(from, to_at, lim, opt_at.value().duration_cycles() - 1);
+    }
+
+    // Direct contract tests for otg::detail helpers (push_cubic_phase, push_ramp,
+    // push_ramp_with_crossing, push_quintic_correction, solve_3cubic, build_multiphase,
+    // build_refined_cruise)
+    {
+        // push_cubic_phase: negative duration, NaN, overflow, force_finish_derivatives errors,
+        // and segment capacity exhaustion
+        otg::Profile1D prof{};
+        otg::State1D st{0.0, 0.0, 0.0};
+        if(otg::detail::push_cubic_phase(prof, st, 0.0, -1.0) != rt::ErrorCode::infeasible ||
+           otg::detail::push_cubic_phase(prof, st, 0.0, nan) != rt::ErrorCode::infeasible ||
+           otg::detail::push_cubic_phase(prof, st, 0.0, 2.0e15) != rt::ErrorCode::infeasible) {
+            return fail("edge: push_cubic_phase invalid duration");
+        }
+        // force_finish_derivatives: non-finite velocity, non-finite accel, vel mismatch, accel mismatch, exact match
+        if(otg::detail::push_cubic_phase(prof, st, 0.0, 2.0, true, nan, 0.0) != rt::ErrorCode::infeasible ||
+           otg::detail::push_cubic_phase(prof, st, 0.0, 2.0, true, 0.0, inf) != rt::ErrorCode::infeasible ||
+           otg::detail::push_cubic_phase(prof, st, 0.0, 2.0, true, 5.0, 0.0) != rt::ErrorCode::infeasible ||
+           otg::detail::push_cubic_phase(prof, st, 0.0, 2.0, true, 0.0, 5.0) != rt::ErrorCode::infeasible ||
+           otg::detail::push_cubic_phase(prof, st, 0.0, 2.0, true, 0.0, 0.0) != rt::ErrorCode::ok) {
+            return fail("edge: push_cubic_phase force_finish_derivatives");
+        }
+
+        // Fill profile to MaxSegments and verify capacity failure propagation across
+        // push_cubic_phase, push_ramp(floored/exact), push_ramp_with_crossing
+        auto make_almost_full = [](std::size_t free_slots) {
+            otg::Profile1D p{};
+            otg::State1D s{};
+            const std::size_t count = otg::Profile1D::MaxSegments - free_slots;
+            for(std::size_t i = 0; i < count; ++i) {
+                (void)otg::detail::push_cubic_phase(p, s, 0.0, 1.0);
+            }
+            return p;
+        };
+        {
+            otg::Profile1D full = make_almost_full(0);
+            otg::State1D s{0.0, 0.0, 0.0};
+            if(otg::detail::push_cubic_phase(full, s, 0.0, 1.0) != rt::ErrorCode::capacity_exceeded) {
+                return fail("edge: push_cubic_phase capacity_exceeded");
+            }
+            // Floored ramp: fail on phase 1 (0 slots) and phase 2 hold (1 slot)
+            otg::Profile1D f0 = make_almost_full(0);
+            otg::State1D sf0{0.0, 0.0, 0.0};
+            if(otg::detail::push_ramp(f0, sf0, 3.0, {3.0, 1.0, 1.0, 0.5},
+                                      otg::detail::RampRounding::floored) == rt::ErrorCode::ok) {
+                return fail("edge: push_ramp floored phase 1 capacity");
+            }
+            otg::Profile1D f1 = make_almost_full(1);
+            otg::State1D sf1{0.0, 0.0, 0.0};
+            if(otg::detail::push_ramp(f1, sf1, 3.0, {3.0, 1.0, 1.0, 0.5},
+                                      otg::detail::RampRounding::floored) == rt::ErrorCode::ok) {
+                return fail("edge: push_ramp floored phase 2 hold capacity");
+            }
+            // Exact ramp: fail on phase 1 (0 slots) and phase 2 hold (1 slot)
+            otg::Profile1D e0 = make_almost_full(0);
+            otg::State1D se0{0.0, 0.0, 0.0};
+            if(otg::detail::push_ramp(e0, se0, 3.0, {3.0, 1.0, 1.0, 0.5},
+                                      otg::detail::RampRounding::exact) == rt::ErrorCode::ok) {
+                return fail("edge: push_ramp exact phase 1 capacity");
+            }
+            otg::Profile1D e1 = make_almost_full(1);
+            otg::State1D se1{0.0, 0.0, 0.0};
+            if(otg::detail::push_ramp(e1, se1, 3.0, {3.0, 1.0, 1.0, 0.5},
+                                      otg::detail::RampRounding::exact) == rt::ErrorCode::ok) {
+                return fail("edge: push_ramp exact phase 2 hold capacity");
+            }
+            // Zero-crossing ramp failing on first half
+            otg::Profile1D c0 = make_almost_full(0);
+            otg::State1D sc0{0.0, -1.0, 0.0};
+            if(otg::detail::push_ramp_with_crossing(c0, sc0, 1.0, lim,
+                                                    otg::detail::RampRounding::exact) == rt::ErrorCode::ok) {
+                return fail("edge: push_ramp_with_crossing capacity");
+            }
+        }
+
+        // push_ramp exact overflow/non-finite phase checks (L204, L205)
+        {
+            otg::Profile1D p{};
+            otg::State1D s{0.0, 0.0, 0.0};
+            if(otg::detail::push_ramp(p, s, 1e16, {1e17, 1.0, 1.0, 1.0},
+                                      otg::detail::RampRounding::exact) != rt::ErrorCode::infeasible ||
+               otg::detail::push_ramp(p, s, 1e31, {1e32, 1e16, 1e16, 1.0},
+                                      otg::detail::RampRounding::exact) != rt::ErrorCode::infeasible ||
+               otg::detail::push_ramp(p, s, 1.0, {3.0, 1.0, 1.0, 0.0},
+                                      otg::detail::RampRounding::exact) != rt::ErrorCode::infeasible ||
+               otg::detail::push_ramp(p, s, 1e16, {1e17, 0.0, 0.0, 1.0},
+                                      otg::detail::RampRounding::exact) != rt::ErrorCode::infeasible) {
+                return fail("edge: push_ramp exact phase overflow guards");
+            }
+        }
+
+        // push_quintic_correction: at_target accel mismatch (L290), dp==0 (L307), da==0 (L315),
+        // estimate > MaxPlanCycles / inf (L319), cycles > MaxPlanCycles in loop (L325)
+        {
+            otg::Profile1D p{};
+            if(otg::detail::push_quintic_correction(p, {0.0, 0.0, 0.0}, {0.0, 0.0, 0.5}, lim) !=
+                   rt::ErrorCode::ok ||
+               otg::detail::push_quintic_correction(p, {0.0, 0.0, 0.5}, {1.0, 0.0, 0.5}, lim) !=
+                   rt::ErrorCode::ok ||
+               otg::detail::push_quintic_correction(p, {0.0, 0.0, 0.5}, {1e17, 0.0, 0.0}, lim) !=
+                   rt::ErrorCode::infeasible ||
+               otg::detail::push_quintic_correction(p, {0.0, 0.0, 0.5}, {1e308, 0.0, 0.0},
+                                                    {1e-10, 1.0, 1.0, 1.0}) !=
+                   rt::ErrorCode::infeasible) {
+                return fail("edge: push_quintic_correction estimate branches");
+            }
+            // Loop growth exceeding MaxPlanCycles (L325)
+            otg::Profile1D p_grow{};
+            if(otg::detail::push_quintic_correction(
+                   p_grow, {0.0, 0.0, 0.5}, {9.0e14, 0.0, 0.0},
+                   {1.0, 1.0, 1.0, 1e-20}) != rt::ErrorCode::infeasible) {
+                return fail("edge: push_quintic_correction loop > MaxPlanCycles");
+            }
+        }
+
+        // solve_3cubic singular determinant (L364)
+        {
+            const otg::detail::CubicSolution sing = otg::detail::solve_3cubic(
+                0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0);
+            if(sing.valid) {
+                return fail("edge: solve_3cubic singular should be invalid");
+            }
+        }
+
+        // build_multiphase with cruise_duration > 0 && cruise_velocity == 0 (L435)
+        // and build_refined_cruise with cruise_hint == 0 (L469)
+        {
+            const auto mp = otg::detail::build_multiphase(
+                {0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, lim, 0.0, 5.0,
+                otg::detail::RampRounding::exact);
+            if(!mp) {
+                return fail("edge: build_multiphase zero cruise velocity");
+            }
+            if(otg::detail::build_refined_cruise(
+                   {0.0, 0.0, 0.0}, {10.0, 1.0, 0.0}, lim, 0.0).error() !=
+               rt::ErrorCode::infeasible) {
+                return fail("edge: build_refined_cruise zero hint");
+            }
+        }
+    }
+
+    std::printf("time-optimal edge branches: OK\n");
+    return 0;
+}
+
 int parse_iterations(int argc, char **argv)
 {
     int iterations = 5000;
@@ -1284,7 +1557,8 @@ int main(int argc, char **argv)
        check_fuzz_nonzero_target_accel(quality_iterations) != 0 ||
        check_fixed_time_tight_fuzz(quality_iterations) != 0 ||
        check_fixed_time_fuzz(quality_iterations) != 0 ||
-       check_fuzz_against_baseline(iterations) != 0) {
+       check_fuzz_against_baseline(iterations) != 0 ||
+       check_time_optimal_edge_branches() != 0) {
         return 1;
     }
     std::printf("PASS otg time-optimal tests\n");

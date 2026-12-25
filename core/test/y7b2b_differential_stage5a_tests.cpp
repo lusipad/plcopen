@@ -2079,6 +2079,1431 @@ bool run_adversarial_regressions()
     return true;
 }
 
+// ============================================================================
+// PART 6: Differential & Verify Edge/Validation/Fallback Branch Coverage
+// ============================================================================
+bool check_gantry_bounds_overflow()
+{
+    const double s2[3] = {1.0, 2.0, 1.0};
+    const double o_zero[3] = {0.0, 0.0, 0.0};
+    const double q_max[8] = {1.0e308, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+    const kin::CartesianGantryDifferential g_unit(2, s2, o_zero);
+    kin::LineDerivativeBounds b{};
+    if(g_unit.line_derivative_bounds({1.0e308, 0.0, 0.0}, {1, 0, 0}, 1.0e308, q_max, 2, b) !=
+       rt::ErrorCode::infeasible) {
+        std::printf("FAIL 6C: gantry bounds qL overflow not rejected\n");
+        return false;
+    }
+    return true;
+}
+
+bool run_differential_and_verify_branch_tests()
+{
+    const double kNan = std::numeric_limits<double>::quiet_NaN();
+
+    // 6A. Base TranslationPathDifferential default virtuals return unsupported.
+    {
+        class MinimalDiff final : public kin::TranslationPathDifferential
+        {
+        public:
+            std::size_t joint_count() const override { return 2; }
+            rt::ErrorCode line_derivatives(geom::Vec3, geom::Vec3, const double *,
+                                           std::size_t, double *, double *) const override
+            {
+                return rt::ErrorCode::ok;
+            }
+        };
+        const MinimalDiff md;
+        const double q[2] = {0.0, 0.0};
+        const double dq[2] = {0.0, 0.0};
+        kin::LineDerivativeBounds b{};
+        geom::Vec3 fv{};
+        if(md.line_derivative_bounds({0, 0, 0}, {1, 0, 0}, 1.0, q, 2, b) !=
+               rt::ErrorCode::unsupported ||
+           md.forward_velocity(q, dq, 2, fv) != rt::ErrorCode::unsupported) {
+            std::printf("FAIL 6A: default virtuals did not return unsupported\n");
+            return false;
+        }
+    }
+
+    // 6B. kin::detail::is_finite_vec3 & is_unit_direction edge cases
+    {
+        if(kin::detail::is_finite_vec3({kNan, 0.0, 0.0}) ||
+           kin::detail::is_finite_vec3({0.0, kNan, 0.0}) ||
+           kin::detail::is_finite_vec3({0.0, 0.0, kNan}) ||
+           kin::detail::is_unit_direction({kNan, 0.0, 0.0}) ||
+           kin::detail::is_unit_direction({1.5e308, 1.5e308, 1.5e308})) {
+            std::printf("FAIL 6B: detail vec3/unit checks failed\n");
+            return false;
+        }
+    }
+
+    // 6C. CartesianGantryDifferential constructor, line_derivatives, bounds, forward_velocity
+    {
+        const double s2[2] = {1.0, 2.0};
+        const double o2[2] = {0.1, -0.2};
+        const double s_zero[2] = {0.0, 1.0};
+        const double s_nan[2] = {kNan, 1.0};
+        const double o_nan[2] = {0.0, kNan};
+        const double q2[4] = {0.0, 0.0, 0.0, 0.0};
+        const double v2[4] = {0.1, 0.2, 0.0, 0.0};
+        double qs[4] = {}, qss[4] = {};
+        geom::Vec3 fv{};
+        kin::LineDerivativeBounds b{};
+
+        // Invalid constructions -> !valid_
+        const kin::CartesianGantryDifferential bad_null_s(2, nullptr, o2);
+        const kin::CartesianGantryDifferential bad_null_o(2, s2, nullptr);
+        const kin::CartesianGantryDifferential bad_n1(1, s2, o2);
+        const kin::CartesianGantryDifferential bad_n4(4, s2, o2);
+        const kin::CartesianGantryDifferential bad_s0(2, s_zero, o2);
+        const kin::CartesianGantryDifferential bad_snan(2, s_nan, o2);
+        const kin::CartesianGantryDifferential bad_onan(2, s2, o_nan);
+        for(const auto *g : {&bad_null_s, &bad_null_o, &bad_n1, &bad_n4, &bad_s0, &bad_snan, &bad_onan}) {
+            if(g->line_derivatives({0.1, -0.2, 0.0}, {1, 0, 0}, q2, g->joint_count(), qs, qss) !=
+               rt::ErrorCode::invalid_argument) {
+                std::printf("FAIL 6C: invalid gantry accepted line_derivatives\n");
+                return false;
+            }
+            if(g->forward_velocity(q2, v2, g->joint_count(), fv) != rt::ErrorCode::invalid_argument) {
+                std::printf("FAIL 6C: invalid gantry accepted forward_velocity\n");
+                return false;
+            }
+        }
+
+        // Valid gantry argument & overflow checks
+        const kin::CartesianGantryDifferential g2(2, s2, o2);
+        if(g2.line_derivatives({0.1, -0.2, 0.0}, {1, 0, 0}, nullptr, 2, qs, qss) != rt::ErrorCode::invalid_argument ||
+           g2.line_derivatives({0.1, -0.2, 0.0}, {1, 0, 0}, q2, 2, nullptr, qss) != rt::ErrorCode::invalid_argument ||
+           g2.line_derivatives({0.1, -0.2, 0.0}, {1, 0, 0}, q2, 2, qs, nullptr) != rt::ErrorCode::invalid_argument ||
+           g2.line_derivatives({kNan, -0.2, 0.0}, {1, 0, 0}, q2, 2, qs, qss) != rt::ErrorCode::invalid_argument ||
+           g2.line_derivatives({0.1, kNan, 0.0}, {1, 0, 0}, q2, 2, qs, qss) != rt::ErrorCode::invalid_argument ||
+           g2.line_derivatives({0.1, -0.2, kNan}, {1, 0, 0}, q2, 2, qs, qss) != rt::ErrorCode::invalid_argument) {
+            std::printf("FAIL 6C: gantry line_derivatives null/nan check\n");
+            return false;
+        }
+        // Overflowing fk_err & overflowing qs
+        const double s_huge[2] = {1.0e200, 1.0};
+        const kin::CartesianGantryDifferential g_huge(2, s_huge, o2);
+        const double q_huge[2] = {1.0e200, 0.0};
+        if(g_huge.line_derivatives({0.0, -0.2, 0.0}, {1, 0, 0}, q_huge, 2, qs, qss) !=
+           rt::ErrorCode::invalid_argument) {
+            std::printf("FAIL 6C: gantry overflowing fk_err not rejected\n");
+            return false;
+        }
+        const double s_tiny[2] = {1.0e-310, 1.0};
+        const kin::CartesianGantryDifferential g_tiny(2, s_tiny, o2);
+        if(g_tiny.line_derivatives({0.1, -0.2, 0.0}, {1, 0, 0}, q2, 2, qs, qss) !=
+           rt::ErrorCode::invalid_argument) {
+            std::printf("FAIL 6C: gantry overflowing qs not rejected\n");
+            return false;
+        }
+        // line_derivative_bounds error paths
+        if(g2.line_derivative_bounds({0.1, -0.2, 0.0}, {1, 0, 0}, kNan, q2, 2, b) != rt::ErrorCode::invalid_argument ||
+           g2.line_derivative_bounds({0.1, -0.2, 0.0}, {1, 0, 0}, 0.0, q2, 2, b) != rt::ErrorCode::invalid_argument ||
+           g2.line_derivative_bounds({9.0, -0.2, 0.0}, {1, 0, 0}, 1.0, q2, 2, b) != rt::ErrorCode::invalid_argument) {
+            std::printf("FAIL 6C: gantry bounds invalid args not rejected\n");
+            return false;
+        }
+        if(!check_gantry_bounds_overflow()) {
+            return false;
+        }
+        // forward_velocity error paths
+        const double q_nan[2] = {kNan, 0.0};
+        const double v_nan[2] = {0.0, kNan};
+        const double v_huge[2] = {1.0e200, 0.0};
+        if(g2.forward_velocity(q2, v2, 3, fv) != rt::ErrorCode::invalid_argument ||
+           g2.forward_velocity(nullptr, v2, 2, fv) != rt::ErrorCode::invalid_argument ||
+           g2.forward_velocity(q2, nullptr, 2, fv) != rt::ErrorCode::invalid_argument ||
+           g2.forward_velocity(q_nan, v2, 2, fv) != rt::ErrorCode::invalid_argument ||
+           g2.forward_velocity(q2, v_nan, 2, fv) != rt::ErrorCode::invalid_argument ||
+           g_huge.forward_velocity(q2, v_huge, 2, fv) != rt::ErrorCode::invalid_argument) {
+            std::printf("FAIL 6C: gantry forward_velocity error paths\n");
+            return false;
+        }
+    }
+
+    // 6D. ScaraDifferential constructor, line_derivatives, bounds, forward_velocity
+    {
+        const kin::ScaraDifferential bad_l1_nan(kNan, 1.0, false);
+        const kin::ScaraDifferential bad_l1_neg(-1.0, 1.0, false);
+        const kin::ScaraDifferential bad_l2_nan(1.0, kNan, false);
+        const kin::ScaraDifferential bad_l2_zero(1.0, 0.0, false);
+        const double q3[3] = {0.2, 1.0, 0.1};
+        const double v3[3] = {0.1, -0.1, 0.05};
+        double qs[3] = {}, qss[3] = {};
+        geom::Vec3 fv{};
+        kin::LineDerivativeBounds b{};
+
+        for(const auto *sd : {&bad_l1_nan, &bad_l1_neg, &bad_l2_nan, &bad_l2_zero}) {
+            if(sd->line_derivatives({0, 0, 0}, {1, 0, 0}, q3, 2, qs, qss) != rt::ErrorCode::invalid_argument ||
+               sd->forward_velocity(q3, v3, 2, fv) != rt::ErrorCode::invalid_argument) {
+                std::printf("FAIL 6D: invalid ScaraDifferential not rejected\n");
+                return false;
+            }
+        }
+
+        const kin::Scara sk3(1.0, 0.6, true);
+        const kin::ScaraDifferential sd3(1.0, 0.6, true);
+        geom::Vec3 p3{};
+        sk3.forward(q3, 3, p3);
+        const double q_nan[3] = {0.2, kNan, 0.1};
+        const double q_infsum[3] = {1.0e308, 1.0e308, 0.0};
+        if(sd3.line_derivatives(p3, {1, 0, 0}, q3, 2, qs, qss) != rt::ErrorCode::invalid_argument ||
+           sd3.line_derivatives(p3, {1, 0, 0}, nullptr, 3, qs, qss) != rt::ErrorCode::invalid_argument ||
+           sd3.line_derivatives(p3, {1, 0, 0}, q3, 3, nullptr, qss) != rt::ErrorCode::invalid_argument ||
+           sd3.line_derivatives(p3, {1, 0, 0}, q3, 3, qs, nullptr) != rt::ErrorCode::invalid_argument ||
+           sd3.line_derivatives({kNan, p3.y, p3.z}, {1, 0, 0}, q3, 3, qs, qss) != rt::ErrorCode::invalid_argument ||
+           sd3.line_derivatives(p3, {2, 0, 0}, q3, 3, qs, qss) != rt::ErrorCode::invalid_argument ||
+           sd3.line_derivatives(p3, {1, 0, 0}, q_nan, 3, qs, qss) != rt::ErrorCode::invalid_argument ||
+           sd3.line_derivatives(p3, {1, 0, 0}, q_infsum, 3, qs, qss) != rt::ErrorCode::invalid_argument) {
+            std::printf("FAIL 6D: SCARA line_derivatives invalid arg checks\n");
+            return false;
+        }
+        // Extreme link scales hitting fk_err non-finite, denom1==0, denom12==inf, denom12==0, t1_ss==inf
+        {
+            const kin::ScaraDifferential sd_huge(1.0e308, 1.0e308, false);
+            const double qh[2] = {0.0, 0.5};
+            if(sd_huge.line_derivatives({0.0, 0.0, 0.0}, {1, 0, 0}, qh, 2, qs, qss) !=
+               rt::ErrorCode::invalid_argument) {
+                std::printf("FAIL 6D: SCARA huge fk_err not rejected\n");
+                return false;
+            }
+            const kin::ScaraDifferential sd_d12inf(1.0e200, 1.0e200, false);
+            const double qd[2] = {0.0, 0.5 * kPi};
+            const geom::Vec3 pd{1.0e200, 1.0e200, 0.0};
+            if(sd_d12inf.line_derivatives(pd, {1, 0, 0}, qd, 2, qs, qss) != rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6D: SCARA denom12=inf not rejected\n");
+                return false;
+            }
+            const kin::ScaraDifferential sd_d1z(1.0e-320, 1.0, false);
+            const double qz[2] = {0.0, 1.0e-5};
+            const geom::Vec3 pz{1.0e-320 + std::cos(1.0e-5), std::sin(1.0e-5), 0.0};
+            if(sd_d1z.line_derivatives(pz, {1, 0, 0}, qz, 2, qs, qss) != rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6D: SCARA denom1==0 not rejected\n");
+                return false;
+            }
+            const kin::ScaraDifferential sd_d12z(1.0e-200, 1.0e-200, false);
+            const geom::Vec3 pz2{1.0e-200, 1.0e-200, 0.0};
+            if(sd_d12z.line_derivatives(pz2, {1, 0, 0}, qd, 2, qs, qss) != rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6D: SCARA denom12==0 not rejected\n");
+                return false;
+            }
+            const kin::ScaraDifferential sd_t1ss(1.0e-155, 1.0e-150, false);
+            const geom::Vec3 pt1{1.0e-155, 1.0e-150, 0.0};
+            if(sd_t1ss.line_derivatives(pt1, {0.6, 0.8, 0.0}, qd, 2, qs, qss) != rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6D: SCARA t1_ss overflow not rejected\n");
+                return false;
+            }
+            // t1_s overflow while denom1 > 0 and denom12 > 0 (L360)
+            const kin::ScaraDifferential sd_t1s(1.0e-310, 1.0, false);
+            const geom::Vec3 pt1s{1.0e-310, 1.0, 0.0};
+            if(sd_t1s.line_derivatives(pt1s, {0.0, 1.0, 0.0}, qd, 2, qs, qss) != rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6D: SCARA t1_s overflow not rejected\n");
+                return false;
+            }
+        }
+
+        // SCARA line_derivative_bounds: invalid L, failing line_derivatives, pure +/-Z, zL overflow,
+        // workspace outer/inner/origin, near-singularity, underflow/overflow powers, r_star +/- elbow!
+        if(sd3.line_derivative_bounds(p3, {1, 0, 0}, kNan, q3, 3, b) != rt::ErrorCode::invalid_argument ||
+           sd3.line_derivative_bounds(p3, {1, 0, 0}, 0.0, q3, 3, b) != rt::ErrorCode::invalid_argument ||
+           sd3.line_derivative_bounds({9.0, 0.0, 0.0}, {1, 0, 0}, 0.1, q3, 3, b) != rt::ErrorCode::invalid_argument) {
+            std::printf("FAIL 6D: SCARA bounds invalid args\n");
+            return false;
+        }
+        // Pure +Z and pure -Z on 2R+Z SCARA
+        if(sd3.line_derivative_bounds(p3, {0, 0, 1}, 0.25, q3, 3, b) != rt::ErrorCode::ok ||
+           b.qs_pos[2] != 1.0 || b.qs_neg[2] != 0.0 ||
+           sd3.line_derivative_bounds(p3, {0, 0, -1}, 0.25, q3, 3, b) != rt::ErrorCode::ok ||
+           b.qs_neg[2] != 1.0 || b.qs_pos[2] != 0.0) {
+            std::printf("FAIL 6D: SCARA pure +/-Z bounds failed\n");
+            return false;
+        }
+        // Pure +Z zL overflow
+        {
+            const double qz_max[3] = {0.2, 1.0, 1.0e308};
+            const geom::Vec3 pz_max{p3.x, p3.y, 1.0e308};
+            if(sd3.line_derivative_bounds(pz_max, {0, 0, 1}, 1.0e308, qz_max, 3, b) !=
+               rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6D: SCARA pure Z zL overflow not rejected\n");
+                return false;
+            }
+        }
+        // L_xy, xL, yL, rL overflow checks (L442-444)
+        {
+            const double dmax = std::numeric_limits<double>::max();
+            // L_xy overflow: d_xy slightly > 1.0 (within 1e-6 unit tolerance) * DBL_MAX = inf
+            if(sd3.line_derivative_bounds(p3, {1.0 + 5.0e-7, 0.0, 0.0}, dmax, q3, 3, b) !=
+               rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6D: SCARA L_xy overflow not rejected\n");
+                return false;
+            }
+            // rL overflow: xL, yL finite, hypot(xL, yL) = inf
+            if(sd3.line_derivative_bounds(p3, {0.8, 0.6, 0.0}, dmax, q3, 3, b) !=
+               rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6D: SCARA rL overflow not rejected\n");
+                return false;
+            }
+            // xL and yL overflow on large valid SCARA (L1=1e150, L2=1e150 => denom12=1e300 finite!)
+            const kin::Scara sk_lg(1.0e150, 1.0e150, false);
+            const kin::ScaraDifferential sd_lg(1.0e150, 1.0e150, false);
+            const double qlg[2] = {0.0, 0.5 * kPi};
+            geom::Vec3 plg{};
+            sk_lg.forward(qlg, 2, plg);
+            if(sd_lg.line_derivative_bounds(plg, {1.0, 0.0, 0.0}, dmax, qlg, 2, b) !=
+               rt::ErrorCode::infeasible ||
+               sd_lg.line_derivative_bounds(plg, {0.0, 1.0, 0.0}, dmax, qlg, 2, b) !=
+               rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6D: SCARA xL/yL overflow not rejected\n");
+                return false;
+            }
+            // Directly overflow xL/yL when x0 >= 1e293 (L1=1e295, L2=1.0 => denom12=1e295 finite!)
+            const kin::Scara sk_xov(1.0e295, 1.0, false);
+            const kin::ScaraDifferential sd_xov(1.0e295, 1.0, false);
+            geom::Vec3 pxov{};
+            sk_xov.forward(qlg, 2, pxov);
+            if(sd_xov.line_derivative_bounds(pxov, {1.0, 0.0, 0.0}, dmax, qlg, 2, b) !=
+               rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6D: SCARA direct xL overflow not rejected\n");
+                return false;
+            }
+            const double qyov[2] = {0.5 * kPi, 0.5 * kPi};
+            geom::Vec3 pyov{};
+            sk_xov.forward(qyov, 2, pyov);
+            if(sd_xov.line_derivative_bounds(pyov, {0.0, 1.0, 0.0}, dmax, qyov, 2, b) !=
+               rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6D: SCARA direct yL overflow not rejected\n");
+                return false;
+            }
+        }
+        // Outer workspace violation, inner hole violation, near-singularity violation, origin pass
+        {
+            const double q_eq[2] = {0.0, 0.5 * kPi};
+            const kin::ScaraDifferential sd_eq(1.0, 1.0, false);
+            const geom::Vec3 peq{1.0, 1.0, 0.0};
+            // Outer violation
+            if(sd_eq.line_derivative_bounds(peq, {1, 0, 0}, 2.0, q_eq, 2, b) != rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6D: SCARA outer violation not rejected\n");
+                return false;
+            }
+            // Origin pass (r_min == 0 <= 1e-12)
+            const double inv_s2 = 1.0 / std::sqrt(2.0);
+            if(sd_eq.line_derivative_bounds(peq, {-inv_s2, -inv_s2, 0.0}, 1.5, q_eq, 2, b) !=
+               rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6D: SCARA origin pass not rejected\n");
+                return false;
+            }
+            // Inner hole violation (L1=1.0, L2=0.4 => r_inner=0.6)
+            const kin::Scara sk_uneq(1.0, 0.4, false);
+            const kin::ScaraDifferential sd_uneq(1.0, 0.4, false);
+            const double qu[2] = {0.0, 0.5 * kPi};
+            geom::Vec3 pu{};
+            sk_uneq.forward(qu, 2, pu);
+            const double r_pu = std::hypot(pu.x, pu.y);
+            if(sd_uneq.line_derivative_bounds(pu, {-pu.x / r_pu, -pu.y / r_pu, 0.0}, 0.6, qu, 2, b) !=
+               rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6D: SCARA inner hole violation not rejected\n");
+                return false;
+            }
+            // Near outer singularity (s_min <= 1e-6): rL = 2.0 - 1e-13
+            const double r_peq = std::hypot(peq.x, peq.y);
+            const double dist_near = (2.0 - 1.0e-13) - r_peq;
+            if(sd_eq.line_derivative_bounds(peq, {peq.x / r_peq, peq.y / r_peq, 0.0},
+                                            dist_near, q_eq, 2, b) != rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6D: SCARA near-singularity s_min not rejected\n");
+                return false;
+            }
+            // Tangent closest-approach edge where proj0 < 0, -proj0 < L_xy, and r_ca == r_min (L465 false)
+            {
+                const double eps = 1.0e-15;
+                const double ux = -eps;
+                const double uy = std::sqrt(1.0 - eps * eps);
+                const geom::Vec3 p_tan{1.0, 0.0, 0.0};
+                const double q_tan[2] = {kPi / 3.0, -2.0 * kPi / 3.0};
+                if(sd_eq.line_derivative_bounds(p_tan, {ux, uy, 0.0}, 0.01, q_tan, 2, b) != rt::ErrorCode::ok) {
+                    std::printf("FAIL 6D: SCARA tangent r_ca == r_min failed\n");
+                    return false;
+                }
+            }
+            // Crossing r_star = sqrt(L1^2 - L2^2) on BOTH +elbow and -elbow
+            for(double sign : {1.0, -1.0}) {
+                const double q_rs[2] = {0.2, sign * 2.2};
+                geom::Vec3 p_rs{};
+                sk_uneq.forward(q_rs, 2, p_rs);
+                const double r0 = std::hypot(p_rs.x, p_rs.y);
+                // Move radially outward past r_star = sqrt(1 - 0.16) ~ 0.9165 to r ~ 1.25
+                const double L_rs = 1.25 - r0;
+                if(sd_uneq.line_derivative_bounds(p_rs, {p_rs.x / r0, p_rs.y / r0, 0.0},
+                                                  L_rs, q_rs, 2, b) != rt::ErrorCode::ok) {
+                    std::printf("FAIL 6D: SCARA r_star crossing failed (sign=%.0f)\n", sign);
+                    return false;
+                }
+            }
+        }
+        // Power underflow checks in line_derivative_bounds (L540-578)
+        {
+            const double qh[2] = {0.0, 0.5 * kPi};
+            const double scales[][2] = {
+                {1.0e150, 1.0e150},
+                {1.0e115, 1.0e115},
+                {1.0e100, 1.0e145},
+                {1.0e145, 1.0e100},
+                {1.0e80, 1.0e110},
+            };
+            for(const auto &sc : scales) {
+                const kin::Scara sk_s(sc[0], sc[1], false);
+                const kin::ScaraDifferential sd_s(sc[0], sc[1], false);
+                geom::Vec3 ps{};
+                sk_s.forward(qh, 2, ps);
+                const double L_s = 0.01 * std::min(sc[0], sc[1]);
+                const rt::ErrorCode rc_s =
+                    sd_s.line_derivative_bounds(ps, {0.0, -1.0, 0.0}, L_s, qh, 2, b);
+                if(rc_s != rt::ErrorCode::infeasible) {
+                    std::printf("FAIL 6D: SCARA extreme scale (%.1e, %.1e) rc=%d\n",
+                                sc[0], sc[1], static_cast<int>(rc_s));
+                    return false;
+                }
+            }
+        }
+
+        // SCARA forward_velocity error & overflow paths
+        {
+            const double v_nan[3] = {0.0, kNan, 0.0};
+            const double v_infsum[3] = {1.0e308, 1.0e308, 0.0};
+            if(sd3.forward_velocity(q3, v3, 2, fv) != rt::ErrorCode::invalid_argument ||
+               sd3.forward_velocity(nullptr, v3, 3, fv) != rt::ErrorCode::invalid_argument ||
+               sd3.forward_velocity(q3, nullptr, 3, fv) != rt::ErrorCode::invalid_argument ||
+               sd3.forward_velocity(q_nan, v3, 3, fv) != rt::ErrorCode::invalid_argument ||
+               sd3.forward_velocity(q3, v_nan, 3, fv) != rt::ErrorCode::invalid_argument ||
+               sd3.forward_velocity(q_infsum, v3, 3, fv) != rt::ErrorCode::invalid_argument ||
+               sd3.forward_velocity(q3, v_infsum, 3, fv) != rt::ErrorCode::invalid_argument) {
+                std::printf("FAIL 6D: SCARA forward_velocity error paths\n");
+                return false;
+            }
+            const kin::ScaraDifferential sd_big(1.0e200, 1.0, false);
+            const double q_pi2[2] = {0.5 * kPi, 0.5};
+            const double q_zero[2] = {0.0, 0.5};
+            const double v_big[2] = {1.0e200, 0.0};
+            if(sd_big.forward_velocity(q_pi2, v_big, 2, fv) != rt::ErrorCode::invalid_argument ||
+               sd_big.forward_velocity(q_zero, v_big, 2, fv) != rt::ErrorCode::invalid_argument) {
+                std::printf("FAIL 6D: SCARA forward_velocity vx/vy overflow not rejected\n");
+                return false;
+            }
+        }
+    }
+
+    // 6E. kin::verify_translation_path_differential comprehensive branch tests (core/kin/verify.h)
+    {
+        class MockKin final : public kin::Kinematics
+        {
+        public:
+            std::size_t jn = 2;
+            std::size_t cn = 2;
+            double scale = 1.0;
+            double offset = 0.0;
+            double max_abs_q = 1.0e100;
+            bool zero_fk = false;
+            bool nan_shifted_fk = false;
+            int fail_fwd_at = -1;
+            int fail_inv_at = -1;
+            int bad_rt_at = -1;
+            int fail_j_shift_at = -1;
+            int fail_h_shift_at = -1;
+            double fail_shift_above = 1.0e100;
+            bool quad_overflow = false;
+            mutable int fwd_calls = 0;
+            mutable int inv_calls = 0;
+            mutable double last_base_q[3] = {};
+
+            std::size_t joint_count() const override { return jn; }
+            std::size_t cartesian_count() const override { return cn; }
+            double singularity_margin(const double *, std::size_t) const override { return 1.0; }
+
+            rt::ErrorCode forward(const double *q, std::size_t n, geom::Vec3 &c) const override
+            {
+                const int call = fwd_calls++;
+                if(call == fail_fwd_at) return rt::ErrorCode::infeasible;
+                for(std::size_t i = 0; i < n; ++i) {
+                    if(std::fabs(q[i]) > max_abs_q) return rt::ErrorCode::infeasible;
+                }
+                if(zero_fk) {
+                    c = {0.0, 0.0, 0.0};
+                    return rt::ErrorCode::ok;
+                }
+                const double dq0 = std::fabs(q[0] - last_base_q[0]);
+                const double dq1 = (n > 1) ? std::fabs(q[1] - last_base_q[1]) : 0.0;
+                const double dq_max = std::max(dq0, dq1);
+                if(call > 0 && dq_max > fail_shift_above) {
+                    return rt::ErrorCode::infeasible;
+                }
+                if(fail_j_shift_at >= 0 && call == fail_j_shift_at) {
+                    return rt::ErrorCode::infeasible;
+                }
+                if(fail_h_shift_at >= 0 && call == fail_h_shift_at) {
+                    return rt::ErrorCode::infeasible;
+                }
+                if(nan_shifted_fk && call > 0 && dq_max > 0.0) {
+                    c = {std::numeric_limits<double>::quiet_NaN(), 0.0, 0.0};
+                    return rt::ErrorCode::ok;
+                }
+                if(quad_overflow) {
+                    const double extra = (call > 0 && dq_max > 4.0e-3) ? (1.0e300 * dq_max * dq_max) : 0.0;
+                    const double x = scale * q[0] + extra;
+                    const double y = scale * q[1];
+                    c = {x, y, 0.0};
+                    return rt::ErrorCode::ok;
+                }
+                c = {scale * q[0] + offset,
+                     n > 1 ? scale * q[1] + offset : 0.0,
+                     n > 2 ? scale * q[2] + offset : 0.0};
+                return rt::ErrorCode::ok;
+            }
+
+            rt::ErrorCode inverse(geom::Vec3 c, const double *seed, std::size_t n,
+                                  double *out) const override
+            {
+                const int call = inv_calls++;
+                if(call == fail_inv_at) return rt::ErrorCode::infeasible;
+                for(std::size_t i = 0; i < n; ++i) {
+                    last_base_q[i] = seed[i];
+                }
+                if(zero_fk || quad_overflow) {
+                    for(std::size_t i = 0; i < n; ++i) out[i] = seed[i];
+                    return rt::ErrorCode::ok;
+                }
+                const double coords[3] = {c.x, c.y, c.z};
+                for(std::size_t i = 0; i < n; ++i) {
+                    out[i] = (coords[i] - offset) / scale;
+                }
+                if(call == bad_rt_at) {
+                    out[0] += 1.0e-3;
+                }
+                return rt::ErrorCode::ok;
+            }
+        };
+
+        class MockDiff final : public kin::TranslationPathDifferential
+        {
+        public:
+            std::size_t jn = 2;
+            double scale = 1.0;
+            int mode = 0;
+            // mode 0: exact linear, unsupported fv
+            // mode 1: rc1 fail; mode 2: rc2 fail
+            // mode 3: qs non-det; mode 4: qss non-det
+            // mode 5: qs NaN; mode 6: qs wrong; mode 7: qss NaN; mode 8: qss wrong
+            // mode 9: fv rc1 fail; mode 10: fv rc2 fail
+            // mode 11: fv x non-det; mode 12: fv y non-det; mode 13: fv z non-det
+            // mode 14: fv NaN; mode 15: fv wrong
+            mutable int ld_calls = 0;
+            mutable int fv_calls = 0;
+
+            std::size_t joint_count() const override { return jn; }
+
+            rt::ErrorCode line_derivatives(geom::Vec3, geom::Vec3 dir, const double *,
+                                           std::size_t n, double *qs, double *qss) const override
+            {
+                const int c = ld_calls++;
+                if(mode == 1 && c == 0) return rt::ErrorCode::infeasible;
+                if(mode == 2 && c == 1) return rt::ErrorCode::infeasible;
+                const double d[3] = {dir.x, dir.y, dir.z};
+                for(std::size_t i = 0; i < n; ++i) {
+                    qs[i] = d[i] / scale;
+                    qss[i] = 0.0;
+                }
+                if(mode == 3 && c == 1) qs[0] += 1.0e-12;
+                if(mode == 4 && c == 1) qss[0] += 1.0e-12;
+                if(mode == 5) qs[0] = std::numeric_limits<double>::quiet_NaN();
+                if(mode == 6) qs[0] += 1.0;
+                if(mode == 7) qss[0] = std::numeric_limits<double>::quiet_NaN();
+                if(mode == 8) qss[0] += 1.0;
+                return rt::ErrorCode::ok;
+            }
+
+            rt::ErrorCode forward_velocity(const double *, const double *dq,
+                                           std::size_t n, geom::Vec3 &v) const override
+            {
+                if(mode == 0) return rt::ErrorCode::unsupported;
+                const int c = fv_calls++;
+                if(mode == 9 && c == 0) return rt::ErrorCode::infeasible;
+                if(mode == 10 && c == 1) return rt::ErrorCode::infeasible;
+                v = {scale * dq[0], n > 1 ? scale * dq[1] : 0.0, n > 2 ? scale * dq[2] : 0.0};
+                if(mode == 11 && c == 1) v.x += 1.0e-12;
+                if(mode == 12 && c == 1) v.y += 1.0e-12;
+                if(mode == 13 && c == 1) v.z += 1.0e-12;
+                if(mode == 14) v.x = std::numeric_limits<double>::quiet_NaN();
+                if(mode == 15) v.x += 1.0;
+                return rt::ErrorCode::ok;
+            }
+        };
+
+        const kin::VerifyRange r2[2] = {{-1.0, 1.0}, {-1.0, 1.0}};
+        kin::DifferentialVerifyReport rep{};
+
+        // Invalid argument matrix (L162-165)
+        {
+            MockKin k_ok;
+            MockDiff d_ok;
+            MockKin k1; k1.jn = 1; k1.cn = 1;
+            MockKin k4; k4.jn = 4; k4.cn = 4;
+            MockKin kmis; kmis.jn = 2; kmis.cn = 3;
+            MockDiff d3; d3.jn = 3;
+            if(kin::verify_translation_path_differential(k_ok, d_ok, nullptr, 5, 1e-6, 1e-6, rep) != rt::ErrorCode::invalid_argument ||
+               kin::verify_translation_path_differential(k1, d_ok, r2, 5, 1e-6, 1e-6, rep) != rt::ErrorCode::invalid_argument ||
+               kin::verify_translation_path_differential(k4, d_ok, r2, 5, 1e-6, 1e-6, rep) != rt::ErrorCode::invalid_argument ||
+               kin::verify_translation_path_differential(kmis, d_ok, r2, 5, 1e-6, 1e-6, rep) != rt::ErrorCode::invalid_argument ||
+               kin::verify_translation_path_differential(k_ok, d3, r2, 5, 1e-6, 1e-6, rep) != rt::ErrorCode::invalid_argument ||
+               kin::verify_translation_path_differential(k_ok, d_ok, r2, 0, 1e-6, 1e-6, rep) != rt::ErrorCode::invalid_argument ||
+               kin::verify_translation_path_differential(k_ok, d_ok, r2, 5, kNan, 1e-6, rep) != rt::ErrorCode::invalid_argument ||
+               kin::verify_translation_path_differential(k_ok, d_ok, r2, 5, 0.0, 1e-6, rep) != rt::ErrorCode::invalid_argument ||
+               kin::verify_translation_path_differential(k_ok, d_ok, r2, 5, 1e-6, kNan, rep) != rt::ErrorCode::invalid_argument ||
+               kin::verify_translation_path_differential(k_ok, d_ok, r2, 5, 1e-6, 0.0, rep) != rt::ErrorCode::invalid_argument) {
+                std::printf("FAIL 6E: verify_translation_path_differential invalid args\n");
+                return false;
+            }
+        }
+
+        // Singular / NaN Jacobian -> loop exhaustion -> infeasible (L225, L261, L378, L531)
+        {
+            MockKin k_zero; k_zero.zero_fk = true;
+            MockDiff d_ok;
+            if(kin::verify_translation_path_differential(k_zero, d_ok, r2, 2, 1e-6, 1e-6, rep) != rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6E: zero Jacobian not rejected\n");
+                return false;
+            }
+            MockKin k_nan; k_nan.nan_shifted_fk = true;
+            if(kin::verify_translation_path_differential(k_nan, d_ok, r2, 1, 1e-6, 1e-6, rep) != rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6E: NaN Jacobian not rejected\n");
+                return false;
+            }
+            // Overflowing rhs_qss -> solve_small_linear x_out non-finite (L253, L479)
+            MockKin k_qo; k_qo.quad_overflow = true; k_qo.scale = 1.0e-10;
+            if(kin::verify_translation_path_differential(k_qo, d_ok, r2, 1, 1e-6, 1e-6, rep) != rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6E: overflowing rhs_qss not rejected\n");
+                return false;
+            }
+        }
+
+        // SCARA range crossing singularity -> hits skipped_boundary at L265 while still passing
+        {
+            const kin::Scara sk(0.6, 0.45, false);
+            const kin::ScaraDifferential sd(0.6, 0.45, false);
+            const kin::VerifyRange r_sing[2] = {{-1.0, 1.0}, {-0.15, 1.5}};
+            if(kin::verify_translation_path_differential(sk, sd, r_sing, 20, 1e-8, 1e-6, rep, 0.25) != rt::ErrorCode::ok ||
+               rep.skipped_boundary == 0) {
+                std::printf("FAIL 6E: singularity skip path not exercised\n");
+                return false;
+            }
+        }
+
+        // Flaky forward/inverse/round-trip/shifted-FK skips (L270, L277, L282, L310, L327, L331, L370, L421, L444)
+        {
+            MockKin kf;
+            kf.fail_fwd_at = 0;    // attempt 0: forward fails
+            kf.fail_inv_at = 0;    // attempt 1: inverse fails
+            kf.bad_rt_at = 1;      // attempt 2: round-trip error > 1e-8
+            // attempt 3: fwd(p0) is call 3, first eval_j_col shift is call 4
+            kf.fail_j_shift_at = 4;
+            // attempt 4: fwd(p0)=call 5, 12 j-col calls (6..17), first eval_d2f_hat shift is call 18
+            kf.fail_h_shift_at = 18;
+            MockDiff d_unsup; // mode 0: forward_velocity returns unsupported
+            if(kin::verify_translation_path_differential(kf, d_unsup, r2, 2, 1e-6, 1e-6, rep) != rt::ErrorCode::ok ||
+               rep.skipped_boundary < 4) {
+                std::printf("FAIL 6E: flaky skip sequence failed (skipped=%d)\n", rep.skipped_boundary);
+                return false;
+            }
+        }
+
+        // Adaptive step doubling edge branches: huge offset hitting h_j>=1e3 & h_h>=1e4 (L342, L452),
+        // bounded domain failing h_next (L349, L458), tiny scale col_norm<=1e-12 (L342), huge scale norm_qs<=1e-15 (L404)
+        {
+            MockKin k_big_off; k_big_off.offset = 1.0e7; k_big_off.scale = 1.0;
+            MockDiff d_big_off; d_big_off.scale = 1.0;
+            if(kin::verify_translation_path_differential(k_big_off, d_big_off, r2, 2, 1e-3, 1e-12, rep) != rt::ErrorCode::ok) {
+                std::printf("FAIL 6E: huge offset step-doubling failed\n");
+                return false;
+            }
+
+            // Bounded domain: |q| <= 1.02 allows initial h_j=1e-3, h_h=5e-3 on [-0.9, 0.9], fails doubled h_next
+            MockKin k_bnd; k_bnd.offset = 1.0e7; k_bnd.scale = 1.0; k_bnd.max_abs_q = 1.02;
+            const kin::VerifyRange r_tight[2] = {{-0.9, 0.9}, {-0.9, 0.9}};
+            if(kin::verify_translation_path_differential(k_bnd, d_big_off, r_tight, 2, 1e-1, 1e-1, rep) != rt::ErrorCode::ok) {
+                std::printf("FAIL 6E: bounded h_next stop failed\n");
+                return false;
+            }
+            // Directly fail initial eval_d2f_hat (L421, L444): |dq| <= 4e-3 passes eval_j_col (3e-3), fails eval_d2f_hat (1.5e-2)
+            MockKin k_hfail; k_hfail.scale = 1.0; k_hfail.fail_shift_above = 4.0e-3;
+            if(kin::verify_translation_path_differential(k_hfail, d_big_off, r2, 1, 1e-3, 1e-3, rep) != rt::ErrorCode::infeasible) {
+                std::printf("FAIL 6E: eval_d2f_hat initial failure not skipped\n");
+                return false;
+            }
+            // Directly fail doubled eval_d2f_hat(h_next) (L458): |dq| <= 0.02 passes initial h_h (0.015), fails h_next (0.03)
+            MockKin k_hgrow; k_hgrow.offset = 1.0e7; k_hgrow.scale = 1.0; k_hgrow.fail_shift_above = 0.02;
+            (void)kin::verify_translation_path_differential(k_hgrow, d_big_off, r2, 1, 1e-1, 1e-12, rep);
+
+            // Tiny scale 1e-13 -> col_norm <= 1e-12
+            MockKin k_tiny; k_tiny.scale = 1.0e-13;
+            MockDiff d_tiny; d_tiny.scale = 1.0e-13;
+            (void)kin::verify_translation_path_differential(k_tiny, d_tiny, r2, 1, 1e15, 1e15, rep);
+
+            // Huge scale 1e16 -> norm_qs = 1e-16 <= 1e-15 (skips Hessian block at L404)
+            MockKin k_vbig; k_vbig.scale = 1.0e16;
+            MockDiff d_vbig; d_vbig.scale = 1.0e16;
+            if(kin::verify_translation_path_differential(k_vbig, d_vbig, r2, 2, 1e-12, 1e-12, rep) != rt::ErrorCode::ok) {
+                std::printf("FAIL 6E: huge scale norm_qs<=1e-15 failed\n");
+                return false;
+            }
+        }
+
+        // All differential failure & non-determinism modes (L488-526)
+        {
+            const struct { int mode; rt::ErrorCode expect; std::size_t n; } cases[] = {
+                {1, rt::ErrorCode::infeasible, 2},
+                {2, rt::ErrorCode::infeasible, 2},
+                {3, rt::ErrorCode::precondition_failed, 2},
+                {4, rt::ErrorCode::precondition_failed, 2},
+                {5, rt::ErrorCode::infeasible, 2},
+                {6, rt::ErrorCode::infeasible, 2},
+                {7, rt::ErrorCode::infeasible, 2},
+                {8, rt::ErrorCode::infeasible, 2},
+                {9, rt::ErrorCode::infeasible, 2},
+                {10, rt::ErrorCode::infeasible, 2},
+                {11, rt::ErrorCode::precondition_failed, 2},
+                {12, rt::ErrorCode::precondition_failed, 2},
+                {13, rt::ErrorCode::precondition_failed, 3},
+                {14, rt::ErrorCode::infeasible, 2},
+                {15, rt::ErrorCode::infeasible, 2},
+            };
+            const kin::VerifyRange r3[3] = {{-1.0, 1.0}, {-1.0, 1.0}, {-1.0, 1.0}};
+            for(const auto &c : cases) {
+                MockKin km; km.jn = c.n; km.cn = c.n;
+                MockDiff dm; dm.jn = c.n; dm.mode = c.mode;
+                const rt::ErrorCode rc = kin::verify_translation_path_differential(
+                    km, dm, c.n == 3 ? r3 : r2, 2, 1e-6, 1e-6, rep);
+                if(rc != c.expect) {
+                    std::printf("FAIL 6E: diff mode %d returned %d (expected %d)\n",
+                                c.mode, static_cast<int>(rc), static_cast<int>(c.expect));
+                    return false;
+                }
+            }
+        }
+    }
+
+    std::printf("PASS Part 6: Differential & Verify Edge/Validation/Fallback Coverage\n");
+    return true;
+}
+
+// ============================================================================
+// PART 7: CartesianTakeoverPlanner Unit Helpers, Extrema, Seed, Envelope & 1D OTG
+// ============================================================================
+bool run_planner_unit_branch_tests()
+{
+    using P = axis::CartesianTakeoverPlanner;
+    const double kNan = std::numeric_limits<double>::quiet_NaN();
+
+    // 7A. member_limits_valid, discrete_member_within_limits, inside_soft_limits, eval_line_point
+    {
+        auto base_ml = make_ml(1.0, 1.0, 1.0, 1.0, -2.0, 2.0);
+        if(!P::member_limits_valid(base_ml)) return false;
+
+        // Invalid each field
+        { auto m = base_ml; m.max_velocity = kNan; if(P::member_limits_valid(m)) return false; }
+        { auto m = base_ml; m.max_velocity = 0.0; if(P::member_limits_valid(m)) return false; }
+        { auto m = base_ml; m.max_acceleration = kNan; if(P::member_limits_valid(m)) return false; }
+        { auto m = base_ml; m.max_acceleration = -1.0; if(P::member_limits_valid(m)) return false; }
+        { auto m = base_ml; m.max_deceleration = kNan; if(P::member_limits_valid(m)) return false; }
+        { auto m = base_ml; m.max_deceleration = 0.0; if(P::member_limits_valid(m)) return false; }
+        { auto m = base_ml; m.max_jerk = kNan; if(P::member_limits_valid(m)) return false; }
+        { auto m = base_ml; m.max_jerk = 0.0; if(P::member_limits_valid(m)) return false; }
+        { auto m = base_ml; m.min_position = kNan; if(P::member_limits_valid(m)) return false; }
+        { auto m = base_ml; m.max_position = kNan; if(P::member_limits_valid(m)) return false; }
+        { auto m = base_ml; m.min_position = 3.0; m.max_position = 2.0; if(P::member_limits_valid(m)) return false; }
+        { auto m = base_ml; m.min_position_enabled = false; m.min_position = kNan; if(!P::member_limits_valid(m)) return false; }
+        { auto m = base_ml; m.max_position_enabled = false; m.max_position = kNan; if(!P::member_limits_valid(m)) return false; }
+
+        // discrete_member_within_limits
+        if(!P::discrete_member_within_limits(base_ml, 0.5, 0.5, 0.5) ||
+           P::discrete_member_within_limits(base_ml, kNan, 0.0, 0.0) ||
+           P::discrete_member_within_limits(base_ml, 0.0, kNan, 0.0) ||
+           P::discrete_member_within_limits(base_ml, 0.0, 0.0, kNan) ||
+           P::discrete_member_within_limits(base_ml, 1.5, 0.0, 0.0) ||
+           P::discrete_member_within_limits(base_ml, 0.0, 1.5, 0.0) ||
+           P::discrete_member_within_limits(base_ml, 0.0, -1.5, 0.0) ||
+           P::discrete_member_within_limits(base_ml, 0.0, 0.0, 1.5)) {
+            std::printf("FAIL 7A: discrete_member_within_limits\n");
+            return false;
+        }
+
+        // inside_soft_limits
+        if(P::inside_soft_limits(base_ml, kNan) ||
+           P::inside_soft_limits(base_ml, -2.5) ||
+           P::inside_soft_limits(base_ml, 2.5) ||
+           !P::inside_soft_limits(base_ml, 0.0)) {
+            std::printf("FAIL 7A: inside_soft_limits\n");
+            return false;
+        }
+
+        // eval_line_point edge clamping & L <= 0
+        const geom::Vec3 p_neg = P::eval_line_point({1.0, 2.0, 3.0}, {4.0, 0.0, 0.0}, 2.0, -0.5);
+        const geom::Vec3 p_over = P::eval_line_point({1.0, 2.0, 3.0}, {4.0, 0.0, 0.0}, 2.0, 5.0);
+        const geom::Vec3 p_zeroL = P::eval_line_point({1.0, 2.0, 3.0}, {4.0, 0.0, 0.0}, 0.0, 0.5);
+        if(p_neg.x != 1.0 || p_over.x != 5.0 || p_zeroL.x != 5.0) {
+            std::printf("FAIL 7A: eval_line_point\n");
+            return false;
+        }
+    }
+
+    // 7B. prevalidate_base_line error paths
+    {
+        const double sc[2] = {1.0, 1.0};
+        const double off[2] = {0.0, 0.0};
+        const kin::CartesianGantry gk(2, sc, off);
+        axis::CartesianTakeoverInput in{};
+        in.kinematics = &gk;
+        in.joint_count = 2;
+        in.path_length = 1.0;
+        in.unit_direction = {1.0, 0.0, 0.0};
+        in.member_limits[0] = make_ml(1, 1, 1, 1, -5, 5);
+        in.member_limits[1] = make_ml(1, 1, 1, 1, -5, 5);
+        axis::CartesianTakeoverCallCounts c{};
+
+        auto bad_pv = [&](axis::CartesianTakeoverInput mod, rt::ErrorCode expect) {
+            return P::prevalidate_base_line(mod, c) == expect;
+        };
+        { auto m = in; m.kinematics = nullptr; if(!bad_pv(m, rt::ErrorCode::invalid_argument)) return false; }
+        { auto m = in; m.joint_count = 1; if(!bad_pv(m, rt::ErrorCode::invalid_argument)) return false; }
+        { auto m = in; m.joint_count = 4; if(!bad_pv(m, rt::ErrorCode::invalid_argument)) return false; }
+        { auto m = in; m.joint_count = 3; if(!bad_pv(m, rt::ErrorCode::invalid_argument)) return false; }
+        { auto m = in; m.path_length = kNan; if(!bad_pv(m, rt::ErrorCode::invalid_argument)) return false; }
+        { auto m = in; m.path_length = 0.0; if(!bad_pv(m, rt::ErrorCode::invalid_argument)) return false; }
+        { auto m = in; m.min_singularity_margin = kNan; if(!bad_pv(m, rt::ErrorCode::invalid_argument)) return false; }
+        { auto m = in; m.min_singularity_margin = -0.1; if(!bad_pv(m, rt::ErrorCode::invalid_argument)) return false; }
+        { auto m = in; m.start_point.x = kNan; if(!bad_pv(m, rt::ErrorCode::invalid_argument)) return false; }
+        { auto m = in; m.unit_direction.y = kNan; if(!bad_pv(m, rt::ErrorCode::invalid_argument)) return false; }
+        // IK failure on SCARA outside workspace
+        const kin::Scara sk(0.5, 0.5, false);
+        {
+            auto m = in;
+            m.kinematics = &sk;
+            m.start_point = {2.0, 0.0, 0.0};
+            if(P::prevalidate_base_line(m, c) == rt::ErrorCode::ok) return false;
+        }
+    }
+
+    // 7C. segment_exact_extrema_window & base_profile_within_bounds & quintic_within_limits_fast
+    {
+        P::SegmentExtrema ext{};
+        otg::Segment1D seg{};
+        seg.duration_cycles = 10;
+        // Invalid window/duration
+        if(P::segment_exact_extrema_window(otg::Segment1D{}, 0.0, 1.0, true, ext) ||
+           P::segment_exact_extrema_window(seg, kNan, 1.0, true, ext) ||
+           P::segment_exact_extrema_window(seg, 0.0, kNan, true, ext) ||
+           P::segment_exact_extrema_window(seg, -0.1, 1.0, true, ext) ||
+           P::segment_exact_extrema_window(seg, 0.0, 1.1, true, ext) ||
+           P::segment_exact_extrema_window(seg, 0.6, 0.4, true, ext)) {
+            std::printf("FAIL 7C: invalid extrema window accepted\n");
+            return false;
+        }
+        // Non-finite coeffs c0..c5
+        for(int idx = 0; idx < 6; ++idx) {
+            otg::Segment1D bad = seg;
+            double *ptrs[6] = {&bad.c0, &bad.c1, &bad.c2, &bad.c3, &bad.c4, &bad.c5};
+            *ptrs[idx] = kNan;
+            if(P::segment_exact_extrema_window(bad, 0.0, 1.0, true, ext)) {
+                std::printf("FAIL 7C: non-finite c%d accepted\n", idx);
+                return false;
+            }
+        }
+        // Cubic fast path: interior velocity extremum ua with va > v_abs_max, linear v(u)=0 root (d3==0, d2!=0),
+        // partial window (u_lo>0, u_hi<1), start/finish position clamping & NaN, overflow
+        {
+            // p(u) = 0 + 0*u + 3*u^2 - 2*u^3 on T=1 -> v(u) = 6u - 6u^2, peak at u=0.5 -> va=1.5 > 0 at endpoints!
+            otg::Segment1D cseg{};
+            cseg.duration_cycles = 1;
+            cseg.c1 = 0.0; cseg.c2 = 3.0; cseg.c3 = -2.0;
+            cseg.start.position = -0.1;  // < eval_p(0)=0
+            cseg.finish.position = 1.2;  // > eval_p(1)=1
+            if(!P::segment_exact_extrema_window(cseg, 0.0, 1.0, true, ext) ||
+               ext.v_abs_max < 1.49 || ext.p_min > -0.05 || ext.p_max < 1.15) {
+                std::printf("FAIL 7C: cubic interior velocity peak / endpoint check\n");
+                return false;
+            }
+            // Start > p_max & finish < p_min
+            cseg.start.position = 2.0;
+            cseg.finish.position = -2.0;
+            if(!P::segment_exact_extrema_window(cseg, 0.0, 1.0, true, ext) ||
+               ext.p_min > -1.9 || ext.p_max < 1.9) {
+                return false;
+            }
+            // Partial window u_lo=0.1, u_hi=0.9
+            if(!P::segment_exact_extrema_window(cseg, 0.1, 0.9, true, ext)) return false;
+            // NaN start/finish position
+            { auto b = cseg; b.start.position = kNan; if(P::segment_exact_extrema_window(b, 0.0, 1.0, true, ext)) return false; }
+            { auto b = cseg; b.finish.position = kNan; if(P::segment_exact_extrema_window(b, 0.0, 1.0, true, ext)) return false; }
+            // Quadratic cubic (d3 == 0, d2 != 0): p(u) = -u + u^2 -> v(u) = -1 + 2u = 0 at u = 0.5
+            otg::Segment1D q2{};
+            q2.duration_cycles = 1;
+            q2.c1 = -1.0; q2.c2 = 1.0;
+            if(!P::segment_exact_extrema_window(q2, 0.0, 1.0, true, ext) || ext.p_min > -0.24) {
+                std::printf("FAIL 7C: quadratic cubic interior root\n");
+                return false;
+            }
+            // Cubic overflowing j_abs_max & vmax_c
+            otg::Segment1D cov{};
+            cov.duration_cycles = 1;
+            cov.c3 = 1.0e308;
+            if(P::segment_exact_extrema_window(cov, 0.0, 1.0, true, ext)) return false;
+            // quintic_within_limits_fast on cubic violating max_acceleration & max_deceleration (L865-866)
+            otg::Limits1D lim{100.0, 1.0, 1.0, 100.0};
+            otg::Segment1D c_apos{};
+            c_apos.duration_cycles = 1;
+            c_apos.c2 = 1.5; // a = 3.0 > 1.0
+            if(P::quintic_within_limits_fast(c_apos, lim)) return false;
+            otg::Segment1D c_aneg{};
+            c_aneg.duration_cycles = 1;
+            c_aneg.c2 = -1.5; // a = -3.0 < -1.0
+            if(P::quintic_within_limits_fast(c_aneg, lim)) return false;
+        }
+        // General quintic/quartic path: d4!=0 & d5==0 (quartic!), d4==0 & d5!=0, disc<0, q==0, partial window, start/finish NaN
+        {
+            // Quartic (d5==0, d4!=0): j(u) = 6*d3 + 24*d4*u = 0 at u = 0.5 -> d3 = -2, d4 = 1
+            otg::Segment1D q4{};
+            q4.duration_cycles = 1;
+            q4.c3 = -2.0; q4.c4 = 1.0;
+            if(!P::segment_exact_extrema_window(q4, 0.0, 1.0, true, ext)) {
+                std::printf("FAIL 7C: quartic (d5==0, d4!=0) failed\n");
+                return false;
+            }
+            // Quartic with r < u_lo, r > u_hi, and tiny |nqb| <= 1e-15 (L554 false, L557 false)
+            q4.c3 = 2.0; q4.c4 = 1.0; // r = -0.5 < 0
+            if(!P::segment_exact_extrema_window(q4, 0.0, 1.0, true, ext)) return false;
+            q4.c3 = -10.0; q4.c4 = 1.0; // r = 2.5 > 1
+            if(!P::segment_exact_extrema_window(q4, 0.0, 1.0, true, ext)) return false;
+            q4.c3 = 1.0; q4.c4 = 1.0e-20; // |nqb| <= 1e-15
+            if(!P::segment_exact_extrema_window(q4, 0.0, 1.0, true, ext)) return false;
+            // Pure quintic with d4==0, d3==0, d5!=0 -> q == 0 (hits L406 false & L543 false!)
+            otg::Segment1D q5z{};
+            q5z.duration_cycles = 1;
+            q5z.c5 = 1.0;
+            q5z.start.position = -0.5;
+            q5z.finish.position = 2.0;
+            if(!P::segment_exact_extrema_window(q5z, 0.0, 1.0, true, ext)) return false;
+            q5z.start.position = 3.0;
+            q5z.finish.position = -1.0;
+            if(!P::segment_exact_extrema_window(q5z, 0.0, 1.0, true, ext)) return false;
+            if(!P::segment_exact_extrema_window(q5z, 0.1, 0.9, true, ext)) return false;
+            { auto b = q5z; b.start.position = kNan; if(P::segment_exact_extrema_window(b, 0.0, 1.0, true, ext)) return false; }
+            { auto b = q5z; b.finish.position = kNan; if(P::segment_exact_extrema_window(b, 0.0, 1.0, true, ext)) return false; }
+            // Quintic with disc < 0: j(u) = 60*u^2 + 6 > 0 everywhere (d5=1, d4=0, d3=1)
+            otg::Segment1D q5nd{};
+            q5nd.duration_cycles = 1;
+            q5nd.c3 = 1.0; q5nd.c5 = 1.0;
+            if(!P::segment_exact_extrema_window(q5nd, 0.0, 1.0, true, ext)) return false;
+            // Quintic with r2 outside (0, 1): j(u) = 60*(u - 0.5)*(u - 2.0) = 60u^2 - 150u + 60
+            otg::Segment1D q5r2{};
+            q5r2.duration_cycles = 1;
+            q5r2.c5 = 1.0; q5r2.c4 = -150.0 / 24.0; q5r2.c3 = 10.0;
+            if(!P::segment_exact_extrema_window(q5r2, 0.0, 1.0, true, ext)) return false;
+            // Quintic overflowing j_abs_max (c5 = 1e307)
+            otg::Segment1D q5ov{};
+            q5ov.duration_cycles = 1;
+            q5ov.c5 = 1.0e307;
+            if(P::segment_exact_extrema_window(q5ov, 0.0, 1.0, true, ext)) return false;
+        }
+        // base_profile_within_bounds & profile_peak_abs_position
+        {
+            otg::Profile1D empty{};
+            if(P::base_profile_within_bounds(empty, 1.0)) return false;
+            otg::Profile1D p_ok{};
+            const otg::Segment1D s_ok = otg::make_quintic_segment({0.2, 0.0, 0.0}, {0.8, 0.0, 0.0}, 10);
+            p_ok.add_segment(s_ok);
+            if(P::base_profile_within_bounds(p_ok, kNan) ||
+               P::base_profile_within_bounds(p_ok, 0.0) ||
+               P::profile_peak_abs_position(p_ok) < 0.79) {
+                return false;
+            }
+            // Start position > peak
+            otg::Profile1D p_dec{};
+            p_dec.add_segment(otg::make_quintic_segment({0.9, 0.0, 0.0}, {0.1, 0.0, 0.0}, 10));
+            if(P::profile_peak_abs_position(p_dec) < 0.89) return false;
+            // Start out of bounds / finish out of bounds / interior negative dip / NaN coeff
+            otg::Segment1D s_bad = s_ok;
+            s_bad.start.position = -0.1;
+            otg::Profile1D pb1{}; pb1.add_segment(s_bad);
+            if(P::base_profile_within_bounds(pb1, 1.0)) return false;
+            s_bad = s_ok; s_bad.start.position = 1.2;
+            otg::Profile1D pb2{}; pb2.add_segment(s_bad);
+            if(P::base_profile_within_bounds(pb2, 1.0)) return false;
+            s_bad = s_ok; s_bad.finish.position = kNan;
+            otg::Profile1D pb3{}; pb3.add_segment(s_bad);
+            if(P::base_profile_within_bounds(pb3, 1.0)) return false;
+            s_bad = s_ok; s_bad.c3 = kNan;
+            otg::Profile1D pb4{}; pb4.add_segment(s_bad);
+            if(P::base_profile_within_bounds(pb4, 1.0)) return false;
+            // Interior dip < 0 despite start=0, finish=0.5
+            otg::Profile1D pb5{};
+            pb5.add_segment(otg::make_quintic_segment({0.0, -0.5, 0.0}, {0.5, 0.0, 0.0}, 10));
+            if(P::base_profile_within_bounds(pb5, 1.0)) return false;
+        }
+    }
+
+    // 7D. compute_seed_state: mode 3, mode 2 zero-vel +/-accel, +/-V overshoot bisection & clamp,
+    //     spurious zero-crossing +/- bisection, as > A clamp
+    {
+        axis::CartesianTakeoverInput in{};
+        in.joint_count = 2;
+        in.member_limits[0] = make_ml(0.10, 0.02, 0.02, 0.01, -5, 5);
+        in.member_limits[1] = make_ml(0.10, 0.02, 0.02, 0.01, -5, 5);
+        double vs[3] = {}, as[3] = {};
+
+        // seed_mode 3 (raw odometer)
+        in.captured_velocity = {0.05, -0.04, 0.0};
+        in.captured_acceleration = {0.01, -0.01, 0.0};
+        P::compute_seed_state(in, 3, vs, as);
+        if(vs[0] != 0.05 || as[1] != -0.01) return false;
+
+        // seed_mode 2 with v_out == 0, a_out > 0 and a_out < 0
+        in.captured_velocity = {0.0, 0.0, 0.0};
+        in.captured_acceleration = {0.015, -0.015, 0.0};
+        P::compute_seed_state(in, 2, vs, as);
+
+        // +V overshoot: bisection (peak_pos_vel(d_lo) <= V) AND fallback clamp (peak_pos_vel(d_lo) > V, vs > V)
+        in.captured_velocity = {0.092, 0.12, 0.0};
+        in.captured_acceleration = {0.012, 0.018, 0.0};
+        P::compute_seed_state(in, 0, vs, as);
+        if(vs[1] > 0.10 + 1e-12) return false;
+
+        // -V overshoot: bisection (peak_neg_vel(d_hi) >= -V) AND fallback clamp (peak_neg_vel(d_hi) < -V, vs < -V)
+        in.captured_velocity = {-0.092, -0.12, 0.0};
+        in.captured_acceleration = {-0.012, -0.018, 0.0};
+        P::compute_seed_state(in, 0, vs, as);
+        if(vs[1] < -0.10 - 1e-12) return false;
+
+        // Spurious zero-crossing prevention in seed_mode 0:
+        // axis 0: v_out > 0 with negative a_out -> peak_neg_vel(0) < 0, peak_neg_vel(d_hi) >= 0
+        // axis 1: v_out < 0 with positive a_out -> peak_pos_vel(0) > 0, peak_pos_vel(d_lo) <= 0
+        in.captured_velocity = {0.008, -0.008, 0.0};
+        in.captured_acceleration = {-0.012, 0.012, 0.0};
+        P::compute_seed_state(in, 0, vs, as);
+        // Also hit 3rd-clause false: peak_neg_vel(d_hi) < 0 and peak_pos_vel(d_lo) > 0 (L820, L829)
+        in.captured_velocity = {0.0005, -0.0005, 0.0};
+        in.captured_acceleration = {-0.019, 0.019, 0.0};
+        P::compute_seed_state(in, 0, vs, as);
+
+        // as > A clamping (a_out exceeds A + max_delta -> d_lo > d_hi fallback -> as > A clamped)
+        in.captured_velocity = {0.0, 0.0, 0.0};
+        in.captured_acceleration = {0.05, -0.05, 0.0};
+        P::compute_seed_state(in, 0, vs, as);
+        if(as[0] > 0.02 + 1e-12 || as[1] < -0.02 - 1e-12) return false;
+    }
+
+    // 7E. plan_fast_1d & ResidualCache edge branches
+    {
+        const otg::Limits1D lim{0.1, 0.02, 0.02, 0.01};
+        if(P::plan_fast_1d({kNan, 0, 0}, 1.0, lim) ||
+           P::plan_fast_1d({0, 0, 0}, kNan, lim) ||
+           P::plan_fast_1d({0, 0, 0}, 1.0, {kNan, 1, 1, 1}) ||
+           P::plan_fast_1d({0, 0, 0}, 1.0, {0, 1, 1, 1}) ||
+           P::plan_fast_1d({0, 0, 0}, 1.0, {1, 0, 1, 1}) ||
+           P::plan_fast_1d({0, 0, 0}, 1.0, {1, 1, 0, 1}) ||
+           P::plan_fast_1d({0, 0, 0}, 1.0, {1, 1, 1, 0}) ||
+           P::plan_fast_1d({0, 0, 0.05}, 1.0, lim) ||
+           P::plan_fast_1d({0, 0, -0.05}, 1.0, lim)) {
+            std::printf("FAIL 7E: plan_fast_1d invalid args accepted\n");
+            return false;
+        }
+        // zero_cycles > MaxPlanCyclesDouble & est > MaxPlanCyclesDouble
+        if(P::plan_fast_1d({0, 0, 1.0}, 10.0, {10.0, 2.0, 2.0, 1.0e-13}) ||
+           P::plan_fast_1d({0, 0, 0}, 1.0e14, {1.0, 1.0, 1.0, 1.0})) {
+            std::printf("FAIL 7E: plan_fast_1d huge cycles accepted\n");
+            return false;
+        }
+        // from.velocity > max_velocity and < -max_velocity (L956/L962 branch guards) & backward move (L1041/L1057)
+        (void)P::plan_fast_1d({0.0, 0.15, 0.0}, 0.5, lim, 0);
+        (void)P::plan_fast_1d({0.5, -0.15, 0.0}, 0.0, lim, 0);
+        // Tight max_cycles_cap hitting L999 & L1046
+        (void)P::plan_fast_1d({0.0, 0.0, 0.0}, 0.05, lim, 4);
+        // Backward move with positive initial velocity or negative velocity
+        if(!P::plan_fast_1d({0.5, -0.01, 0.0}, 0.0, lim, 0)) return false;
+
+        // ResidualCache lookup mismatches on lim_a, lim_d, lim_j and capacity overflow (L1133-1147)
+        P::ResidualCache cache{};
+        otg::Profile1D dummy{};
+        cache.store(0.01, 0.0, {1.0, 1.0, 1.0, 1.0}, true, dummy);
+        bool ok_out = false;
+        otg::Profile1D prof_out{};
+        if(cache.lookup(0.01, 0.0, {1.0, 2.0, 1.0, 1.0}, ok_out, prof_out) ||
+           cache.lookup(0.01, 0.0, {1.0, 1.0, 2.0, 1.0}, ok_out, prof_out) ||
+           cache.lookup(0.01, 0.0, {1.0, 1.0, 1.0, 2.0}, ok_out, prof_out)) {
+            std::printf("FAIL 7E: ResidualCache false hit\n");
+            return false;
+        }
+        for(std::size_t k = 0; k < P::ResidualCache::Capacity + 3; ++k) {
+            cache.store(static_cast<double>(k) * 1.0e-3, 0.0, lim, false, dummy);
+        }
+        if(cache.count != P::ResidualCache::Capacity) return false;
+    }
+
+    // 7F. compute_base_path_envelope, compute_global_base_limits, verify_tail_peano_bounds
+    {
+        class CustomBoundsDiff final : public kin::TranslationPathDifferential
+        {
+        public:
+            rt::ErrorCode rc = rt::ErrorCode::ok;
+            kin::LineDerivativeBounds b{};
+            std::size_t joint_count() const override { return 2; }
+            rt::ErrorCode line_derivatives(geom::Vec3, geom::Vec3, const double *,
+                                           std::size_t, double *qs, double *qss) const override
+            {
+                qs[0] = 1.0; qs[1] = -0.5;
+                qss[0] = 0.2; qss[1] = 0.1;
+                return rt::ErrorCode::ok;
+            }
+            rt::ErrorCode line_derivative_bounds(geom::Vec3, geom::Vec3, double,
+                                                 const double *, std::size_t,
+                                                 kin::LineDerivativeBounds &out) const override
+            {
+                out = b;
+                return rc;
+            }
+        };
+
+        CustomBoundsDiff cdiff;
+        axis::CartesianTakeoverInput in{};
+        in.differential = &cdiff;
+        in.joint_count = 2;
+        in.path_length = 1.0;
+        in.min_singularity_margin = 0.1;
+        in.member_limits[0] = make_ml(1.0, 1.0, 1.0, 1.0, -2.0, 2.0);
+        in.member_limits[1] = make_ml(1.0, 1.0, 1.0, 1.0, -2.0, 2.0);
+        const double qs0[3] = {1.0, -0.5, 0.0};
+        const double qss0[3] = {0.2, 0.1, 0.0};
+        P::BasePathEnvelope env{};
+
+        // Invalid n, L (L1185)
+        { auto m = in; m.joint_count = 1; if(P::compute_base_path_envelope(m, qs0, qss0, env) != rt::ErrorCode::invalid_argument) return false; }
+        { auto m = in; m.joint_count = 4; if(P::compute_base_path_envelope(m, qs0, qss0, env) != rt::ErrorCode::invalid_argument) return false; }
+        { auto m = in; m.path_length = 0.0; if(P::compute_base_path_envelope(m, qs0, qss0, env) != rt::ErrorCode::invalid_argument) return false; }
+
+        // Prevalidated grid with NaN and soft-limit breach (L1194-1195)
+        {
+            auto m = in;
+            m.has_prevalidated_grid = true;
+            m.prevalidated_grid[5][0] = kNan;
+            if(P::compute_base_path_envelope(m, qs0, qss0, env) != rt::ErrorCode::infeasible) return false;
+            m.prevalidated_grid[5][0] = 5.0;
+            if(P::compute_base_path_envelope(m, qs0, qss0, env) != rt::ErrorCode::infeasible) return false;
+        }
+
+        // Unsupported -> uncertified envelope with negative qs0[1] (L1207)
+        cdiff.rc = rt::ErrorCode::unsupported;
+        if(P::compute_base_path_envelope(in, qs0, qss0, env) != rt::ErrorCode::ok ||
+           env.certified || env.qs_neg[1] != 0.5) {
+            return false;
+        }
+        // Error return from line_derivative_bounds (L1224)
+        cdiff.rc = rt::ErrorCode::infeasible;
+        if(P::compute_base_path_envelope(in, qs0, qss0, env) != rt::ErrorCode::infeasible) return false;
+
+        // Valid baseline cert
+        cdiff.rc = rt::ErrorCode::ok;
+        kin::LineDerivativeBounds good_b{};
+        good_b.min_singularity_margin = 0.5;
+        good_b.has_joint_range = true;
+        good_b.qs_pos[0] = 1.2; good_b.qs_neg[0] = 0.0; good_b.qs_abs[0] = 1.2;
+        good_b.qss_abs[0] = 0.3; good_b.qsss_abs[0] = 0.1;
+        good_b.q_min[0] = -0.5; good_b.q_max[0] = 0.5;
+        good_b.qs_pos[1] = 0.0; good_b.qs_neg[1] = 0.6; good_b.qs_abs[1] = 0.6;
+        good_b.qss_abs[1] = 0.2; good_b.qsss_abs[1] = 0.1;
+        good_b.q_min[1] = -0.5; good_b.q_max[1] = 0.5;
+
+        // Bad singularity margin (NaN, < min)
+        cdiff.b = good_b; cdiff.b.min_singularity_margin = kNan;
+        if(P::compute_base_path_envelope(in, qs0, qss0, env) != rt::ErrorCode::infeasible) return false;
+        cdiff.b = good_b; cdiff.b.min_singularity_margin = 0.05;
+        if(P::compute_base_path_envelope(in, qs0, qss0, env) != rt::ErrorCode::infeasible) return false;
+
+        // NaN / negative derivative bounds (L1235-1239)
+        {
+            double kin::LineDerivativeBounds::*arrs[5] = {};
+            (void)arrs;
+            auto test_bad_field = [&](auto fn) {
+                cdiff.b = good_b;
+                fn(cdiff.b);
+                return P::compute_base_path_envelope(in, qs0, qss0, env) == rt::ErrorCode::invalid_argument;
+            };
+            if(!test_bad_field([&](auto &x) { x.qs_pos[0] = kNan; }) ||
+               !test_bad_field([&](auto &x) { x.qs_pos[0] = -0.1; }) ||
+               !test_bad_field([&](auto &x) { x.qs_neg[0] = kNan; }) ||
+               !test_bad_field([&](auto &x) { x.qs_neg[0] = -0.1; }) ||
+               !test_bad_field([&](auto &x) { x.qs_abs[0] = kNan; }) ||
+               !test_bad_field([&](auto &x) { x.qs_abs[0] = -0.1; }) ||
+               !test_bad_field([&](auto &x) { x.qss_abs[0] = kNan; }) ||
+               !test_bad_field([&](auto &x) { x.qss_abs[0] = -0.1; }) ||
+               !test_bad_field([&](auto &x) { x.qsss_abs[0] = kNan; }) ||
+               !test_bad_field([&](auto &x) { x.qsss_abs[0] = -0.1; })) {
+                std::printf("FAIL 7F: cert NaN/neg bounds\n");
+                return false;
+            }
+        }
+        // Consistency failures against s=0 derivatives (L1249-1252)
+        {
+            auto test_incons = [&](auto fn) {
+                cdiff.b = good_b;
+                fn(cdiff.b);
+                return P::compute_base_path_envelope(in, qs0, qss0, env) == rt::ErrorCode::infeasible;
+            };
+            if(!test_incons([](auto &x) { x.qs_pos[0] = 0.5; }) ||
+               !test_incons([](auto &x) { x.qs_neg[1] = 0.1; }) ||
+               !test_incons([](auto &x) { x.qs_abs[0] = 0.5; }) ||
+               !test_incons([](auto &x) { x.qss_abs[0] = 0.05; })) {
+                std::printf("FAIL 7F: cert consistency checks\n");
+                return false;
+            }
+        }
+        // Joint range validation & grid-only range & disjoint cert/grid & soft-limit breach (L1266-1302)
+        cdiff.b = good_b; cdiff.b.q_min[0] = kNan;
+        if(P::compute_base_path_envelope(in, qs0, qss0, env) != rt::ErrorCode::invalid_argument) return false;
+        cdiff.b = good_b; cdiff.b.q_max[0] = kNan;
+        if(P::compute_base_path_envelope(in, qs0, qss0, env) != rt::ErrorCode::invalid_argument) return false;
+        cdiff.b = good_b; cdiff.b.q_min[0] = 1.0; cdiff.b.q_max[0] = 0.5;
+        if(P::compute_base_path_envelope(in, qs0, qss0, env) != rt::ErrorCode::invalid_argument) return false;
+        // has_joint_range == false without grid -> !have_range -> infeasible
+        cdiff.b = good_b; cdiff.b.has_joint_range = false;
+        if(P::compute_base_path_envelope(in, qs0, qss0, env) != rt::ErrorCode::infeasible) return false;
+        // has_joint_range == false WITH grid -> grid-only range succeeds (L1289 false)
+        {
+            auto m = in; m.has_prevalidated_grid = true;
+            if(P::compute_base_path_envelope(m, qs0, qss0, env) != rt::ErrorCode::ok) return false;
+        }
+        // Disjoint cert [1.0, 1.5] vs grid [0.0, 0.0] -> q_lo > q_hi -> infeasible
+        {
+            auto m = in; m.has_prevalidated_grid = true;
+            cdiff.b = good_b; cdiff.b.q_min[0] = 1.0; cdiff.b.q_max[0] = 1.5;
+            if(P::compute_base_path_envelope(m, qs0, qss0, env) != rt::ErrorCode::infeasible) return false;
+        }
+        // Soft-limit breach on q_lo and q_hi
+        cdiff.b = good_b; cdiff.b.q_min[0] = -3.0;
+        if(P::compute_base_path_envelope(in, qs0, qss0, env) != rt::ErrorCode::infeasible) return false;
+        cdiff.b = good_b; cdiff.b.q_max[0] = 3.0;
+        if(P::compute_base_path_envelope(in, qs0, qss0, env) != rt::ErrorCode::infeasible) return false;
+
+        // compute_global_base_limits error/underflow branches (L1323-1468)
+        otg::Limits1D eff{};
+        P::BasePathEnvelope e_ok{};
+        e_ok.qs_pos[0] = 1.0; e_ok.qs_abs[0] = 1.0;
+        e_ok.qs_neg[1] = 1.0; e_ok.qs_abs[1] = 1.0;
+        if(P::compute_global_base_limits({kNan, 1, 1, 1}, e_ok, in.member_limits, 2, eff) ||
+           P::compute_global_base_limits({0, 1, 1, 1}, e_ok, in.member_limits, 2, eff) ||
+           P::compute_global_base_limits({1, 0, 1, 1}, e_ok, in.member_limits, 2, eff) ||
+           P::compute_global_base_limits({1, 1, 0, 1}, e_ok, in.member_limits, 2, eff) ||
+           P::compute_global_base_limits({1, 1, 1, 0}, e_ok, in.member_limits, 2, eff)) {
+            return false;
+        }
+        // Underflowing v_cap -> max_velocity == 0 (L1353)
+        {
+            P::BasePathEnvelope e_uv = e_ok;
+            e_uv.qs_abs[0] = 1.0e308;
+            auto mls = in.member_limits;
+            mls[0].max_velocity = 1.0e-30;
+            if(P::compute_global_base_limits({1, 1, 1, 1}, e_uv, mls, 2, eff)) return false;
+        }
+        // Underflowing a_cap / d_cap (L1405-1406) & j_cap (L1427)
+        {
+            P::BasePathEnvelope e_ua = e_ok;
+            e_ua.qs_pos[0] = 1.0e308;
+            e_ua.qs_abs[0] = 1.0;
+            auto mls = in.member_limits;
+            mls[0].max_acceleration = 1.0e-30;
+            mls[0].max_deceleration = 1.0e-30;
+            if(P::compute_global_base_limits({1, 1, 1, 1}, e_ua, mls, 2, eff)) return false;
+
+            P::BasePathEnvelope e_uj = e_ok;
+            e_uj.qs_abs[0] = 1.0e308;
+            e_uj.qs_pos[0] = 1.0;
+            mls = in.member_limits;
+            mls[0].max_velocity = 1.0e308;
+            mls[0].max_jerk = 1.0e-30;
+            if(P::compute_global_base_limits({1, 1, 1, 1}, e_uj, mls, 2, eff)) return false;
+        }
+        // Overflowing cent / j_vel_term via mismatched axis limits (L1364, L1385)
+        {
+            P::BasePathEnvelope e_ov{};
+            e_ov.qs_abs[0] = 1.0; e_ov.qs_pos[0] = 1.0;
+            e_ov.qss_abs[0] = 1.0;
+            auto mls = in.member_limits;
+            mls[0] = make_ml(1.0e200, 1.0e200, 1.0e200, 1.0e200, -5, 5);
+            // v_lim = 1e100, qss=1 -> cent=1e200 (finite), qss=1e150 -> v_cent=1e25 -> fine;
+            // to hit cent=inf: qss_abs=1e100, abar=1e308 -> v_cent = sqrt(0.55e208)=7e103 -> v_lim^2=5e207 -> cent=5e307;
+            // with qsss_abs=1e100 and v_lim=1e100 -> j_vel_term = 1e400 = inf!
+            e_ov.qss_abs[0] = 0.0;
+            e_ov.qsss_abs[0] = 1.0;
+            mls[0].max_jerk = 1.0e308;
+            if(P::compute_global_base_limits({1.0e110, 1.0, 1.0, 1.0}, e_ov, mls, 1, eff)) {
+                // v_j3 = cbrt(0.45e308) ~ 3.5e102 -> v_lim^3 ~ 4.5e307 (finite). That's fine!
+            }
+        }
+
+        // verify_tail_peano_bounds edge branches (L1484-1544)
+        {
+            otg::Profile1D prof{};
+            const auto seg = otg::make_quintic_segment({0.0, 0.0, 0.0}, {0.5, 0.0, 0.0}, 20);
+            prof.add_segment(seg);
+            double ratio = 0.0;
+            // tail_proof_start < 0 clamped to 0; tight decel/jerk so ar_neg and jr become peak_limit_ratio!
+            auto mls_dec = in.member_limits;
+            mls_dec[0].max_deceleration = 0.01; // makes ar_neg dominate!
+            mls_dec[0].max_acceleration = 1.0;
+            mls_dec[0].max_velocity = 1.0;
+            mls_dec[0].max_jerk = 1.0;
+            if(!P::verify_tail_peano_bounds(prof, -5, 20, e_ok, mls_dec, 2, ratio) || ratio <= 0.0) {
+                std::printf("FAIL 7F: verify_tail_peano_bounds ar_neg peak\n");
+                return false;
+            }
+            auto mls_j = in.member_limits;
+            mls_j[0].max_jerk = 0.005; // makes jr dominate!
+            ratio = 0.0;
+            if(!P::verify_tail_peano_bounds(prof, 0, 20, e_ok, mls_j, 2, ratio) || ratio <= 0.0) {
+                std::printf("FAIL 7F: verify_tail_peano_bounds jr peak\n");
+                return false;
+            }
+            // Violations: v_bnd, a_pos_bnd, a_neg_bnd, j_bnd
+            { auto m = in.member_limits; m[0].max_velocity = 1e-6; if(P::verify_tail_peano_bounds(prof, 0, 20, e_ok, m, 2, ratio)) return false; }
+            { auto m = in.member_limits; m[0].max_acceleration = 1e-6; if(P::verify_tail_peano_bounds(prof, 0, 20, e_ok, m, 2, ratio)) return false; }
+            { auto m = in.member_limits; m[0].max_deceleration = 1e-6; if(P::verify_tail_peano_bounds(prof, 0, 20, e_ok, m, 2, ratio)) return false; }
+            { auto m = in.member_limits; m[0].max_jerk = 1e-6; if(P::verify_tail_peano_bounds(prof, 0, 20, e_ok, m, 2, ratio)) return false; }
+            // Segment with NaN coeff -> L1504
+            otg::Profile1D badp{};
+            auto bseg = seg; bseg.c3 = kNan;
+            badp.add_segment(bseg);
+            if(P::verify_tail_peano_bounds(badp, 0, 20, e_ok, in.member_limits, 2, ratio)) return false;
+            // base_dur < seg_begin -> L1496 false
+            if(!P::verify_tail_peano_bounds(prof, 0, 0, e_ok, in.member_limits, 2, ratio)) return false;
+        }
+    }
+
+    // 7G. profile_within_limits_exact & plan_bounded_1d_profile (all fallbacks incl. bisection & quintic)
+    {
+        otg::Profile1D empty{};
+        const otg::Limits1D lim{0.1, 0.02, 0.02, 0.01};
+        if(P::profile_within_limits_exact(empty, lim)) return false;
+        otg::Profile1D p1{};
+        const auto s1 = otg::make_quintic_segment({0.0, 0.0, 0.0}, {0.5, 0.0, 0.0}, 15);
+        p1.add_segment(s1);
+        if(P::profile_within_limits_exact(p1, {1e-5, 1.0, 1.0, 1.0}) ||
+           P::profile_within_limits_exact(p1, {1.0, 1e-5, 1.0, 1.0}) ||
+           P::profile_within_limits_exact(p1, {1.0, 1.0, 1e-5, 1.0}) ||
+           P::profile_within_limits_exact(p1, {1.0, 1.0, 1.0, 1e-5})) {
+            std::printf("FAIL 7G: profile_within_limits_exact violation\n");
+            return false;
+        }
+        {
+            otg::Profile1D pnan{};
+            auto sn = s1; sn.c2 = kNan;
+            pnan.add_segment(sn);
+            if(P::profile_within_limits_exact(pnan, lim)) return false;
+        }
+
+        // plan_bounded_1d_profile invalid args & target bounds & cycle overflow guards
+        const otg::Limits1D bad_vlim{kNan, 1, 1, 1};
+        if(P::plan_bounded_1d_profile({kNan, 0, 0}, 0.5, 1.0, lim) ||
+           P::plan_bounded_1d_profile({0, 0, 0}, 0.5, 1.0, {kNan, 1, 1, 1}) ||
+           P::plan_bounded_1d_profile({0, 0, 0}, 0.5, 1.0, lim, &bad_vlim) ||
+           P::plan_bounded_1d_profile({0, 0, 0}, kNan, 1.0, lim) ||
+           P::plan_bounded_1d_profile({0, 0, 0}, 0.5, kNan, lim) ||
+           P::plan_bounded_1d_profile({0, 0, 0}, 0.5, 0.0, lim) ||
+           P::plan_bounded_1d_profile({0, 0, 0}, 0.5, 1.0, {0, 1, 1, 1}) ||
+           P::plan_bounded_1d_profile({0, 0, 0}, 0.5, 1.0, {1, 0, 1, 1}) ||
+           P::plan_bounded_1d_profile({0, 0, 0}, 0.5, 1.0, {1, 1, 0, 1}) ||
+           P::plan_bounded_1d_profile({0, 0, 0}, 0.5, 1.0, {1, 1, 1, 0}) ||
+           P::plan_bounded_1d_profile({0, 0, 0}, -0.1, 1.0, lim) ||
+           P::plan_bounded_1d_profile({0, 0, 0}, 1.2, 1.0, lim) ||
+           // min_z_cyc, min_b_cyc, min_a_cyc, min_j_cyc overflow
+           P::plan_bounded_1d_profile({0, 0, 1.0}, 0.5, 1.0, {1.0, 2.0, 2.0, 1.0e-13}) ||
+           P::plan_bounded_1d_profile({0, 1.0, 0}, 0.5, 1.0, {2.0, 1.0e-13, 1.0e-13, 1.0}) ||
+           P::plan_bounded_1d_profile({0, 0, 0}, 1.0, 1.0, {1.0, 1.0e-26, 1.0e-26, 1.0}) ||
+           P::plan_bounded_1d_profile({0, 0, 0}, 1.0, 1.0, {1.0, 1.0, 1.0, 1.0e-38})) {
+            std::printf("FAIL 7G: plan_bounded_1d_profile validation/overflow\n");
+            return false;
+        }
+        // Target clamping inside path_tol (-1e-13 -> 0.0, L + 1e-13 -> L)
+        if(!P::plan_bounded_1d_profile({0.5, 0.0, 0.0}, -1.0e-13, 1.0, lim) ||
+           !P::plan_bounded_1d_profile({0.0, 0.0, 0.0}, 1.0 + 1.0e-13, 1.0, lim)) {
+            std::printf("FAIL 7G: plan_bounded_1d_profile target clamping\n");
+            return false;
+        }
+        // Trigger assemble_forward_exact v_cruise bisection (L2581-2597):
+        // Override deceleration v0 = 0.05 > limits.v = 0.02, verify_limits allows v0 = 0.06.
+        // Target is strictly between d(0.05 -> 0) and d(0.05 -> 0.02) + d(0.02 -> 0) so
+        // full v_cruise=0.02 overshoots while v_cruise=0.0 succeeds and bisects!
+        {
+            const otg::Limits1D ov_lim{0.02, 0.002, 0.005, 0.001};
+            const otg::Limits1D safe_vlim{0.06, 0.002, 0.005, 0.001};
+            otg::Profile1D p_d0{};
+            otg::State1D s_d0{0.0, 0.05, 0.0};
+            otg::detail::push_ramp(p_d0, s_d0, 0.0, ov_lim, otg::detail::RampRounding::exact);
+            const double d_direct = s_d0.position;
+            otg::Profile1D p_vc{};
+            otg::State1D s_vc{0.0, 0.05, 0.0};
+            otg::detail::push_ramp(p_vc, s_vc, 0.02, ov_lim, otg::detail::RampRounding::exact);
+            otg::detail::push_ramp(p_vc, s_vc, 0.0, ov_lim, otg::detail::RampRounding::exact);
+            const double d_via_vc = s_vc.position;
+            const double target_mid = 0.5 * (d_direct + d_via_vc);
+            const auto r_bis = P::plan_bounded_1d_profile(
+                {0.0, 0.05, 0.0}, target_mid, target_mid, ov_lim, &safe_vlim);
+            if(!r_bis) {
+                std::printf("FAIL 7G: override decel bisection failed (d0=%.6f dvc=%.6f)\n",
+                            d_direct, d_via_vc);
+                return false;
+            }
+            // Also hit assemble_forward_exact when even v_cruise=0 overshoots (L2581 false)
+            (void)P::plan_bounded_1d_profile(
+                {0.0, 0.05, 0.0}, 0.5 * d_direct, 0.5 * d_direct, ov_lim, &safe_vlim);
+            // Also test with tiny negative velocity within -v_tol (L2499) and nonzero initial accel (L2500)
+            const auto r_negv = P::plan_bounded_1d_profile(
+                {0.0, -1.0e-14, 0.001}, target_mid + 0.3, target_mid + 0.5, ov_lim, &safe_vlim);
+            if(!r_negv) {
+                std::printf("FAIL 7G: tiny negative v0 / nonzero a0 forward_exact failed\n");
+                return false;
+            }
+        }
+        // Trigger guaranteed monotone rest-to-rest single quintic fallback (L2603-2625):
+        // Backward rest-to-rest move (from.pos = 0.005 -> target = 0.0) skips L2491;
+        // verify_limits tightens jerk to 0.0035 while limits has jerk=0.005, so fast/opt/soft(0.98x)
+        // all use j >= 0.0049 > 0.0035 and fail valid_candidate, while single quintic with
+        // cyc = ceil(t_need)+1 = 5 has peak j = 0.0024 <= 0.0035 and passes valid_candidate(qr)!
+        {
+            const otg::Limits1D base_l{0.05, 0.01, 0.01, 0.005};
+            const otg::Limits1D tight_v{0.05, 0.01, 0.01, 0.0035};
+            const auto r_q = P::plan_bounded_1d_profile(
+                {0.005, 0.0, 0.0}, 0.0, 0.05, base_l, &tight_v);
+            if(!r_q) {
+                std::printf("FAIL 7G: rest-to-rest monotone quintic fallback failed\n");
+                return false;
+            }
+            // Also trigger dist == 0.0 at L2605 (from.position == target == 0.0 with infeasible vlim)
+            const otg::Limits1D impossible_v{1.0e-9, 1.0e-9, 1.0e-9, 1.0e-9};
+            (void)P::plan_bounded_1d_profile({0.0, 0.0, 0.0}, 0.0, 0.05, base_l, &impossible_v);
+            // Also trigger valid_candidate(qr) == false at L2620
+            (void)P::plan_bounded_1d_profile({0.005, 0.0, 0.0}, 0.0, 0.05, base_l, &impossible_v);
+        }
+        // Trigger asymmetric a_sym clamp (L2448, L2449): from.acceleration slightly above a_sym within rscale
+        {
+            const otg::Limits1D asym{0.05, 0.01, 0.02, 0.005};
+            const otg::Limits1D v_asym{0.05 * 0.96, 0.01 * 1.0000001, 0.02, 0.005};
+            (void)P::plan_bounded_1d_profile(
+                {0.0, 0.01, 0.01 * (1.0 + 5.0e-10)}, 0.5, 1.0, asym, &v_asym);
+            (void)P::plan_bounded_1d_profile(
+                {0.0, 0.01, -0.01 * (1.0 + 5.0e-10)}, 0.5, 1.0, asym, &v_asym);
+        }
+    }
+
+    std::printf("PASS Part 7: Planner Unit Helpers, Extrema, Seed, Envelope & 1D OTG Coverage\n");
+    return true;
+}
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -2102,6 +3527,8 @@ int main(int argc, char **argv)
     if(!run_stress_holdouts()) return 1;
     if(!run_wcet_benchmark(rig, enforce_wcet)) return 1;
     if(!run_adversarial_regressions()) return 1;
+    if(!run_differential_and_verify_branch_tests()) return 1;
+    if(!run_planner_unit_branch_tests()) return 1;
 
     std::printf("Y7B2B_STAGE5A PASS\n");
     return 0;

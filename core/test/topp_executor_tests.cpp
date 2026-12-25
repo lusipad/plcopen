@@ -14,6 +14,8 @@
 
 #include <cmath>
 #include <cstdio>
+#include <limits>
+#include <memory>
 
 #include "exec/sampler.h"
 #include "geom/geometry.h"
@@ -602,6 +604,423 @@ int check_topp_cycle_sampler_boundaries()
     return 0;
 }
 
+int check_topp_validation_and_edge_branches()
+{
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double inf = std::numeric_limits<double>::infinity();
+
+    const auto line_r = geom::make_line({0.0, 0.0, 0.0}, {4.0, 0.0, 0.0});
+    if(!line_r) {
+        return fail("topp_edges: line fixture");
+    }
+    const geom::PathSegment line = geom::as_path_segment(line_r.value());
+    const geom::PathSegment empty{};
+
+    // interpolate_sdot with ds > 0 && grid_points < 2
+    {
+        plan::ToppVelocityProfile vp{};
+        vp.ds = 1.0;
+        vp.grid_points = 1;
+        if(vp.interpolate_sdot(0.5) != 0.0) {
+            return fail("topp_edges: interpolate_sdot grid_points < 2");
+        }
+    }
+
+    // valid_l1_limits & valid_l2_limits: every invalid field (NaN, Inf, negative)
+    {
+        const plan::ToppAxisLimits l1_cases[][3] = {
+            {{nan, 1.0}, {1.0, 1.0}, {1.0, 1.0}},
+            {{-1.0, 1.0}, {1.0, 1.0}, {1.0, 1.0}},
+            {{1.0, inf}, {1.0, 1.0}, {1.0, 1.0}},
+            {{1.0, -1.0}, {1.0, 1.0}, {1.0, 1.0}},
+        };
+        for(const auto &lim : l1_cases) {
+            if(plan::plan_topp_curvature_aware(line, lim, 16).error() !=
+               rt::ErrorCode::invalid_argument) {
+                return fail("topp_edges: l1 invalid limits");
+            }
+        }
+        const plan::ToppJerkAxisLimits l2_cases[][3] = {
+            {{nan, 1.0, 1.0}, {1.0, 1.0, 1.0}, {1.0, 1.0, 1.0}},
+            {{-1.0, 1.0, 1.0}, {1.0, 1.0, 1.0}, {1.0, 1.0, 1.0}},
+            {{1.0, inf, 1.0}, {1.0, 1.0, 1.0}, {1.0, 1.0, 1.0}},
+            {{1.0, -1.0, 1.0}, {1.0, 1.0, 1.0}, {1.0, 1.0, 1.0}},
+            {{1.0, 1.0, nan}, {1.0, 1.0, 1.0}, {1.0, 1.0, 1.0}},
+            {{1.0, 1.0, -1.0}, {1.0, 1.0, 1.0}, {1.0, 1.0, 1.0}},
+        };
+        for(const auto &lim : l2_cases) {
+            if(plan::plan_topp_curvature_aware_jerk(line, lim, 16).error() !=
+               rt::ErrorCode::invalid_argument) {
+                return fail("topp_edges: l2 invalid limits");
+            }
+        }
+    }
+
+    // finalize_topp_profile direct validation and overflow/underflow guards
+    {
+        const double good_x[4] = {0.0, 1.0, 1.0, 0.0};
+        if(plan::topp_executor_detail::finalize_topp_profile(good_x, 1, 1.0, 1.0).error() !=
+               rt::ErrorCode::invalid_argument ||
+           plan::topp_executor_detail::finalize_topp_profile(
+               good_x, plan::ToppVelocityProfile::MaxGrid, 1.0, 1.0).error() !=
+               rt::ErrorCode::invalid_argument ||
+           plan::topp_executor_detail::finalize_topp_profile(good_x, 3, nan, 3.0).error() !=
+               rt::ErrorCode::invalid_argument ||
+           plan::topp_executor_detail::finalize_topp_profile(good_x, 3, 0.0, 3.0).error() !=
+               rt::ErrorCode::invalid_argument ||
+           plan::topp_executor_detail::finalize_topp_profile(good_x, 3, 1.0, inf).error() !=
+               rt::ErrorCode::invalid_argument ||
+           plan::topp_executor_detail::finalize_topp_profile(good_x, 3, 1.0, 0.0).error() !=
+               rt::ErrorCode::invalid_argument) {
+            return fail("topp_edges: finalize_topp_profile arg guards");
+        }
+        const double nan_first[4] = {nan, 1.0, 1.0, 0.0};
+        const double nan_next[4] = {0.0, nan, 1.0, 0.0};
+        const double tiny_x[4] = {1e-20, 1e-20, 1e-20, 1e-20};
+        const double huge_x[4] = {1e308, 1e308, 1e308, 1e308};
+        if(plan::topp_executor_detail::finalize_topp_profile(nan_first, 3, 1.0, 3.0).error() !=
+               rt::ErrorCode::infeasible ||
+           plan::topp_executor_detail::finalize_topp_profile(nan_next, 3, 1.0, 3.0).error() !=
+               rt::ErrorCode::infeasible ||
+           plan::topp_executor_detail::finalize_topp_profile(tiny_x, 3, 1e10, 3e10).error() !=
+               rt::ErrorCode::infeasible ||
+           plan::topp_executor_detail::finalize_topp_profile(tiny_x, 3, 1e308, 1.0).error() !=
+               rt::ErrorCode::infeasible ||
+           plan::topp_executor_detail::finalize_topp_profile(huge_x, 3, 1e-300, 3e-300).error() !=
+               rt::ErrorCode::infeasible) {
+            return fail("topp_edges: finalize_topp_profile infeasible guards");
+        }
+    }
+
+    // enforce_feasible_accel_state exhausting all 8 backoff attempts
+    {
+        const double q_s[3] = {0.0, 1.0, 0.0};
+        const double q_ss[3] = {10.0, 0.0, 0.0};
+        const plan::ToppJerkAxisLimits lim[3] = {
+            {1.0, 1.0, 1.0}, {1.0, 1.0, 1.0}, {1.0, 1.0, 1.0}};
+        double x_next = 1.0;
+        double a_next = 0.0;
+        if(plan::topp_executor_detail::enforce_feasible_accel_state(
+               q_s, q_ss, lim, 0.0, 0.1, x_next, a_next)) {
+            return fail("topp_edges: enforce_feasible_accel_state should fail");
+        }
+    }
+
+    // solve_topp_profile_l2_jerk startup j_eff / a_eff <= 1e-30 in both forward & backward passes
+    {
+        const plan::ToppJerkAxisLimits tiny_j[3] = {
+            {1.0, 1.0, 1e-31}, {1.0, 1.0, 1.0}, {1.0, 1.0, 1.0}};
+        const plan::ToppJerkAxisLimits tiny_a[3] = {
+            {1.0, 1e-31, 1.0}, {1.0, 1.0, 1.0}, {1.0, 1.0, 1.0}};
+        if(plan::topp_executor_detail::solve_topp_profile_l2_jerk(line, tiny_j, 8).error() !=
+               rt::ErrorCode::infeasible ||
+           plan::topp_executor_detail::solve_topp_profile_l2_jerk(line, tiny_a, 8).error() !=
+               rt::ErrorCode::infeasible) {
+            return fail("topp_edges: l2 forward startup infeasible");
+        }
+
+        // Quarter-arc from (R, 0) via (R*cos45, R*sin45) to (0, R):
+        // start tangent is +Y (axis 1), end tangent is -X (axis 0), so forward startup uses Y
+        // (valid) while backward startup uses X (tiny_j or tiny_a).
+        const double R = 100.0;
+        const double c45 = R * 0.7071067811865475;
+        const auto qarc_r = geom::make_arc({R, 0.0, 0.0}, {c45, c45, 0.0}, {0.0, R, 0.0});
+        if(!qarc_r) {
+            return fail("topp_edges: quarter arc fixture");
+        }
+        const geom::PathSegment qarc = geom::as_path_segment(qarc_r.value());
+        if(plan::topp_executor_detail::solve_topp_profile_l2_jerk(qarc, tiny_j, 4).error() !=
+               rt::ErrorCode::infeasible ||
+           plan::topp_executor_detail::solve_topp_profile_l2_jerk(qarc, tiny_a, 4).error() !=
+               rt::ErrorCode::infeasible) {
+            return fail("topp_edges: l2 backward startup infeasible");
+        }
+        // Cubic turning from +Y (start) to +X (end) with tiny X accel hits L407 a_eff <= 1e-30
+        const auto turn_c = geom::make_cubic_bezier(
+            {0.0, 0.0, 0.0}, {0.0, 10.0, 0.0}, {10.0, 20.0, 0.0}, {20.0, 20.0, 0.0});
+        if(!turn_c ||
+           plan::topp_executor_detail::solve_topp_profile_l2_jerk(
+               geom::as_path_segment(turn_c.value()), tiny_a, 2).error() !=
+               rt::ErrorCode::infeasible) {
+            return fail("topp_edges: l2 backward startup a_eff infeasible");
+        }
+        // Semicircle with tight Y jerk forces infeasible jerk_interval at apex (L378 false)
+        const auto semi_r = geom::make_arc({1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {-1.0, 0.0, 0.0});
+        const plan::ToppJerkAxisLimits tight_jy[3] = {
+            {5.0, 5.0, 10.0}, {5.0, 5.0, 1e-4}, {5.0, 5.0, 10.0}};
+        if(!semi_r || !plan::topp_executor_detail::solve_topp_profile_l2_jerk(
+               geom::as_path_segment(semi_r.value()), tight_jy, 16)) {
+            return fail("topp_edges: l2 infeasible jerk interval handled");
+        }
+    }
+
+    // is_valid_topp_profile exhaustive rejection matrix
+    {
+        const plan::ToppAxisLimits l1[3] = {{2.0, 4.0}, {2.0, 4.0}, {2.0, 4.0}};
+        using ToppRes = decltype(plan::plan_topp_curvature_aware(line, l1, 16));
+        const auto valid_r = std::make_unique<ToppRes>(
+            plan::plan_topp_curvature_aware(line, l1, 16));
+        if(!(*valid_r)) {
+            return fail("topp_edges: valid profile fixture");
+        }
+        const auto base =
+            std::make_unique<plan::ToppVelocityProfile>(valid_r->value().velocity_profile);
+        auto candidate = std::make_unique<plan::ToppVelocityProfile>();
+        auto check_bad = [&](const char *label) {
+            if(plan::is_valid_topp_profile(*candidate)) {
+                return fail(label);
+            }
+            return 0;
+        };
+        auto reset_candidate = [&]() -> plan::ToppVelocityProfile & {
+            *candidate = *base;
+            return *candidate;
+        };
+
+        reset_candidate().grid_points = plan::ToppVelocityProfile::MaxGrid + 1;
+        if(check_bad("is_valid: grid_points > MaxGrid")) return 1;
+
+        reset_candidate().quantized_cycles = 0;
+        if(check_bad("is_valid: quantized_cycles <= 0")) return 1;
+
+        reset_candidate().path_length = nan;
+        if(check_bad("is_valid: path_length nan")) return 1;
+
+        reset_candidate().path_length = 0.0;
+        if(check_bad("is_valid: path_length <= 0")) return 1;
+
+        reset_candidate().ds = inf;
+        if(check_bad("is_valid: ds inf")) return 1;
+
+        reset_candidate().ds = 0.0;
+        if(check_bad("is_valid: ds <= 0")) return 1;
+
+        reset_candidate().optimal_time = nan;
+        if(check_bad("is_valid: optimal_time nan")) return 1;
+
+        reset_candidate().optimal_time = 0.0;
+        if(check_bad("is_valid: optimal_time <= 0")) return 1;
+
+        reset_candidate().optimal_time = 1.0e16;
+        if(check_bad("is_valid: optimal_time > 9e15")) return 1;
+
+        reset_candidate().cumulative_time[0] = nan;
+        if(check_bad("is_valid: ct[0] nan")) return 1;
+
+        reset_candidate().cumulative_time[0] = -1.0;
+        if(check_bad("is_valid: ct[0] < 0")) return 1;
+
+        reset_candidate().sdot_sq[0] = nan;
+        if(check_bad("is_valid: sdot_sq[0] nan")) return 1;
+
+        reset_candidate().sdot_sq[0] = -0.1;
+        if(check_bad("is_valid: sdot_sq[0] < 0")) return 1;
+
+        reset_candidate().cumulative_time[2] = inf;
+        if(check_bad("is_valid: ct[k+1] inf")) return 1;
+
+        reset_candidate().sdot_sq[2] = nan;
+        if(check_bad("is_valid: sdot_sq[k+1] nan")) return 1;
+
+        reset_candidate().sdot_sq[2] = -1.0;
+        if(check_bad("is_valid: sdot_sq[k+1] < 0")) return 1;
+
+        reset_candidate().optimal_time = base->optimal_time + 1.0;
+        if(check_bad("is_valid: optimal_time mismatch > 1")) return 1;
+
+        {
+            // optimal_time < 1.0 branch of std::max(1.0, vp.optimal_time)
+            auto &p = reset_candidate();
+            for(int k = 0; k < p.grid_points; ++k) {
+                p.cumulative_time[k] *= 0.1;
+            }
+            p.optimal_time = p.cumulative_time[p.grid_points - 1] + 0.01;
+            if(check_bad("is_valid: optimal_time mismatch < 1")) return 1;
+        }
+
+        // sample_topp_cycle clamping s > path_length (valid profile with fast cell exceeding path_length)
+        {
+            auto fast_vp = std::make_unique<plan::ToppVelocityProfile>();
+            fast_vp->grid_points = 3;
+            fast_vp->ds = 1.0;
+            fast_vp->path_length = 1.5;
+            fast_vp->optimal_time = 2.0;
+            fast_vp->quantized_cycles = 4;
+            fast_vp->cumulative_time[0] = 0.0;
+            fast_vp->cumulative_time[1] = 1.0;
+            fast_vp->cumulative_time[2] = 2.0;
+            fast_vp->sdot_sq[0] = 1.0;
+            fast_vp->sdot_sq[1] = 4.0;
+            fast_vp->sdot_sq[2] = 4.0;
+            const otg::State1D clamped = plan::sample_topp_cycle(
+                *fast_vp, rt::CycleTick::from_cycles(3));
+            if(!near(clamped.position, 1.5, 1e-12)) {
+                return fail("topp_edges: sample_topp_cycle clamp s > path_length");
+            }
+        }
+
+        // sample_topp_joint_state with empty path
+        {
+            const plan::ToppJointSample js = plan::sample_topp_joint_state(
+                empty, *base, rt::CycleTick::from_cycles(0));
+            if(js.position.x != 0.0 || js.velocity.x != 0.0 || js.acceleration.x != 0.0) {
+                return fail("topp_edges: empty path sample_topp_joint_state");
+            }
+        }
+    }
+
+    // verify_topp_joint_limits: invalid args, empty path mismatch, zero limits, vel/acc violation,
+    // and stride > 1 (quantized_cycles > MaxVerifySamples = 100000)
+    {
+        const plan::ToppAxisLimits l1[3] = {{2.0, 0.5}, {2.0, 0.5}, {2.0, 0.5}};
+        const plan::ToppAxisLimits bad_lim[3] = {{-1.0, 4.0}, {2.0, 4.0}, {2.0, 4.0}};
+        const plan::ToppAxisLimits unconstrained_y[3] = {{2.0, 0.5}, {0.0, 0.0}, {0.0, 0.0}};
+        const plan::ToppAxisLimits tight_v[3] = {{0.1, 4.0}, {2.0, 4.0}, {2.0, 4.0}};
+        const plan::ToppAxisLimits tight_a[3] = {{10.0, 0.05}, {10.0, 4.0}, {10.0, 4.0}};
+
+        const auto valid_r = plan::plan_topp_curvature_aware(line, l1, 16);
+        if(!valid_r) {
+            return fail("topp_edges: verify fixture");
+        }
+        const plan::ToppVelocityProfile &vp = valid_r.value().velocity_profile;
+
+        // Invalid tolerance and invalid limits
+        if(plan::verify_topp_joint_limits(line, vp, l1, nan) ||
+           plan::verify_topp_joint_limits(line, vp, l1, 0.0) ||
+           plan::verify_topp_joint_limits(line, vp, bad_lim, 1.02)) {
+            return fail("topp_edges: verify_topp_joint_limits arg validation");
+        }
+        // Empty path with non-zero path_length or non-zero quantized_cycles
+        {
+            auto non_empty_p = std::make_unique<plan::ToppVelocityProfile>();
+            non_empty_p->path_length = 1.0;
+            auto non_empty_c = std::make_unique<plan::ToppVelocityProfile>();
+            non_empty_c->quantized_cycles = 1;
+            if(plan::verify_topp_joint_limits(empty, *non_empty_p, l1) ||
+               plan::verify_topp_joint_limits(empty, *non_empty_c, l1)) {
+                return fail("topp_edges: verify_topp_joint_limits empty mismatch");
+            }
+        }
+        // Unconstrained axis (max_velocity == 0 && max_acceleration == 0) passes
+        if(!plan::verify_topp_joint_limits(line, vp, unconstrained_y, 1.02)) {
+            return fail("topp_edges: verify_topp_joint_limits unconstrained axis");
+        }
+        // Tight velocity violation and tight acceleration violation fail
+        if(plan::verify_topp_joint_limits(line, vp, tight_v, 1.0) ||
+           plan::verify_topp_joint_limits(line, vp, tight_a, 1.0)) {
+            return fail("topp_edges: verify_topp_joint_limits detects violations");
+        }
+
+        // stride > 1 path (quantized_cycles > 100000) — both passing and failing at interior node
+        {
+            const plan::ToppAxisLimits slow_lim[3] = {
+                {0.00002, 0.0001}, {0.00002, 0.0001}, {0.00002, 0.0001}};
+            using SlowRes = decltype(plan::plan_topp_curvature_aware(line, slow_lim, 16));
+            const auto slow_r = std::make_unique<SlowRes>(
+                plan::plan_topp_curvature_aware(line, slow_lim, 16));
+            if(!(*slow_r) || slow_r->value().quantized_cycles <= 100000 ||
+               !slow_r->value().curvature_verified) {
+                return fail("topp_edges: stride > 1 passing verify");
+            }
+            // Construct a narrow interior cell (width < stride) with an over-limit spike at a
+            // non-stride tick so the stride pass succeeds and the grid-node check (L650) catches it.
+            auto narrow = std::make_unique<plan::ToppVelocityProfile>();
+            narrow->grid_points = 5;
+            narrow->ds = 1.0;
+            narrow->path_length = 4.0;
+            narrow->optimal_time = 20000000.0;
+            narrow->quantized_cycles = 20000000;
+            narrow->cumulative_time[0] = 0.0;
+            narrow->cumulative_time[1] = 100000.0;
+            narrow->cumulative_time[2] = 100000.5;
+            narrow->cumulative_time[3] = 10000000.0;
+            narrow->cumulative_time[4] = 20000000.0;
+            narrow->sdot_sq[0] = 0.0;
+            narrow->sdot_sq[1] = 1e-12;
+            narrow->sdot_sq[2] = 1.0; // spike only inside narrow cell [1,2] around tick 100000
+            narrow->sdot_sq[3] = 1e-12;
+            narrow->sdot_sq[4] = 0.0;
+            if(plan::verify_topp_joint_limits(line, *narrow, slow_lim, 1.02)) {
+                return fail("topp_edges: stride > 1 grid-node check catches narrow spike");
+            }
+        }
+    }
+
+    // effective_scalar_limits with zero max_velocity on active axis (L1 and L2)
+    {
+        const plan::ToppAxisLimits l1_zero_v[3] = {{0.0, 2.0}, {1.0, 2.0}, {1.0, 2.0}};
+        const plan::ToppJerkAxisLimits l2_zero_v[3] = {
+            {0.0, 2.0, 5.0}, {1.0, 2.0, 5.0}, {1.0, 2.0, 5.0}};
+        const otg::Limits1D s1 = plan::effective_scalar_limits(line, l1_zero_v);
+        const otg::Limits1D s2 = plan::effective_scalar_limits(line, l2_zero_v);
+        if(!near(s1.max_velocity, 1.0, 1e-12) || !near(s2.max_velocity, 1.0, 1e-12)) {
+            return fail("topp_edges: effective_scalar_limits zero v fallback");
+        }
+    }
+
+    // verify_joint_limits out-of-range s < 0 and s > path.length() * 1.001
+    {
+        const auto over_prof = otg::plan_time_optimal(
+            {-1.0, 0.0, 0.0}, {10.0, 0.0, 0.0}, {2.0, 2.0, 2.0, 2.0});
+        const plan::ToppAxisLimits l1[3] = {{5.0, 5.0}, {5.0, 5.0}, {5.0, 5.0}};
+        if(!over_prof || !plan::verify_joint_limits(over_prof.value(), line, l1, 64, 1.01)) {
+            return fail("topp_edges: verify_joint_limits out-of-range s skipped");
+        }
+    }
+
+    // plan_topp_profiled & plan_topp_profiled_jerk error propagation, empty path,
+    // and total_cycles < t_scalar_min / total_cycles >= t_scalar_min branches
+    {
+        const plan::ToppAxisLimits l1[3] = {{1.0, 100.0}, {1.0, 100.0}, {1.0, 100.0}};
+        const plan::ToppJerkAxisLimits l2[3] = {
+            {10.0, 2.0, 20.0}, {10.0, 2.0, 20.0}, {10.0, 2.0, 20.0}};
+        if(plan::plan_topp_profiled(line, l1, 1).error() != rt::ErrorCode::invalid_argument ||
+           plan::plan_topp_profiled_jerk(line, l2, 1).error() != rt::ErrorCode::invalid_argument) {
+            return fail("topp_edges: profiled error propagation");
+        }
+        const auto empty_jerk = plan::plan_topp_profiled_jerk(empty, l2, 16);
+        if(!empty_jerk || empty_jerk.value().quantized_cycles != 0 ||
+           !empty_jerk.value().curvature_verified) {
+            return fail("topp_edges: plan_topp_profiled_jerk empty path");
+        }
+        // Quarter-arc with high accel limit: TOPP exploits diagonal speed > v_max so
+        // ceil(T_topp) < t_scalar_min in plan_topp_profiled.
+        const double R = 20.0;
+        const double c45 = R * 0.7071067811865475;
+        const auto qarc_r = geom::make_arc({R, 0.0, 0.0}, {c45, c45, 0.0}, {0.0, R, 0.0});
+        if(!qarc_r) {
+            return fail("topp_edges: qarc fixture");
+        }
+        const geom::PathSegment qarc = geom::as_path_segment(qarc_r.value());
+        const auto fast_arc = plan::plan_topp_profiled(qarc, l1, 64);
+        if(!fast_arc || fast_arc.value().quantized_cycles <= 0) {
+            return fail("topp_edges: plan_topp_profiled total_cycles < t_scalar_min");
+        }
+        // High v_max / low a_max line: effective_scalar_limits yields small j_eff so scalar OTG
+        // minimum exceeds L1 TOPP time -> hits total_cycles < t_scalar_min (L874)
+        const plan::ToppAxisLimits high_v_low_a[3] = {
+            {1000.0, 0.1}, {1000.0, 0.1}, {1000.0, 0.1}};
+        const auto slow_scalar = plan::plan_topp_profiled(line, high_v_low_a, 32);
+        if(!slow_scalar || slow_scalar.value().quantized_cycles <= 0) {
+            return fail("topp_edges: plan_topp_profiled total_cycles < t_scalar_min");
+        }
+        // Tight-curvature arc with high v_max: centripetal accel dominates so
+        // ceil(T_topp) >= t_scalar_min in plan_topp_profiled_jerk.
+        const auto tight_arc_r = geom::make_arc({1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {-1.0, 0.0, 0.0});
+        if(!tight_arc_r) {
+            return fail("topp_edges: tight arc fixture");
+        }
+        const auto slow_jerk_arc = plan::plan_topp_profiled_jerk(
+            geom::as_path_segment(tight_arc_r.value()), l2, 64);
+        if(!slow_jerk_arc || slow_jerk_arc.value().quantized_cycles <= 0) {
+            return fail("topp_edges: plan_topp_profiled_jerk total_cycles >= t_scalar_min");
+        }
+    }
+
+    std::printf("  PASS topp_validation_and_edge_branches\n");
+    return 0;
+}
+
 int main()
 {
     int failures = 0;
@@ -617,6 +1036,7 @@ int main()
     failures += check_curvature_aware_arc_and_cubic();
     failures += check_curvature_aware_efficiency_vs_conservative_uniform();
     failures += check_topp_cycle_sampler_boundaries();
+    failures += check_topp_validation_and_edge_branches();
 
     std::printf("\n=== %d failures ===\n", failures);
     return failures > 0 ? 1 : 0;

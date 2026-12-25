@@ -3515,6 +3515,1092 @@ int check_flying_initial_level_and_soft_limit()
     return 0;
 }
 
+int check_homing_branch_coverage_extensions()
+{
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+
+    // 1. FbHomeDirect: steady-high (!rising), NaN set_position, unsupported buffer_mode
+    {
+        axis::AxisModel axis;
+        axis.set_power(true);
+        fb::FbHomeDirect direct;
+        direct.axis_ref = &axis;
+        direct.set_position = 5.0;
+        direct.execute = true;
+        direct.call();
+        direct.call(); // steady high (!rising)
+        if (!direct.outputs.done || direct.outputs.error)
+        {
+            return fail("ext: home_direct steady high");
+        }
+        direct.execute = false;
+        direct.call();
+
+        direct.set_position = nan;
+        direct.execute = true;
+        direct.call();
+        if (!direct.outputs.error || direct.outputs.error_id != rt::ErrorCode::invalid_argument)
+        {
+            return fail("ext: home_direct NaN position");
+        }
+        direct.execute = false;
+        direct.call();
+
+        direct.set_position = 1.0;
+        direct.buffer_mode = axis::BufferMode::buffered;
+        direct.execute = true;
+        direct.call();
+        if (!direct.outputs.error || direct.outputs.error_id != rt::ErrorCode::unsupported)
+        {
+            return fail("ext: home_direct unsupported buffer mode");
+        }
+    }
+
+    // 2. FbFinishHoming: buffered park, remaining invalid params, errorstop no-park
+    {
+        axis::AxisModel axis;
+        axis.set_power(true);
+        if (!submit_takeover(axis, 0.5))
+        {
+            return fail("ext: finish_homing buffered setup");
+        }
+        axis.cycle();
+
+        fb::FbFinishHoming fin;
+        fin.axis_ref = &axis;
+        fin.distance = 0.5;
+        fin.velocity = 0.2;
+        fin.acceleration = 0.1;
+        fin.deceleration = 0.1;
+        fin.jerk = 0.1;
+        fin.buffer_mode = axis::BufferMode::buffered;
+        fin.execute = true;
+        fin.call(); // queued (active == false, done == false)
+        if (!fin.outputs.busy || fin.outputs.active || fin.outputs.error)
+        {
+            return fail("ext: finish_homing buffered queued");
+        }
+        for (int i = 0; i < 2000 && !fin.outputs.done; ++i)
+        {
+            axis.cycle();
+            fin.call();
+        }
+        if (!fin.outputs.done || !axis.snapshot().homed)
+        {
+            return fail("ext: finish_homing buffered completes");
+        }
+
+        // Buffered park that completes before fin.call() is polled while active -> hits
+        // !homed_applied_ && !outputs.active && outputs.done (L143)
+        {
+            axis::AxisModel ax_fast;
+            ax_fast.set_power(true);
+            (void)submit_takeover(ax_fast, 0.1);
+            ax_fast.cycle();
+            fb::FbFinishHoming fin_fast;
+            fin_fast.axis_ref = &ax_fast;
+            fin_fast.distance = 0.1;
+            fin_fast.velocity = 0.5;
+            fin_fast.acceleration = 0.5;
+            fin_fast.deceleration = 0.5;
+            fin_fast.jerk = 0.5;
+            fin_fast.buffer_mode = axis::BufferMode::buffered;
+            fin_fast.execute = true;
+            fin_fast.call(); // queued
+            for (int i = 0; i < 200; ++i)
+            {
+                ax_fast.cycle(); // runs both moves to completion before polling fin_fast
+            }
+            fin_fast.call(); // observes done directly while !active
+            if (!fin_fast.outputs.done || !ax_fast.snapshot().homed)
+            {
+                return fail("ext: finish_homing buffered direct done");
+            }
+        }
+
+        // Remaining invalid parameter branches (velocity <= 0, NaN accel, decel <= 0, NaN jerk)
+        const auto bad_fin = [&](double v, double a, double d, double j)
+        {
+            axis::AxisModel ax;
+            ax.set_power(true);
+            fb::FbFinishHoming f;
+            f.axis_ref = &ax;
+            f.distance = 1.0;
+            f.velocity = v;
+            f.acceleration = a;
+            f.deceleration = d;
+            f.jerk = j;
+            f.execute = true;
+            f.call();
+            return f.outputs.error && f.outputs.error_id == rt::ErrorCode::invalid_argument;
+        };
+        if (!bad_fin(0.0, 1.0, 1.0, 1.0) || !bad_fin(1.0, nan, 1.0, 1.0) ||
+            !bad_fin(1.0, 1.0, 0.0, 1.0) || !bad_fin(1.0, 1.0, 1.0, nan))
+        {
+            return fail("ext: finish_homing invalid params");
+        }
+
+        // No-park finish_homing_now() failure on errorstop axis
+        axis::AxisModel err_ax;
+        err_ax.set_power(true);
+        err_ax.trigger_error();
+        fb::FbFinishHoming fin_err;
+        fin_err.axis_ref = &err_ax;
+        fin_err.distance = 0.0;
+        fin_err.execute = true;
+        fin_err.call();
+        if (!fin_err.outputs.error)
+        {
+            return fail("ext: finish_homing no-park errorstop");
+        }
+    }
+
+    // 3. HomingSearchFb: queued_escape, escape precondition/submit/takeover/timeout/search-fail
+    {
+        // Queued escape on FbStepLimitSwitch (buffered behind active move, already on +limit)
+        axis::AxisModel axis;
+        axis.set_power(true);
+        axis::AxisModel::AxisInfoInputs info = axis.axis_info_inputs();
+        info.limit_switch_pos = true;
+        axis.set_axis_info_inputs(info);
+        if (!submit_takeover(axis, 0.3))
+        {
+            return fail("ext: queued_escape setup move");
+        }
+        axis.cycle();
+
+        fb::FbStepLimitSwitch lim;
+        lim.axis_ref = &axis;
+        lim.velocity = 0.05;
+        lim.direction = axis::HomeDirection::positive;
+        lim.buffer_mode = axis::BufferMode::buffered;
+        lim.execute = true;
+        lim.call();
+        if (!lim.outputs.busy || lim.outputs.active || lim.outputs.error)
+        {
+            return fail("ext: queued_escape pending");
+        }
+        bool cleared = false;
+        bool retriggered = false;
+        for (int i = 0; i < 4000 && !lim.outputs.done && !lim.outputs.error; ++i)
+        {
+            axis.cycle();
+            lim.call();
+            if (lim.outputs.active && !cleared && axis.snapshot().command_position < 0.1)
+            {
+                info.limit_switch_pos = false;
+                axis.set_axis_info_inputs(info);
+                cleared = true;
+            }
+            else if (cleared && !retriggered && axis.snapshot().command_position > 0.2)
+            {
+                info.limit_switch_pos = true;
+                axis.set_axis_info_inputs(info);
+                retriggered = true;
+            }
+        }
+        if (!lim.outputs.done || lim.outputs.error)
+        {
+            return fail("ext: queued_escape completes");
+        }
+        lim.execute = false;
+        lim.call();
+        if (!outputs_cleared(lim.outputs))
+        {
+            return fail("ext: search done clears on falling edge");
+        }
+    }
+
+    {
+        // start_escape precondition failure (errorstop) and submit failure (unpowered)
+        axis::AxisModel err_ax;
+        err_ax.set_power(true);
+        axis::AxisModel::AxisInfoInputs info = err_ax.axis_info_inputs();
+        info.limit_switch_pos = true;
+        err_ax.set_axis_info_inputs(info);
+        err_ax.trigger_error();
+        fb::FbStepLimitSwitch lim_err;
+        lim_err.axis_ref = &err_ax;
+        lim_err.execute = true;
+        lim_err.call();
+        if (!lim_err.outputs.error)
+        {
+            return fail("ext: start_escape errorstop");
+        }
+
+        axis::AxisModel off_ax;
+        off_ax.set_axis_info_inputs(info);
+        fb::FbStepLimitSwitch lim_off;
+        lim_off.axis_ref = &off_ax;
+        lim_off.execute = true;
+        lim_off.call();
+        if (!lim_off.outputs.error)
+        {
+            return fail("ext: start_escape unpowered");
+        }
+    }
+
+    {
+        // Phase::escaping takeover, timeout, and start_search failure when exiting escape
+        axis::AxisModel ax1;
+        ax1.set_power(true);
+        axis::AxisModel::AxisInfoInputs info = ax1.axis_info_inputs();
+        info.limit_switch_pos = true;
+        ax1.set_axis_info_inputs(info);
+        fb::FbStepLimitSwitch l1;
+        l1.axis_ref = &ax1;
+        l1.velocity = 0.05;
+        l1.execute = true;
+        l1.call();
+        ax1.cycle();
+        if (!submit_takeover(ax1, 2.0))
+        {
+            return fail("ext: escaping takeover submit");
+        }
+        l1.call();
+        if (!aborted_without_revival(l1.outputs))
+        {
+            return fail("ext: escaping takeover aborts");
+        }
+
+        axis::AxisModel ax2;
+        ax2.set_power(true);
+        ax2.set_axis_info_inputs(info);
+        fb::FbStepLimitSwitch l2;
+        l2.axis_ref = &ax2;
+        l2.velocity = 0.05;
+        l2.time_limit = 2;
+        l2.execute = true;
+        l2.call();
+        for (int i = 0; i < 10 && !l2.outputs.error; ++i)
+        {
+            ax2.cycle();
+            l2.call();
+        }
+        if (!l2.outputs.error || l2.outputs.error_id != rt::ErrorCode::out_of_range)
+        {
+            return fail("ext: escaping timeout");
+        }
+
+        // Disable positive feed enable while escaping negatively so start_search(+1) fails
+        axis::AxisModel ax3;
+        ax3.set_power(true, false, true);
+        ax3.set_axis_info_inputs(info);
+        fb::FbStepLimitSwitch l3;
+        l3.axis_ref = &ax3;
+        l3.velocity = 0.05;
+        l3.direction = axis::HomeDirection::positive;
+        l3.execute = true;
+        l3.call(); // escaping in negative direction (allowed)
+        ax3.cycle();
+        info.limit_switch_pos = false;
+        ax3.set_axis_info_inputs(info);
+        l3.call(); // tries start_search in +direction -> fails
+        if (!l3.outputs.error || l3.outputs.error_id != rt::ErrorCode::precondition_failed)
+        {
+            return fail("ext: escaping -> start_search failure");
+        }
+    }
+
+    // 4. Probe stolen during searching (hits L377, L497, L498, L515), reverse_on_limit_
+    //    with pos & neg limit and failed escape (L386, L387, L397), halting/positioning
+    //    power-off abort (L422, L451), move_absolute fail (L437), set_position fail (L457, L460)
+    {
+        axis::AxisModel ax;
+        ax.set_power(true);
+        fb::FbStepReferencePulse pulse;
+        pulse.axis_ref = &ax;
+        pulse.velocity = 0.05;
+        pulse.reference_signal.input = 0;
+        pulse.execute = true;
+        pulse.call();
+        ax.cycle();
+        // Externally abort trigger -> probe_command_id becomes 0 while velocity cmd is still active
+        ax.abort_trigger(0);
+        pulse.call();
+        if (!aborted_without_revival(pulse.outputs))
+        {
+            return fail("ext: stolen probe aborts ref pulse and halts");
+        }
+    }
+
+    {
+        // FbStepAbsoluteSwitch reverse_on_limit_ with limit_switch_pos (succeeds, L386/L397)
+        // and with limit_switch_neg + disabled negative feed (escape fails)
+        axis::AxisModel ax_ok;
+        ax_ok.set_power(true);
+        fb::FbStepAbsoluteSwitch sw_ok;
+        sw_ok.axis_ref = &ax_ok;
+        sw_ok.velocity = 0.05;
+        sw_ok.direction = axis::HomeDirection::positive;
+        sw_ok.buffer_mode = axis::BufferMode::buffered; // hits L721 false & L220
+        sw_ok.reference_signal.input = 0;
+        sw_ok.execute = true;
+        sw_ok.call();
+        ax_ok.cycle();
+        axis::AxisModel::AxisInfoInputs info_ok = ax_ok.axis_info_inputs();
+        info_ok.limit_switch_pos = true;
+        ax_ok.set_axis_info_inputs(info_ok);
+        sw_ok.call(); // reverse_on_limit_ via limit_switch_pos -> starts escape cleanly
+        if (!sw_ok.outputs.busy || sw_ok.outputs.error)
+        {
+            return fail("ext: abs_switch reverse_on_limit pos starts escape");
+        }
+
+        axis::AxisModel ax;
+        ax.set_power(true, true, false); // + allowed, - disabled
+        fb::FbStepAbsoluteSwitch sw;
+        sw.axis_ref = &ax;
+        sw.velocity = 0.05;
+        sw.direction = axis::HomeDirection::positive;
+        sw.reference_signal.input = 0;
+        sw.execute = true;
+        sw.call();
+        ax.cycle();
+        axis::AxisModel::AxisInfoInputs info = ax.axis_info_inputs();
+        info.limit_switch_neg = true;
+        ax.set_axis_info_inputs(info);
+        sw.call(); // hits reverse_on_limit_ via limit_switch_neg, tries escape in -dir -> fails
+        if (!sw.outputs.error || sw.outputs.error_id != rt::ErrorCode::precondition_failed)
+        {
+            return fail("ext: abs_switch reverse_on_limit neg & escape failure");
+        }
+    }
+
+    {
+        // Halting power-off abort (active_command_id == 0 && last_completed != phase_command_id_)
+        // and positioning power-off abort, plus set_position_enabled = false and set_position fail
+        auto run_to_halting = [](axis::AxisModel &ax, fb::FbStepAbsoluteSwitch &sw)
+        {
+            ax.set_power(true);
+            sw.axis_ref = &ax;
+            sw.velocity = 0.05;
+            sw.reference_signal.input = 0;
+            sw.execute = true;
+            sw.call();
+            for (int i = 0; i < 10; ++i)
+            {
+                ax.cycle();
+                sw.call();
+            }
+            ax.set_digital_input(0, true);
+            ax.cycle();
+            sw.call(); // enters halting
+        };
+
+        axis::AxisModel ax_halt;
+        fb::FbStepAbsoluteSwitch sw_halt;
+        run_to_halting(ax_halt, sw_halt);
+        ax_halt.set_power(false);
+        sw_halt.call();
+        if (!aborted_without_revival(sw_halt.outputs))
+        {
+            return fail("ext: halting power-off aborts");
+        }
+
+        // Halting completes -> move_absolute fails when reverse feed is disabled
+        axis::AxisModel ax_mov;
+        ax_mov.set_power(true, true, false); // + enabled, - disabled
+        fb::FbStepAbsoluteSwitch sw_mov;
+        sw_mov.axis_ref = &ax_mov;
+        sw_mov.velocity = 0.05;
+        sw_mov.reference_signal.input = 0;
+        sw_mov.execute = true;
+        sw_mov.call();
+        for (int i = 0; i < 20; ++i)
+        {
+            ax_mov.cycle();
+            sw_mov.call();
+        }
+        ax_mov.set_digital_input(0, true);
+        ax_mov.cycle();
+        sw_mov.call(); // halting
+        for (int i = 0; i < 500 && !sw_mov.outputs.error && !sw_mov.outputs.done; ++i)
+        {
+            ax_mov.cycle();
+            sw_mov.call();
+        }
+        if (!sw_mov.outputs.error)
+        {
+            return fail("ext: halting->positioning move_absolute failure");
+        }
+
+        // Positioning power-off abort
+        axis::AxisModel ax_pos;
+        fb::FbStepAbsoluteSwitch sw_pos;
+        run_to_halting(ax_pos, sw_pos);
+        // Wait for halting to finish and positioning to start
+        for (int i = 0; i < 500; ++i)
+        {
+            const std::uint32_t before_id = ax_pos.snapshot().active_command_id;
+            ax_pos.cycle();
+            sw_pos.call();
+            if (ax_pos.snapshot().active_command_id != 0 &&
+                ax_pos.snapshot().active_command_id != before_id)
+            {
+                break;
+            }
+        }
+        ax_pos.set_power(false);
+        sw_pos.call();
+        if (!aborted_without_revival(sw_pos.outputs))
+        {
+            return fail("ext: positioning power-off aborts");
+        }
+
+        // set_position_enabled = false
+        axis::AxisModel ax_noset;
+        fb::FbStepAbsoluteSwitch sw_noset;
+        sw_noset.set_position_enabled = false;
+        run_to_halting(ax_noset, sw_noset);
+        for (int i = 0; i < 2000 && !sw_noset.outputs.done && !sw_noset.outputs.error; ++i)
+        {
+            ax_noset.cycle();
+            sw_noset.call();
+        }
+        if (!sw_noset.outputs.done || sw_noset.outputs.error)
+        {
+            return fail("ext: set_position_enabled=false completes");
+        }
+
+        // set_position fails against soft limit
+        axis::AxisModel ax_setfail;
+        axis::MotionLimits slim{};
+        slim.max_position = 5.0;
+        slim.max_position_enabled = true;
+        ax_setfail.configure_limits(slim);
+        fb::FbStepAbsoluteSwitch sw_setfail;
+        sw_setfail.set_position = 100.0;
+        run_to_halting(ax_setfail, sw_setfail);
+        for (int i = 0; i < 2000 && !sw_setfail.outputs.done && !sw_setfail.outputs.error; ++i)
+        {
+            ax_setfail.cycle();
+            sw_setfail.call();
+        }
+        if (!sw_setfail.outputs.error || sw_setfail.outputs.error_id != rt::ErrorCode::invalid_argument)
+        {
+            return fail("ext: set_position soft-limit failure");
+        }
+    }
+
+    // 5. SwitchMode & HomeDirection matrices across FbStepAbsoluteSwitch, FbStepLimitSwitch,
+    //    FbStepReferencePulse
+    {
+        // FbStepAbsoluteSwitch: edge_positive/edge_negative in both + and - directions,
+        // switch_positive(false), switch_negative(false/true), invalid enum values
+        const axis::SwitchMode edge_modes[2] = {
+            axis::SwitchMode::edge_positive, axis::SwitchMode::edge_negative};
+        const axis::HomeDirection dirs[2] = {
+            axis::HomeDirection::positive, axis::HomeDirection::negative};
+        for (axis::SwitchMode mode : edge_modes)
+        {
+            for (axis::HomeDirection dir : dirs)
+            {
+                axis::AxisModel ax;
+                ax.set_power(true);
+                const bool need_falling =
+                    (mode == axis::SwitchMode::edge_positive && dir == axis::HomeDirection::negative) ||
+                    (mode == axis::SwitchMode::edge_negative && dir == axis::HomeDirection::positive);
+                ax.set_digital_input(0, need_falling);
+                fb::FbStepAbsoluteSwitch sw;
+                sw.axis_ref = &ax;
+                sw.velocity = 0.05;
+                sw.direction = dir;
+                sw.switch_mode = mode;
+                sw.reference_signal.input = 0;
+                sw.execute = true;
+                sw.call();
+                for (int i = 0; i < 2000 && !sw.outputs.done && !sw.outputs.error; ++i)
+                {
+                    if (i == 5)
+                    {
+                        ax.set_digital_input(0, !need_falling);
+                    }
+                    ax.cycle();
+                    sw.call();
+                }
+                if (!sw.outputs.done || sw.outputs.error)
+                {
+                    return fail("ext: abs_switch edge_positive/edge_negative matrix");
+                }
+            }
+        }
+
+        // switch_positive with initial low, switch_negative with initial low & high
+        for (bool init_level : {false, true})
+        {
+            for (axis::HomeDirection d :
+                 {axis::HomeDirection::switch_positive, axis::HomeDirection::switch_negative})
+            {
+                axis::AxisModel ax;
+                ax.set_power(true);
+                ax.set_digital_input(0, init_level);
+                fb::FbStepAbsoluteSwitch sw;
+                sw.axis_ref = &ax;
+                sw.velocity = 0.05;
+                sw.direction = d;
+                sw.switch_mode = init_level ? axis::SwitchMode::off : axis::SwitchMode::on;
+                sw.reference_signal.input = 0;
+                sw.execute = true;
+                sw.call();
+                ax.cycle();
+                ax.set_digital_input(0, !init_level);
+                for (int i = 0; i < 1000 && !sw.outputs.done && !sw.outputs.error; ++i)
+                {
+                    ax.cycle();
+                    sw.call();
+                }
+                if (!sw.outputs.done || sw.outputs.error)
+                {
+                    return fail("ext: abs_switch switch_positive/negative init levels");
+                }
+            }
+        }
+
+        // Invalid switch_mode and invalid direction enum casts on FbStepAbsoluteSwitch
+        {
+            axis::AxisModel ax;
+            ax.set_power(true);
+            fb::FbStepAbsoluteSwitch sw1;
+            sw1.axis_ref = &ax;
+            sw1.reference_signal.input = 0;
+            sw1.switch_mode = static_cast<axis::SwitchMode>(99);
+            sw1.execute = true;
+            sw1.call();
+            fb::FbStepAbsoluteSwitch sw2;
+            sw2.axis_ref = &ax;
+            sw2.reference_signal.input = 0;
+            sw2.direction = static_cast<axis::HomeDirection>(99);
+            sw2.execute = true;
+            sw2.call();
+            if (!sw1.outputs.error || !sw2.outputs.error)
+            {
+                return fail("ext: abs_switch invalid enum casts");
+            }
+        }
+
+        // FbStepLimitSwitch: negative direction (hits negative_limit read_signal),
+        // modes on/off/falling_edge and rejected edge_positive
+        {
+            for (axis::SwitchMode m :
+                 {axis::SwitchMode::on, axis::SwitchMode::off, axis::SwitchMode::falling_edge})
+            {
+                axis::AxisModel ax;
+                ax.set_power(true);
+                fb::FbStepLimitSwitch lim;
+                lim.axis_ref = &ax;
+                lim.velocity = 0.05;
+                lim.direction = axis::HomeDirection::negative;
+                lim.limit_switch_mode = m;
+                lim.execute = true;
+                lim.call();
+                if (!lim.outputs.busy || lim.outputs.error)
+                {
+                    return fail("ext: limit_switch negative dir mode start");
+                }
+            }
+            axis::AxisModel ax;
+            ax.set_power(true);
+            fb::FbStepLimitSwitch bad_lim;
+            bad_lim.axis_ref = &ax;
+            bad_lim.direction = axis::HomeDirection::negative;
+            bad_lim.limit_switch_mode = axis::SwitchMode::edge_positive;
+            bad_lim.execute = true;
+            bad_lim.call();
+            if (!bad_lim.outputs.error || bad_lim.outputs.error_id != rt::ErrorCode::invalid_argument)
+            {
+                return fail("ext: limit_switch rejects edge_positive");
+            }
+        }
+
+        // FbStepReferencePulse: switch_positive/switch_negative rejected (L643, L648),
+        // starting on limit_switch_pos and on limit_switch_neg (L848, L849, L850, L854)
+        {
+            axis::AxisModel ax;
+            ax.set_power(true);
+            for (axis::HomeDirection d :
+                 {axis::HomeDirection::switch_positive, axis::HomeDirection::switch_negative})
+            {
+                fb::FbStepReferencePulse p;
+                p.axis_ref = &ax;
+                p.reference_signal.input = 0;
+                p.direction = d;
+                p.execute = true;
+                p.call();
+                if (!p.outputs.error || p.outputs.error_id != rt::ErrorCode::invalid_argument)
+                {
+                    return fail("ext: ref_pulse rejects switch_* directions");
+                }
+            }
+            for (bool use_pos : {true, false})
+            {
+                axis::AxisModel ax_lim;
+                ax_lim.set_power(true);
+                axis::AxisModel::AxisInfoInputs info = ax_lim.axis_info_inputs();
+                info.limit_switch_pos = use_pos;
+                info.limit_switch_neg = !use_pos;
+                ax_lim.set_axis_info_inputs(info);
+                fb::FbStepReferencePulse p;
+                p.axis_ref = &ax_lim;
+                p.velocity = 0.05;
+                p.reference_signal.input = 0;
+                p.execute = true;
+                p.call();
+                if (!p.outputs.busy || p.outputs.error)
+                {
+                    return fail("ext: ref_pulse starts escape on limit switch");
+                }
+            }
+        }
+    }
+
+    // 6. FbStepBlock: negative direction, unpowered submit fail, queued error vs queued abort,
+    //    halting power-off abort, set_position soft-limit fail, falling-edge clear on aborted/error
+    {
+        // Negative direction + falling edge clear on error & aborted
+        axis::AxisModel ax;
+        fb::FbStepBlock blk_off;
+        blk_off.axis_ref = &ax; // unpowered -> submit fails (L946)
+        blk_off.direction = axis::HomeDirection::negative;
+        blk_off.execute = true;
+        blk_off.call();
+        if (!blk_off.outputs.error)
+        {
+            return fail("ext: step_block unpowered fails");
+        }
+        blk_off.execute = false;
+        blk_off.call();
+        if (!outputs_cleared(blk_off.outputs))
+        {
+            return fail("ext: step_block falling edge clears error");
+        }
+
+        // Queued FbStepBlock: axis trigger_error -> command_error != ok (L983 true)
+        axis::AxisModel ax_qerr;
+        ax_qerr.set_power(true);
+        (void)submit_takeover(ax_qerr, 5.0);
+        ax_qerr.cycle();
+        fb::FbStepBlock blk_qerr;
+        blk_qerr.axis_ref = &ax_qerr;
+        blk_qerr.buffer_mode = axis::BufferMode::buffered;
+        blk_qerr.execute = true;
+        blk_qerr.call();
+        ax_qerr.trigger_error();
+        blk_qerr.call();
+        if (!blk_qerr.outputs.error)
+        {
+            return fail("ext: step_block queued error");
+        }
+
+        // Queued FbStepBlock: takeover -> command_error == ok -> abort (L983 false) + falling clear
+        axis::AxisModel ax_qab;
+        ax_qab.set_power(true);
+        (void)submit_takeover(ax_qab, 5.0);
+        ax_qab.cycle();
+        fb::FbStepBlock blk_qab;
+        blk_qab.axis_ref = &ax_qab;
+        blk_qab.buffer_mode = axis::BufferMode::buffered;
+        blk_qab.execute = true;
+        blk_qab.call();
+        (void)submit_takeover(ax_qab, 10.0);
+        blk_qab.call();
+        if (!aborted_without_revival(blk_qab.outputs))
+        {
+            return fail("ext: step_block queued abort");
+        }
+        blk_qab.execute = false;
+        blk_qab.call();
+        if (!outputs_cleared(blk_qab.outputs))
+        {
+            return fail("ext: step_block falling edge clears aborted");
+        }
+
+        // Halting power-off abort (L1037) and set_position soft-limit failure (L1044)
+        axis::AxisModel ax_hp;
+        ax_hp.set_power(true);
+        fb::FbStepBlock blk_hp;
+        blk_hp.axis_ref = &ax_hp;
+        blk_hp.velocity = 0.5;
+        blk_hp.torque_limit = 5.0;
+        blk_hp.detection_velocity_limit = 0.01;
+        blk_hp.detection_velocity_time = 1;
+        blk_hp.execute = true;
+        blk_hp.call();
+        for (int i = 0; i < 10; ++i)
+        {
+            ax_hp.cycle();
+            blk_hp.call();
+        }
+        ax_hp.set_actual_feedback(ax_hp.snapshot().command_position, 0.0, 0.0, 6.0);
+        blk_hp.call(); // enters halting while moving at velocity 0.5
+        ax_hp.set_power(false);
+        blk_hp.call();
+        if (!aborted_without_revival(blk_hp.outputs))
+        {
+            return fail("ext: step_block halting power-off aborts");
+        }
+
+        axis::AxisModel ax_sp;
+        axis::MotionLimits slim{};
+        slim.max_position = 5.0;
+        slim.max_position_enabled = true;
+        ax_sp.configure_limits(slim);
+        ax_sp.set_power(true);
+        fb::FbStepBlock blk_sp;
+        blk_sp.axis_ref = &ax_sp;
+        blk_sp.velocity = 0.05;
+        blk_sp.detection_velocity_limit = 0.01;
+        blk_sp.detection_velocity_time = 1;
+        blk_sp.set_position_enabled = true;
+        blk_sp.set_position = 100.0;
+        blk_sp.execute = true;
+        blk_sp.call();
+        for (int i = 0; i < 500 && !blk_sp.outputs.error && !blk_sp.outputs.done; ++i)
+        {
+            ax_sp.cycle();
+            ax_sp.set_actual_feedback(ax_sp.snapshot().command_position, 0.0, 0.0, 0.0);
+            blk_sp.call();
+        }
+        if (!blk_sp.outputs.error || blk_sp.outputs.error_id != rt::ErrorCode::invalid_argument)
+        {
+            return fail("ext: step_block set_position soft-limit fail");
+        }
+    }
+
+    // 7. FbStepDistanceCoded: busy bind rejection, invalid reference input, valid 2-entry map,
+    //    multi-match (matches > 1 -> invalid_argument), unpowered submit fail, queued abort,
+    //    halting power-off abort, set_position soft-limit fail, stolen probe release, falling clear
+    {
+        fb::DistanceCodeMap map2{};
+        map2.count = 2;
+        map2.tolerance = 0.2;
+        map2.entries[0] = {1.0, 10.0};
+        map2.entries[1] = {1.3, 20.0}; // |1.3 - 1.0| = 0.3 > 0.2 (valid map), overlap at 1.15!
+
+        axis::AxisModel ax_off;
+        fb::FbStepDistanceCoded dc_off;
+        if (dc_off.bind_reference_signal({axis::AxisModel::DigitalInputCount}) !=
+            rt::ErrorCode::invalid_argument)
+        {
+            return fail("ext: dc invalid reference input");
+        }
+        dc_off.axis_ref = &ax_off;
+        dc_off.bind_distance_code_map(&map2);
+        dc_off.bind_reference_signal({0});
+        dc_off.execute = true;
+        dc_off.call(); // unpowered -> submit fail (L1228)
+        if (!dc_off.outputs.error)
+        {
+            return fail("ext: dc unpowered fails");
+        }
+        dc_off.execute = false;
+        dc_off.call();
+        if (!outputs_cleared(dc_off.outputs))
+        {
+            return fail("ext: dc falling edge clears error");
+        }
+
+        // Busy bind rejection + queued abort + falling edge clears aborted
+        axis::AxisModel ax_q;
+        ax_q.set_power(true);
+        (void)submit_takeover(ax_q, 5.0);
+        ax_q.cycle();
+        fb::FbStepDistanceCoded dc_q;
+        dc_q.axis_ref = &ax_q;
+        dc_q.bind_distance_code_map(&map2);
+        dc_q.bind_reference_signal({0});
+        dc_q.buffer_mode = axis::BufferMode::buffered;
+        dc_q.execute = true;
+        dc_q.call();
+        if (dc_q.bind_distance_code_map(&map2) != rt::ErrorCode::precondition_failed ||
+            dc_q.bind_reference_signal({0}) != rt::ErrorCode::precondition_failed)
+        {
+            return fail("ext: dc busy bind rejected");
+        }
+        (void)submit_takeover(ax_q, 10.0);
+        dc_q.call();
+        if (!aborted_without_revival(dc_q.outputs))
+        {
+            return fail("ext: dc queued abort");
+        }
+        dc_q.execute = false;
+        dc_q.call();
+        if (!outputs_cleared(dc_q.outputs))
+        {
+            return fail("ext: dc falling edge clears aborted");
+        }
+
+        // Multi-match (matches == 2 -> invalid_argument, L1314 false)
+        axis::AxisModel ax_mm;
+        ax_mm.set_power(true);
+        fb::FbStepDistanceCoded dc_mm;
+        dc_mm.axis_ref = &ax_mm;
+        dc_mm.velocity = 0.05;
+        dc_mm.bind_distance_code_map(&map2);
+        dc_mm.bind_reference_signal({0});
+        dc_mm.execute = true;
+        dc_mm.call();
+        bool mark1 = false;
+        double mark1_pos = 0.0;
+        bool mark2 = false;
+        for (int i = 0; i < 4000 && !dc_mm.outputs.error && !dc_mm.outputs.done; ++i)
+        {
+            if (!mark1 && ax_mm.snapshot().command_position >= 0.5)
+            {
+                ax_mm.set_digital_input(0, true);
+                ax_mm.cycle();
+                mark1_pos = ax_mm.snapshot().command_position;
+                dc_mm.call();
+                ax_mm.set_digital_input(0, false);
+                mark1 = true;
+                continue;
+            }
+            if (mark1 && !mark2 && ax_mm.snapshot().command_position - mark1_pos >= 1.10)
+            {
+                ax_mm.set_digital_input(0, true);
+                ax_mm.cycle();
+                dc_mm.call();
+                mark2 = true;
+                continue;
+            }
+            ax_mm.cycle();
+            dc_mm.call();
+        }
+        if (!dc_mm.outputs.error || dc_mm.outputs.error_id != rt::ErrorCode::invalid_argument)
+        {
+            return fail("ext: dc multi-match returns invalid_argument");
+        }
+
+        // Halting power-off abort (L1337), soft-limit set_position fail (L1342),
+        // and release_probe when probe was rearmed externally (L1374)
+        fb::DistanceCodeMap map1{};
+        map1.count = 1;
+        map1.tolerance = 0.1;
+        map1.entries[0] = {1.0, 100.0};
+
+        auto run_dc_to_halting = [&](axis::AxisModel &ax, fb::FbStepDistanceCoded &dc)
+        {
+            dc.axis_ref = &ax;
+            dc.velocity = 0.05;
+            dc.bind_distance_code_map(&map1);
+            dc.bind_reference_signal({0});
+            dc.execute = true;
+            dc.call();
+            bool m1 = false;
+            double m1_p = 0.0;
+            for (int i = 0; i < 4000; ++i)
+            {
+                if (!m1 && ax.snapshot().command_position >= 0.3)
+                {
+                    ax.set_digital_input(0, true);
+                    ax.cycle();
+                    m1_p = ax.snapshot().command_position;
+                    dc.call();
+                    ax.set_digital_input(0, false);
+                    m1 = true;
+                    continue;
+                }
+                if (m1 && ax.snapshot().command_position - m1_p >= 1.0)
+                {
+                    ax.set_digital_input(0, true);
+                    ax.cycle();
+                    dc.call(); // enters halting
+                    return;
+                }
+                ax.cycle();
+                dc.call();
+            }
+        };
+
+        axis::AxisModel ax_dch;
+        ax_dch.set_power(true);
+        fb::FbStepDistanceCoded dc_h;
+        run_dc_to_halting(ax_dch, dc_h);
+        ax_dch.set_power(false);
+        dc_h.call();
+        if (!aborted_without_revival(dc_h.outputs))
+        {
+            return fail("ext: dc halting power-off abort");
+        }
+
+        axis::AxisModel ax_dcs;
+        axis::MotionLimits slim{};
+        slim.max_position = 5.0;
+        slim.max_position_enabled = true;
+        ax_dcs.configure_limits(slim);
+        ax_dcs.set_power(true);
+        fb::FbStepDistanceCoded dc_s;
+        run_dc_to_halting(ax_dcs, dc_s);
+        for (int i = 0; i < 500 && !dc_s.outputs.error && !dc_s.outputs.done; ++i)
+        {
+            ax_dcs.cycle();
+            dc_s.call();
+        }
+        if (!dc_s.outputs.error || dc_s.outputs.error_id != rt::ErrorCode::invalid_argument)
+        {
+            return fail("ext: dc set_position soft-limit fail");
+        }
+
+        // Stolen probe before abort -> release_probe does not abort rearmed probe (L1374)
+        axis::AxisModel ax_dcp;
+        ax_dcp.set_power(true);
+        fb::FbStepDistanceCoded dc_p;
+        dc_p.axis_ref = &ax_dcp;
+        dc_p.velocity = 0.05;
+        dc_p.bind_distance_code_map(&map1);
+        dc_p.bind_reference_signal({0});
+        dc_p.execute = true;
+        dc_p.call();
+        const auto ext_probe = ax_dcp.arm_touch_probe(0, false, 0.0, 0.0);
+        (void)submit_takeover(ax_dcp, 5.0);
+        dc_p.call();
+        if (!aborted_without_revival(dc_p.outputs) ||
+            ax_dcp.probe_command_id(0) != ext_probe.value())
+        {
+            return fail("ext: dc does not abort rearmed probe");
+        }
+    }
+
+    // 8. FbHomeAbsolute: bind_source(nullptr), steady-high (!rising), home_direct errorstop fail
+    {
+        axis::AxisModel ax;
+        ax.set_power(true);
+        double src = 7.5;
+        fb::FbHomeAbsolute ha;
+        if (ha.bind_source(nullptr) != rt::ErrorCode::invalid_argument ||
+            ha.bind_source(&src) != rt::ErrorCode::ok)
+        {
+            return fail("ext: home_absolute bind_source");
+        }
+        ha.axis_ref = &ax;
+        ha.execute = true;
+        ha.call();
+        ha.call(); // steady high (!rising)
+        if (!ha.outputs.done || ha.outputs.error)
+        {
+            return fail("ext: home_absolute steady high");
+        }
+        ha.execute = false;
+        ha.call();
+
+        ax.trigger_error();
+        ha.execute = true;
+        ha.call();
+        if (!ha.outputs.error)
+        {
+            return fail("ext: home_absolute errorstop fail");
+        }
+    }
+
+    // 9. PassiveHomingFb / FbStepReferenceFlyingSwitch / FbAbortPassiveHoming:
+    //    falling-edge clear on done/aborted/error (L1491), invalid switch_mode (L1608, L1673),
+    //    finish_passive_homing precondition fail after double preemption (L1566/1569/1571),
+    //    and FbAbortPassiveHoming steady-high (!rising, L1709/1716)
+    {
+        // Falling-edge clear on done, aborted, error
+        axis::AxisModel ax;
+        ax.set_power(true);
+        (void)submit_takeover(ax, 10.0);
+        ax.cycle();
+        fb::FbStepReferenceFlyingSwitch f_done;
+        f_done.axis_ref = &ax;
+        f_done.reference_signal.input = 0;
+        f_done.switch_mode = axis::SwitchMode::on;
+        f_done.set_position = 1.0;
+        ax.set_digital_input(0, true);
+        f_done.execute = true;
+        f_done.call(); // completes while execute == true
+        if (!f_done.outputs.done)
+        {
+            return fail("ext: passive done setup");
+        }
+        f_done.execute = false;
+        f_done.call();
+        if (!outputs_cleared(f_done.outputs))
+        {
+            return fail("ext: passive falling clears done");
+        }
+
+        // Falling-edge clear on error (invalid switch_mode)
+        fb::FbStepReferenceFlyingSwitch f_err;
+        f_err.axis_ref = &ax;
+        f_err.reference_signal.input = 0;
+        f_err.switch_mode = static_cast<axis::SwitchMode>(99);
+        f_err.execute = true;
+        f_err.call();
+        if (!f_err.outputs.error || f_err.outputs.error_id != rt::ErrorCode::invalid_argument)
+        {
+            return fail("ext: flying switch invalid switch_mode");
+        }
+        f_err.execute = false;
+        f_err.call();
+        if (!outputs_cleared(f_err.outputs))
+        {
+            return fail("ext: passive falling clears error");
+        }
+
+        // Falling-edge clear on aborted + FbAbortPassiveHoming steady high
+        ax.set_digital_input(0, false);
+        fb::FbStepReferenceFlyingSwitch f_ab;
+        f_ab.axis_ref = &ax;
+        f_ab.reference_signal.input = 0;
+        f_ab.switch_mode = axis::SwitchMode::rising_edge;
+        f_ab.execute = true;
+        f_ab.call();
+        fb::FbAbortPassiveHoming ab;
+        ab.axis_ref = &ax;
+        ab.execute = true;
+        ab.call();
+        ab.call(); // steady high (!rising)
+        if (!ab.outputs.done || ab.outputs.error)
+        {
+            return fail("ext: abort_passive steady high");
+        }
+        f_ab.call();
+        if (!aborted_without_revival(f_ab.outputs))
+        {
+            return fail("ext: passive aborted setup");
+        }
+        f_ab.execute = false;
+        f_ab.call();
+        if (!outputs_cleared(f_ab.outputs))
+        {
+            return fail("ext: passive falling clears aborted");
+        }
+
+        // Double preemption so owner1 is no longer passive_homing_aborted_id_ nor passive_homing_id_:
+        // when owner1 triggers, set_position_on_the_fly succeeds but finish_passive_homing fails!
+        axis::AxisModel ax3;
+        ax3.set_power(true);
+        (void)submit_takeover(ax3, 10.0);
+        ax3.cycle();
+        fb::FbStepReferenceFlyingSwitch o1, o2, o3;
+        o1.axis_ref = &ax3; o1.reference_signal.input = 0; o1.switch_mode = axis::SwitchMode::rising_edge; o1.execute = true; o1.call();
+        o2.axis_ref = &ax3; o2.reference_signal.input = 1; o2.switch_mode = axis::SwitchMode::rising_edge; o2.execute = true; o2.call();
+        o3.axis_ref = &ax3; o3.reference_signal.input = 2; o3.switch_mode = axis::SwitchMode::rising_edge; o3.execute = true; o3.call();
+        ax3.set_digital_input(0, true);
+        ax3.cycle();
+        o1.call();
+        if (!o1.outputs.error || o1.outputs.error_id != rt::ErrorCode::precondition_failed)
+        {
+            return fail("ext: passive stale owner finish_passive_homing fails");
+        }
+
+        // Null axis idle call on passive FBs (L1537, L1624)
+        fb::FbStepReferenceFlyingRefPulse null_pulse;
+        null_pulse.call();
+        fb::FbStepReferenceFlyingSwitch null_sw;
+        null_sw.call();
+        if (null_pulse.outputs.error || null_sw.outputs.error)
+        {
+            return fail("ext: passive idle null axis is no-op");
+        }
+    }
+
+    std::printf("  PASS homing_branch_coverage_extensions\n");
+    return 0;
+}
+
 } // anonymous namespace
 
 int main()
@@ -3607,6 +4693,7 @@ int main()
     failures += check_flying_level_and_falling_modes();
     failures += check_passive_homing_validation_matrix();
     failures += check_flying_initial_level_and_soft_limit();
+    failures += check_homing_branch_coverage_extensions();
     std::printf("---\n%d failures\n", failures);
     return failures;
 }

@@ -3919,6 +3919,677 @@ int check_codex_reaudit_hardening()
     return 0;
 }
 
+// Comprehensive joint look-ahead window coverage (group_window_impl.h):
+// direct_line segments, 3-axis tangent arcs extending an active window,
+// tool/payload change degradation, depth/capacity limits, late & cycle-time
+// gate degradations, in-curve window extension, override pause/resume,
+// interrupt, and multi-piece halt traversal.
+int check_joint_window_branch_coverage()
+{
+    auto mk_lin = [](std::size_t n, double x, double y, double z,
+                     double v, double a, double d, double j,
+                     bool blend = false, double tol = 0.05,
+                     double tv = 0.0) {
+        axis::GroupCommand c{};
+        c.target.size = n;
+        c.target.value[0] = x;
+        if(n > 1) c.target.value[1] = y;
+        if(n > 2) c.target.value[2] = z;
+        c.velocity = v;
+        c.acceleration = a;
+        c.deceleration = d;
+        c.jerk = j;
+        if(blend) {
+            c.buffer_mode = axis::BufferMode::blending_high;
+            c.transition_mode = axis::TransitionMode::max_corner_deviation;
+            c.transition_parameter = tol;
+            c.transition_velocity = tv;
+        }
+        return c;
+    };
+
+    auto mk_arc = [](std::size_t n, double ax, double ay, double az,
+                     double tx, double ty, double tz,
+                     axis::CircPathChoice choice,
+                     double v, double a, double d, double j,
+                     bool blend = false, double tol = 0.05,
+                     double tv = 0.0) {
+        axis::GroupCommand c{};
+        c.target.size = n;
+        c.target.value[0] = tx;
+        if(n > 1) c.target.value[1] = ty;
+        if(n > 2) c.target.value[2] = tz;
+        c.aux.size = n;
+        c.aux.value[0] = ax;
+        if(n > 1) c.aux.value[1] = ay;
+        if(n > 2) c.aux.value[2] = az;
+        c.path_kind = axis::GroupPathKind::circular;
+        c.path_choice = choice;
+        c.velocity = v;
+        c.acceleration = a;
+        c.deceleration = d;
+        c.jerk = j;
+        if(blend) {
+            c.buffer_mode = axis::BufferMode::blending_high;
+            c.transition_mode = axis::TransitionMode::max_corner_deviation;
+            c.transition_parameter = tol;
+            c.transition_velocity = tv;
+        }
+        return c;
+    };
+
+    const double s2 = std::sqrt(0.5);
+
+    // 1. Guards: standby, active circular, stopping window, non-empty queue, capacity_exceeded
+    {
+        GroupRig<3> rig;
+        // Standby -> unsupported (L45, L370)
+        if(rig.group.submit_linear(mk_lin(3, 1.0, 0.0, 0.0, 0.02, 0.002, 0.002, 0.002, true))) {
+            return fail("jw: standby blend should fail");
+        }
+        if(rig.group.submit_circular(mk_arc(3, 0.5, 0.5, 0.0, 1.0, 0.0, 0.0,
+                                            axis::CircPathChoice::clockwise,
+                                            0.02, 0.002, 0.002, 0.002, true))) {
+            return fail("jw: standby arc blend should fail");
+        }
+        // Active circular -> unsupported for both blend and arc-blend (L45, L370)
+        if(!rig.group.submit_circular(mk_arc(3, 0.5, 0.5, 0.0, 1.0, 0.0, 0.0,
+                                             axis::CircPathChoice::clockwise,
+                                             0.02, 0.002, 0.002, 0.002, false))) {
+            return fail("jw: active circ start");
+        }
+        rig.group.cycle();
+        if(rig.group.submit_linear(mk_lin(3, 1.0, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, true)) ||
+           rig.group.submit_circular(mk_arc(3, 1.5, -0.5, 0.0, 2.0, 0.0, 0.0,
+                                            axis::CircPathChoice::counter_clockwise,
+                                            0.02, 0.002, 0.002, 0.002, true))) {
+            return fail("jw: active circ should reject blend");
+        }
+        if(settle(rig.group) < 0) return fail("jw: active circ settle");
+
+        // Depth cap = 2 -> capacity_exceeded on 3rd segment (L50, L377)
+        if(rig.group.set_window_depth(2) != rt::ErrorCode::ok) {
+            return fail("jw: set_window_depth(2)");
+        }
+        if(!rig.group.submit_linear(mk_lin(3, 2.0, 0.0, 0.0, 0.02, 0.002, 0.002, 0.002, false))) {
+            return fail("jw: cap l0");
+        }
+        rig.group.cycle();
+        if(!rig.group.submit_linear(mk_lin(3, 2.0, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, true))) {
+            return fail("jw: cap l1");
+        }
+        const auto cap_l = rig.group.submit_linear(
+            mk_lin(3, 3.0, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, true));
+        if(cap_l || cap_l.error() != rt::ErrorCode::capacity_exceeded) {
+            return fail("jw: cap line L50");
+        }
+        const auto cap_a = rig.group.submit_circular(
+            mk_arc(3, 2.0 - (1.0 - s2), 1.0 + s2, 0.0, 1.0, 2.0, 0.0,
+                   axis::CircPathChoice::counter_clockwise,
+                   0.02, 0.002, 0.002, 0.002, true));
+        if(cap_a || cap_a.error() != rt::ErrorCode::capacity_exceeded) {
+            return fail("jw: cap arc L377");
+        }
+        // Stopping window -> unsupported for both blend and arc-blend (L37, L362)
+        if(rig.group.stop(0.005, 0.005) != rt::ErrorCode::ok) return fail("jw: cap stop");
+        if(rig.group.submit_linear(mk_lin(3, 3.0, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, true)) ||
+           rig.group.submit_circular(mk_arc(3, 2.0 - (1.0 - s2), 1.0 + s2, 0.0, 1.0, 2.0, 0.0,
+                                            axis::CircPathChoice::counter_clockwise,
+                                            0.02, 0.002, 0.002, 0.002, true))) {
+            return fail("jw: stopping window should reject blend");
+        }
+        if(settle(rig.group) < 0) return fail("jw: cap stop settle");
+
+        // Non-empty queue -> unsupported (L37, L362)
+        if(rig.group.set_window_depth(16) != rt::ErrorCode::ok) return fail("jw: depth 16");
+        if(!rig.group.submit_linear(mk_lin(3, 3.0, 0.0, 0.0, 0.02, 0.002, 0.002, 0.002, false))) {
+            return fail("jw: q l0");
+        }
+        axis::GroupCommand buf = mk_lin(3, 4.0, 0.0, 0.0, 0.02, 0.002, 0.002, 0.002, false);
+        buf.buffer_mode = axis::BufferMode::buffered;
+        if(!rig.group.submit_linear(buf)) return fail("jw: q buf");
+        if(rig.group.submit_linear(mk_lin(3, 4.0, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, true)) ||
+           rig.group.submit_circular(mk_arc(3, 4.5, 0.5, 0.0, 5.0, 0.0, 0.0,
+                                            axis::CircPathChoice::clockwise,
+                                            0.02, 0.002, 0.002, 0.002, true))) {
+            return fail("jw: non-empty queue reject");
+        }
+        if(settle(rig.group) < 0) return fail("jw: q settle");
+    }
+
+    // 2. Tool & payload change degradation in submit_blend (L40-41) and submit_blend_arc (L365-366)
+    {
+        GroupRig<3> rig;
+        axis::ToolData td1{{0.01, 0.0, 0.0, 0.0, 0.0, 0.0}};
+        axis::ToolData td2{{0.02, 0.0, 0.0, 0.0, 0.0, 0.0}};
+        axis::PayloadData pd1{};
+        pd1.mass = 1.0;
+        axis::PayloadData pd2{};
+        pd2.mass = 2.0;
+        if(rig.group.write_tool_data(1, td1) != rt::ErrorCode::ok ||
+           rig.group.write_tool_data(2, td2) != rt::ErrorCode::ok ||
+           rig.group.write_payload_data(1, pd1) != rt::ErrorCode::ok ||
+           rig.group.write_payload_data(2, pd2) != rt::ErrorCode::ok ||
+           rig.group.select_tool(1) != rt::ErrorCode::ok ||
+           rig.group.select_payload(1) != rt::ErrorCode::ok) {
+            return fail("jw-tp: setup");
+        }
+        // Tool change degrades submit_blend (L40)
+        if(!rig.group.submit_linear(mk_lin(3, 1.0, 0.0, 0.0, 0.02, 0.002, 0.002, 0.002, false))) {
+            return fail("jw-tp: l0");
+        }
+        rig.group.cycle();
+        if(rig.group.select_tool(2) != rt::ErrorCode::ok) return fail("jw-tp: sel tool 2");
+        const auto d1 = rig.group.submit_linear(
+            mk_lin(3, 1.0, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, true));
+        if(!d1 || rig.group.last_blend_degraded_command() != d1.value()) {
+            return fail("jw-tp: tool change degrade line");
+        }
+        if(settle(rig.group) < 0) return fail("jw-tp: settle 1");
+
+        // Payload change degrades submit_blend (L41)
+        if(!rig.group.submit_linear(mk_lin(3, 2.0, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, false))) {
+            return fail("jw-tp: l1");
+        }
+        rig.group.cycle();
+        if(rig.group.select_payload(2) != rt::ErrorCode::ok) return fail("jw-tp: sel pay 2");
+        const auto d2 = rig.group.submit_linear(
+            mk_lin(3, 2.0, 2.0, 0.0, 0.02, 0.002, 0.002, 0.002, true));
+        if(!d2 || rig.group.last_blend_degraded_command() != d2.value()) {
+            return fail("jw-tp: payload change degrade line");
+        }
+        if(settle(rig.group) < 0) return fail("jw-tp: settle 2");
+
+        // Tool change degrades submit_blend_arc (L365) & payload change degrades submit_blend_arc (L366)
+        if(!rig.group.submit_linear(mk_lin(3, 3.0, 2.0, 0.0, 0.02, 0.002, 0.002, 0.002, false))) {
+            return fail("jw-tp: l2");
+        }
+        rig.group.cycle();
+        if(rig.group.select_tool(1) != rt::ErrorCode::ok) return fail("jw-tp: sel tool 1");
+        const auto da1 = rig.group.submit_circular(
+            mk_arc(3, 3.0 + s2, 2.0 + (1.0 - s2), 0.0, 4.0, 3.0, 0.0,
+                   axis::CircPathChoice::counter_clockwise,
+                   0.02, 0.002, 0.002, 0.002, true));
+        if(!da1 || rig.group.last_blend_degraded_command() != da1.value()) {
+            return fail("jw-tp: tool change degrade arc");
+        }
+        if(settle(rig.group) < 0) return fail("jw-tp: settle 3");
+
+        if(!rig.group.submit_linear(mk_lin(3, 5.0, 3.0, 0.0, 0.02, 0.002, 0.002, 0.002, false))) {
+            return fail("jw-tp: l3");
+        }
+        rig.group.cycle();
+        if(rig.group.select_payload(1) != rt::ErrorCode::ok) return fail("jw-tp: sel pay 1");
+        const auto da2 = rig.group.submit_circular(
+            mk_arc(3, 5.0 + s2, 3.0 + (1.0 - s2), 0.0, 6.0, 4.0, 0.0,
+                   axis::CircPathChoice::counter_clockwise,
+                   0.02, 0.002, 0.002, 0.002, true));
+        if(!da2 || rig.group.last_blend_degraded_command() != da2.value()) {
+            return fail("jw-tp: payload change degrade arc");
+        }
+        if(settle(rig.group) < 0) return fail("jw-tp: settle 4");
+    }
+
+    // 3. Direct-line segments in joint window (L10, L69, L236, L721, L743, L748)
+    {
+        GroupRig<2> rig;
+        axis::GroupCommand d0 = mk_lin(2, 1.0, 0.0, 0.0, 0.02, 0.002, 0.002, 0.002, false);
+        if(!rig.group.submit_linear(d0)) return fail("jw-dir: d0");
+        rig.group.cycle();
+        // Blend direct_line d1 onto linear d0 (L236 direct_line)
+        axis::GroupCommand d1 = mk_lin(2, 1.0, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, true, 0.05);
+        if(!rig.group.submit_direct(d1)) return fail("jw-dir: d1");
+        // Blend curved direct_line d2 onto direct_line tail d1 (hits L10, L69, and L721 when d1 completes in curve!)
+        axis::GroupCommand d2 = mk_lin(2, 2.0, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, true, 0.05);
+        if(!rig.group.submit_direct(d2)) return fail("jw-dir: d2");
+        // Blend collinear direct_line d3 onto d2 (hits L743 passthrough and L748 terminal!)
+        axis::GroupCommand d3 = mk_lin(2, 3.0, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, true, 0.05);
+        if(!rig.group.submit_direct(d3)) return fail("jw-dir: d3");
+        if(settle(rig.group) < 0) return fail("jw-dir: settle");
+    }
+
+    // 4. submit_blend & submit_blend_arc edge cases:
+    //    - length2 <= 1e-12 -> invalid_argument (L108)
+    //    - reflex corner -> degrade (L121)
+    //    - trim > length2 * 0.5 (L148)
+    //    - asymmetric decel < accel on pred & succ (L192, L198, L397)
+    //    - transition_velocity < corner_cap and >= corner_cap (L210, L450)
+    //    - extending an ALREADY-ACTIVE window with a 3-axis tangent arc (L19, L409, L454, L457, L492, L511, L771)
+    //    - non-tangent line after arc -> degrade (L132)
+    //    - non-tangent arc after line -> degrade (L439)
+    //    - backward-braking limit (L612) and reachable <= cap (L596 false)
+    {
+        GroupRig<3> rig;
+        // Start with asymmetric decel < accel (L192) and slower velocity (L447)
+        if(!rig.group.submit_linear(mk_lin(3, 1.0, 0.0, 0.0, 0.015, 0.004, 0.001, 0.002, false))) {
+            return fail("jw-edge: l0");
+        }
+        rig.group.cycle();
+        // Zero-length successor -> invalid_argument (L108)
+        if(rig.group.submit_linear(mk_lin(3, 1.0, 0.0, 0.0, 0.02, 0.002, 0.002, 0.002, true))) {
+            return fail("jw-edge: zero length L108");
+        }
+        // Short successor with decel < accel (L148, L198) + transition_velocity > corner_cap (L210 false)
+        const double arc_dz = 0.1;
+        const double z_slope = arc_dz / (Pi * 0.5);
+        if(!rig.group.submit_linear(mk_lin(3, 1.0, 0.25, 0.25 * z_slope, 0.02, 0.004, 0.001, 0.002, true, 0.5, 0.02))) {
+            return fail("jw-edge: short l1");
+        }
+        // Extend active window with a collinear +Y/+Z leg matching the 3D arc entry slope
+        const double z2 = 1.0 * z_slope;
+        if(!rig.group.submit_linear(mk_lin(3, 1.0, 1.0, z2, 0.02, 0.002, 0.002, 0.002, true, 0.05, 0.005))) {
+            return fail("jw-edge: l2");
+        }
+        // Extend ALREADY-ACTIVE window with a 3D tangent 3-axis arc (CCW from (1,1,z2), R=1, center (0,1))
+        // with decel < accel (L397) and high velocity so centripetal clamps (L401)
+        // AND transition_velocity < corner_cap (L450)
+        if(!rig.group.submit_circular(
+               mk_arc(3, s2, 1.0 + s2, z2 + 0.5 * arc_dz, 0.0, 2.0, z2 + arc_dz,
+                      axis::CircPathChoice::counter_clockwise,
+                      0.5, 0.004, 0.001, 0.002, true, 0.05, 0.01))) {
+            return fail("jw-edge: active window tangent 3-axis arc");
+        }
+        // Non-tangent line after arc (arc exits heading -X at (0,2); ask for +Y) -> degrades (L132)
+        const auto deg_arc_lin = rig.group.submit_linear(
+            mk_lin(3, 0.0, 2.5, z2 + arc_dz, 0.02, 0.002, 0.002, 0.002, true, 0.05));
+        if(!deg_arc_lin || rig.group.last_blend_degraded_command() != deg_arc_lin.value()) {
+            return fail("jw-edge: non-tangent line after arc L132");
+        }
+        if(settle(rig.group) < 0) return fail("jw-edge: settle 1");
+
+        // Reflex corner degrades (L121)
+        const double z_end = z2 + arc_dz;
+        if(!rig.group.submit_linear(mk_lin(3, 1.0, 2.5, z_end, 0.02, 0.002, 0.002, 0.002, false))) {
+            return fail("jw-edge: reflex l0");
+        }
+        rig.group.cycle();
+        const auto deg_ref = rig.group.submit_linear(
+            mk_lin(3, 0.0, 2.5, z_end, 0.02, 0.002, 0.002, 0.002, true, 0.05));
+        if(!deg_ref || rig.group.last_blend_degraded_command() != deg_ref.value()) {
+            return fail("jw-edge: reflex degrade L121");
+        }
+        if(settle(rig.group) < 0) return fail("jw-edge: reflex settle");
+
+        // Non-tangent arc after line degrades (L439)
+        if(!rig.group.submit_linear(mk_lin(3, 1.0, 2.5, z_end, 0.02, 0.002, 0.002, 0.002, false))) {
+            return fail("jw-edge: nt-arc l0");
+        }
+        rig.group.cycle();
+        const auto deg_nta = rig.group.submit_circular(
+            mk_arc(3, 1.5, 3.0, z_end, 2.0, 2.5, z_end,
+                   axis::CircPathChoice::clockwise,
+                   0.02, 0.002, 0.002, 0.002, true));
+        if(!deg_nta || rig.group.last_blend_degraded_command() != deg_nta.value()) {
+            return fail("jw-edge: non-tangent arc L439");
+        }
+        if(settle(rig.group) < 0) return fail("jw-edge: nt-arc settle");
+    }
+
+    // 5. Extending a joint window WHILE RIDING A CURVE (in_curve_ == true -> L536..L674!),
+    //    plus late rebuild failure (converted==false -> L263 false), constructive cycle-time
+    //    gate degradation on BOTH submit_blend (L281/283/288) and submit_blend_arc (L495/497/501),
+    //    and fully-consumed middle line (L570)!
+    {
+        // 5a. Extend while in_curve_ == true!
+        GroupRig<2> rig;
+        if(!rig.group.submit_linear(mk_lin(2, 0.3, 0.0, 0.0, 0.02, 0.002, 0.002, 0.002, false))) {
+            return fail("jw-cur: l0");
+        }
+        rig.group.cycle();
+        if(!rig.group.submit_linear(mk_lin(2, 0.3, 0.5, 0.0, 0.02, 0.002, 0.002, 0.002, true, 0.06))) {
+            return fail("jw-cur: l1");
+        }
+        // Step until we are inside the curve (0.1 < x < 0.2999 and y > 1e-4)
+        bool in_curve = false;
+        for(int t = 0; t < 500; ++t) {
+            rig.group.cycle();
+            const double px = rig.axes[0].snapshot().command_position;
+            const double py = rig.axes[1].snapshot().command_position;
+            if(px > 0.15 && px < 0.2999 && py > 1e-4) {
+                in_curve = true;
+                break;
+            }
+        }
+        if(!in_curve) return fail("jw-cur: never entered curve");
+        // Extend with a 3rd leg right while in_curve_ == true! (Hits L536, L540, L545, L585, L608, L626, L662, L674!)
+        if(!rig.group.submit_linear(mk_lin(2, 0.8, 0.5, 0.0, 0.02, 0.002, 0.002, 0.002, true, 0.05))) {
+            return fail("jw-cur: extend in curve");
+        }
+        if(settle(rig.group) < 0) return fail("jw-cur: settle");
+
+        // 5b. Late submission on active window (converted == false -> L263 false, L265)
+        //     and late arc blend on active linear (L477, L481 true) and active window (L481 false)
+        {
+            GroupRig<2> lrig;
+            if(!lrig.group.submit_linear(mk_lin(2, 0.5, 0.0, 0.0, 0.02, 0.002, 0.002, 0.002, false))) {
+                return fail("jw-late: l0");
+            }
+            // Advance almost to the end of l0
+            for(int t = 0; t < 200; ++t) {
+                lrig.group.cycle();
+                if(lrig.axes[0].snapshot().command_position > 0.45) break;
+            }
+            // Late submit_blend (converted==true) -> degrades
+            const auto dl0 = lrig.group.submit_linear(
+                mk_lin(2, 0.5, 0.5, 0.0, 0.02, 0.002, 0.002, 0.002, true, 0.1));
+            if(!dl0 || lrig.group.last_blend_degraded_command() != dl0.value()) {
+                return fail("jw-late: converted line degrade");
+            }
+            if(settle(lrig.group) < 0) return fail("jw-late: settle 0");
+
+            // Active window -> advance almost to end of last segment, then submit late blend -> L263 false!
+            if(!lrig.group.submit_linear(mk_lin(2, 1.0, 0.5, 0.0, 0.02, 0.002, 0.002, 0.002, false))) {
+                return fail("jw-late: w0");
+            }
+            lrig.group.cycle();
+            if(!lrig.group.submit_linear(mk_lin(2, 1.0, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, true, 0.05))) {
+                return fail("jw-late: w1");
+            }
+            for(int t = 0; t < 500; ++t) {
+                lrig.group.cycle();
+                if(lrig.axes[1].snapshot().command_position > 0.96) break;
+            }
+            const auto dl1 = lrig.group.submit_linear(
+                mk_lin(2, 1.5, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, true, 0.1));
+            if(!dl1 || lrig.group.last_blend_degraded_command() != dl1.value()) {
+                return fail("jw-late: active window late degrade L263 false");
+            }
+            if(settle(lrig.group) < 0) return fail("jw-late: settle 1");
+        }
+
+        // 5c. Constructive cycle-time gate rejection on submit_blend (L281/283/288)
+        //     and on submit_blend_arc (L495/497/501) via very small transition_velocity
+        {
+            GroupRig<2> grig;
+            if(!grig.group.submit_linear(mk_lin(2, 1.0, 0.0, 0.0, 0.02, 0.002, 0.002, 0.002, false))) {
+                return fail("jw-gate: l0");
+            }
+            grig.group.cycle();
+            if(!grig.group.submit_linear(mk_lin(2, 1.0, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, true, 0.05))) {
+                return fail("jw-gate: l1");
+            }
+            // Tiny transition_velocity makes corner take huge cycles -> rejected by cycle-time gate!
+            const auto dg = grig.group.submit_linear(
+                mk_lin(2, 2.0, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, true, 0.05, 1.0e-5));
+            if(!dg || grig.group.last_blend_degraded_command() != dg.value()) {
+                return fail("jw-gate: line cycle-time gate L281");
+            }
+            if(settle(grig.group) < 0) return fail("jw-gate: settle line");
+
+            // Same for submit_blend_arc extending an active window (L495/497/501)
+            if(!grig.group.submit_linear(mk_lin(2, 3.0, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, false))) {
+                return fail("jw-gate: a0");
+            }
+            grig.group.cycle();
+            if(!grig.group.submit_linear(mk_lin(2, 3.0, 2.0, 0.0, 0.02, 0.002, 0.002, 0.002, true, 0.05))) {
+                return fail("jw-gate: a1");
+            }
+            // Tangent CCW arc from (3,2) heading +Y with tiny transition_velocity & huge radius?
+            // Actually with tiny transition_velocity = 1e-6 on a tangent arc, line a1 must slow to 1e-6
+            // AND arc starts at 1e-6, which may be slower than stop+start!
+            const auto dga = grig.group.submit_circular(
+                mk_arc(2, 2.0 + s2, 2.0 + s2, 0.0, 2.0, 3.0, 0.0,
+                       axis::CircPathChoice::counter_clockwise,
+                       0.02, 0.002, 0.002, 0.002, true, 0.05, 1.0e-6));
+            if(!dga) return fail("jw-gate: arc extend");
+            if(settle(grig.group) < 0) return fail("jw-gate: settle arc");
+        }
+
+        // 5d. Override pause (L686, L695), interrupt (L699), and multi-piece halt traversal
+        //     crossing both a curve (L835 false) and a non-curved junction (L829 false)!
+        {
+            GroupRig<2> orig;
+            if(!orig.group.submit_linear(mk_lin(2, 1.0, 0.0, 0.0, 0.02, 0.002, 0.002, 0.002, false))) {
+                return fail("jw-ovr: l0");
+            }
+            orig.group.cycle();
+            if(!orig.group.submit_linear(mk_lin(2, 1.0, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, true, 0.05))) {
+                return fail("jw-ovr: l1");
+            }
+            for(int k = 0; k < 15; ++k) orig.group.cycle();
+            // Override 0 -> pauses joint window (L695, L686)
+            if(orig.group.set_group_override(0.0) != rt::ErrorCode::ok) {
+                return fail("jw-ovr: override 0");
+            }
+            for(int k = 0; k < 100; ++k) orig.group.cycle();
+            // Resume with override 1.0
+            if(orig.group.set_group_override(1.0) != rt::ErrorCode::ok) {
+                return fail("jw-ovr: override 1");
+            }
+            for(int k = 0; k < 10; ++k) orig.group.cycle();
+            // Interrupt joint window (L699)
+            if(orig.group.interrupt(0.005, 0.005) != rt::ErrorCode::ok) {
+                return fail("jw-ovr: interrupt");
+            }
+            for(int k = 0; k < 500 && orig.group.status() != axis::GroupStatus::interrupted; ++k) {
+                orig.group.cycle();
+            }
+            if(orig.group.status() != axis::GroupStatus::interrupted) {
+                return fail("jw-ovr: did not reach interrupted");
+            }
+            if(orig.group.continue_motion() != rt::ErrorCode::ok) {
+                return fail("jw-ovr: continue");
+            }
+            if(settle(orig.group) < 0) return fail("jw-ovr: settle");
+        }
+
+        // 5e. Fully-consumed middle segment (line_length() <= 0.0 -> L570)
+        //     and stop crossing a curve completely (L835 false) + non-curved junction (L829 false)
+        {
+            GroupRig<2> hrig;
+            if(!hrig.group.submit_linear(mk_lin(2, 0.2, 0.0, 0.0, 0.02, 0.002, 0.002, 0.002, false))) {
+                return fail("jw-h: l0");
+            }
+            hrig.group.cycle();
+            // Short leg 1 (length 0.1) with huge tol (clamped to 0.05 on entry), then leg 2 (length 0.5)
+            // with huge tol (clamped to 0.05 on exit of leg 1 -> leg 1 line_length() == 0.0!)
+            if(!hrig.group.submit_linear(mk_lin(2, 0.2, 0.1, 0.0, 0.02, 0.002, 0.002, 0.002, true, 0.5))) {
+                return fail("jw-h: l1");
+            }
+            // Wait until inside curve 0 so first == 1 (seg 1) when leg 2 is added -> hits L570!
+            for(int k = 0; k < 30; ++k) {
+                hrig.group.cycle();
+                if(hrig.axes[1].snapshot().command_position > 1e-4) break;
+            }
+            (void)hrig.group.submit_linear(mk_lin(2, 0.7, 0.1, 0.0, 0.02, 0.002, 0.002, 0.002, true, 0.5));
+            if(settle(hrig.group) < 0) return fail("jw-h: settle");
+        }
+
+        // 5f. Direct conversion of active linear -> tangent arc via submit_blend_arc
+        //     (joint_window_.active_ == false -> hits L454, L457, L492, L511 false/true),
+        //     plus late submit_blend_arc (L477, L481 true/false), plus backward braking (L612 true)
+        {
+            GroupRig<2> arig;
+            // Start slower line so pred_limits.max_velocity < fresh (L447 true),
+            // convert directly into window with tangent CCW arc (R=1, center (1,1), from (1,0) heading +X to (2,1))
+            if(!arig.group.submit_linear(mk_lin(2, 1.0, 0.0, 0.0, 0.015, 0.002, 0.002, 0.002, false))) {
+                return fail("jw-arc-conv: l0");
+            }
+            arig.group.cycle();
+            if(!arig.group.submit_circular(
+                   mk_arc(2, 1.0 + s2, 1.0 - s2, 0.0, 2.0, 1.0, 0.0,
+                          axis::CircPathChoice::counter_clockwise,
+                          0.03, 0.002, 0.002, 0.002, true, 0.05, 0.03))) {
+                return fail("jw-arc-conv: direct tangent arc");
+            }
+            if(settle(arig.group) < 0) return fail("jw-arc-conv: settle");
+
+            // Late submit_blend_arc (converted == true -> L477, L481 true)
+            if(!arig.group.submit_linear(mk_lin(2, 2.5, 1.0, 0.0, 0.02, 0.002, 0.002, 0.002, false))) {
+                return fail("jw-arc-late: l0");
+            }
+            for(int t = 0; t < 200; ++t) {
+                arig.group.cycle();
+                if(arig.axes[0].snapshot().command_position > 2.495) break;
+            }
+            (void)arig.group.submit_circular(
+                mk_arc(2, 2.5 + s2, 1.0 + (1.0 - s2), 0.0, 3.5, 2.0, 0.0,
+                       axis::CircPathChoice::counter_clockwise,
+                       0.02, 0.002, 0.002, 0.002, true));
+            if(settle(arig.group) < 0) return fail("jw-arc-late: settle");
+
+            // Backward braking tightening (L612 true) & reachable <= cap (L596 false):
+            // collinear junction (high corner_cap) -> short low-decel terminal leg!
+            GroupRig<2> brig;
+            if(!brig.group.submit_linear(mk_lin(2, 1.0, 0.0, 0.0, 0.03, 0.004, 0.004, 0.004, false))) {
+                return fail("jw-bk: l0");
+            }
+            brig.group.cycle();
+            if(!brig.group.submit_linear(mk_lin(2, 1.05, 0.0, 0.0, 0.03, 0.004, 0.0002, 0.0005, true, 0.02))) {
+                return fail("jw-bk: l1");
+            }
+            if(settle(brig.group) < 0) return fail("jw-bk: settle");
+
+            // Asymmetric successor acceleration < predecessor (L195 true)
+            // and successor deceleration < predecessor (L198 true)
+            if(!brig.group.submit_linear(mk_lin(2, 2.0, 0.0, 0.0, 0.02, 0.004, 0.004, 0.002, false))) {
+                return fail("jw-acc: l0");
+            }
+            brig.group.cycle();
+            if(!brig.group.submit_linear(mk_lin(2, 2.0, 1.0, 0.0, 0.02, 0.001, 0.004, 0.002, true, 0.05))) {
+                return fail("jw-acc: l1");
+            }
+            if(settle(brig.group) < 0) return fail("jw-acc: settle");
+
+            if(!brig.group.submit_linear(mk_lin(2, 3.0, 1.0, 0.0, 0.02, 0.004, 0.004, 0.002, false))) {
+                return fail("jw-dec: l0");
+            }
+            brig.group.cycle();
+            if(!brig.group.submit_linear(mk_lin(2, 3.0, 2.0, 0.0, 0.02, 0.004, 0.001, 0.002, true, 0.05))) {
+                return fail("jw-dec: l1");
+            }
+            if(settle(brig.group) < 0) return fail("jw-dec: settle");
+
+            // Tiny transition_velocity <= 1e-12 triggers L633 (v <= 1e-12 -> degrade)
+            if(!brig.group.submit_linear(mk_lin(2, 4.0, 2.0, 0.0, 0.02, 0.004, 0.004, 0.002, false))) {
+                return fail("jw-tinyv: l0");
+            }
+            brig.group.cycle();
+            const auto dtiny = brig.group.submit_linear(
+                mk_lin(2, 4.0, 3.0, 0.0, 0.02, 0.004, 0.004, 0.002, true, 0.05, 1.0e-13));
+            if(!dtiny || brig.group.last_blend_degraded_command() != dtiny.value()) {
+                return fail("jw-tinyv: L633 degrade");
+            }
+            if(settle(brig.group) < 0) return fail("jw-tinyv: settle");
+
+            // Active linear in stopping state -> status_ != moving rejected in submit_blend (L46) & submit_blend_arc (L371)
+            if(!brig.group.submit_linear(mk_lin(2, 6.0, 3.0, 0.0, 0.02, 0.002, 0.002, 0.002, false))) {
+                return fail("jw-st: l0");
+            }
+            for(int t = 0; t < 20; ++t) brig.group.cycle();
+            if(brig.group.stop(0.002, 0.002) != rt::ErrorCode::ok) return fail("jw-st: stop");
+            if(brig.group.submit_linear(mk_lin(2, 6.0, 4.0, 0.0, 0.02, 0.002, 0.002, 0.002, true, 0.05)) ||
+               brig.group.submit_circular(mk_arc(2, 6.0 + s2, 3.0 + (1.0 - s2), 0.0, 7.0, 4.0, 0.0,
+                                                 axis::CircPathChoice::counter_clockwise,
+                                                 0.02, 0.002, 0.002, 0.002, true))) {
+                return fail("jw-st: stopping active linear should reject blend");
+            }
+            if(settle(brig.group) < 0) return fail("jw-st: settle");
+
+            // Late submit_blend_arc causing window_rebuild failure (both converted==true L481 true
+            // and converted==false L481 false, L483) + constructive gate on active window arc (L495/497/501)
+            {
+                GroupRig<2> larc;
+                // High speed approaching end of l0, tiny transition_velocity -> OTG cannot brake in time -> L477/L481 true
+                if(!larc.group.submit_linear(mk_lin(2, 1.0, 0.0, 0.0, 0.04, 0.004, 0.002, 0.002, false))) {
+                    return fail("jw-larc: l0");
+                }
+                for(int t = 0; t < 200; ++t) {
+                    larc.group.cycle();
+                    if(larc.axes[0].snapshot().command_position > 0.75) break;
+                }
+                const auto dl_a1 = larc.group.submit_circular(
+                    mk_arc(2, 1.0 + s2, 1.0 - s2, 0.0, 2.0, 1.0, 0.0,
+                           axis::CircPathChoice::counter_clockwise,
+                           0.04, 0.004, 0.002, 0.002, true, 0.05, 1.0e-5));
+                if(!dl_a1) return fail("jw-larc: converted late degrade");
+                if(settle(larc.group) < 0) return fail("jw-larc: settle 1");
+
+                // Active window: late arc blend (converted==false -> L481 false, L483)
+                if(!larc.group.submit_linear(mk_lin(2, 3.0, 1.0, 0.0, 0.04, 0.004, 0.002, 0.002, false))) {
+                    return fail("jw-larc: w0");
+                }
+                larc.group.cycle();
+                if(!larc.group.submit_linear(mk_lin(2, 3.0, 2.0, 0.0, 0.04, 0.004, 0.002, 0.002, true, 0.05))) {
+                    return fail("jw-larc: w1");
+                }
+                for(int t = 0; t < 500; ++t) {
+                    larc.group.cycle();
+                    if(larc.axes[1].snapshot().command_position > 1.75) break;
+                }
+                const auto dl_a2 = larc.group.submit_circular(
+                    mk_arc(2, 2.0 + s2, 2.0 + s2, 0.0, 2.0, 3.0, 0.0,
+                           axis::CircPathChoice::counter_clockwise,
+                           0.04, 0.004, 0.002, 0.002, true, 0.05, 1.0e-5));
+                if(!dl_a2) return fail("jw-larc: active late degrade");
+                if(settle(larc.group) < 0) return fail("jw-larc: settle 2");
+
+                // Active window: constructive cycle-time gate rejection on submit_blend_arc (L495/L497/L501)
+                if(!larc.group.submit_linear(mk_lin(2, 3.0, 3.0, 0.0, 0.03, 0.004, 0.004, 0.004, false))) {
+                    return fail("jw-larc: g0");
+                }
+                larc.group.cycle();
+                if(!larc.group.submit_linear(mk_lin(2, 3.0, 3.12, 0.0, 0.03, 0.004, 0.004, 0.004, true, 0.01))) {
+                    return fail("jw-larc: g1");
+                }
+                // Short g1 + tiny transition_velocity (1e-12) gives equal integer cycles -> cycle-time gate degrades! (L495/L497/L501)
+                const double R_gate = 0.1;
+                const auto dl_ag = larc.group.submit_circular(
+                    mk_arc(2, 3.0 - R_gate + R_gate * s2, 3.12 + R_gate * s2, 0.0,
+                           3.0 - R_gate, 3.12 + R_gate, 0.0,
+                           axis::CircPathChoice::counter_clockwise,
+                           0.03, 0.004, 0.004, 0.004, true, 0.05, 1.0e-12));
+                if(!dl_ag || larc.group.last_blend_degraded_command() != dl_ag.value()) {
+                    return fail("jw-larc: gate arc L495/L497");
+                }
+                if(settle(larc.group) < 0) return fail("jw-larc: settle 3");
+            }
+
+            // Convert active direct_semantics linear command into joint window (L327 true):
+            // reflex submit_direct degrades into queue with direct_semantics=true, starts as active linear,
+            // then a blended move converts it into WindowKind::direct_line!
+            {
+                GroupRig<2> drig;
+                if(!drig.group.submit_linear(mk_lin(2, 0.3, 0.0, 0.0, 0.02, 0.004, 0.004, 0.004, false))) {
+                    return fail("jw-dconv: l0");
+                }
+                drig.group.cycle();
+                axis::GroupCommand reflex_dir =
+                    mk_lin(2, -0.5, 0.0, 0.0, 0.02, 0.004, 0.004, 0.004, true, 0.05);
+                if(!drig.group.submit_direct(reflex_dir)) return fail("jw-dconv: reflex direct");
+                // Wait until l0 finishes and reflex_dir starts moving toward x = -0.5
+                for(int t = 0; t < 500; ++t) {
+                    drig.group.cycle();
+                    if(drig.axes[0].snapshot().command_position < 0.25 && t > 20) break;
+                }
+                if(!drig.group.submit_linear(mk_lin(2, -0.5, 0.5, 0.0, 0.02, 0.004, 0.004, 0.004, true, 0.05))) {
+                    return fail("jw-dconv: blend onto active direct_semantics");
+                }
+                if(settle(drig.group) < 0) return fail("jw-dconv: settle");
+            }
+
+            // Stop crossing a non-curved junction (L829 false)
+            {
+                GroupRig<2> srig;
+                if(!srig.group.submit_linear(mk_lin(2, 0.15, 0.0, 0.0, 0.02, 0.004, 0.004, 0.004, false))) {
+                    return fail("jw-ncstop: l0");
+                }
+                srig.group.cycle();
+                if(!srig.group.submit_linear(mk_lin(2, 1.0, 0.0, 0.0, 0.02, 0.004, 0.004, 0.004, true, 0.05))) {
+                    return fail("jw-ncstop: l1");
+                }
+                for(int t = 0; t < 6; ++t) srig.group.cycle();
+                if(srig.group.stop(0.0005, 0.0005) != rt::ErrorCode::ok) {
+                    return fail("jw-ncstop: stop");
+                }
+                if(settle(srig.group) < 0) return fail("jw-ncstop: settle");
+            }
+        }
+    }
+
+    return 0;
+}
+
 } // namespace
 
 int main()
@@ -3931,6 +4602,7 @@ int main()
     if(check_3e_kb054_euclidean_metric() != 0) return 1;
     if(check_codex_hardening_regressions() != 0) return 1;
     if(check_codex_reaudit_hardening() != 0) return 1;
+    if(check_joint_window_branch_coverage() != 0) return 1;
     std::printf("PASS y5 cartesian symmetry + KB-054 euclidean tests\n");
     return 0;
 }

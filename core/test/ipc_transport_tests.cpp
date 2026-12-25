@@ -10,6 +10,7 @@
 #include <new>
 #include <thread>
 
+#include "adapters/cia402_fieldbus_bridge.h"
 #include "adapters/ipc_transport.h"
 #include "rt/ipc_channel.h"
 
@@ -380,6 +381,199 @@ int check_cycle_operations_do_not_allocate()
     return 0;
 }
 
+template <typename T, std::size_t Capacity>
+int check_ring_contract_matrix(const T &sample, const char *label)
+{
+    rt::IpcSpscRing<T, Capacity> ring{};
+    ring.initialize();
+    T out{};
+
+    if(ring.claim_writer(0) || ring.claim_reader(0) || ring.has_writer() || ring.has_reader()) {
+        return fail(label);
+    }
+    if(ring.push(0, sample) != rt::IpcStatus::invalid_owner ||
+       ring.push(11, sample) != rt::IpcStatus::invalid_owner ||
+       ring.pop(0, out) != rt::IpcStatus::invalid_owner ||
+       ring.pop(21, out) != rt::IpcStatus::invalid_owner) {
+        return fail(label);
+    }
+    if(!ring.claim_writer(11) || !ring.claim_reader(21) || ring.claim_writer(0) ||
+       ring.claim_writer(12) || ring.claim_reader(0) || ring.claim_reader(22)) {
+        return fail(label);
+    }
+    if(ring.push(0, sample) != rt::IpcStatus::invalid_owner ||
+       ring.push(99, sample) != rt::IpcStatus::invalid_owner ||
+       ring.pop(0, out) != rt::IpcStatus::invalid_owner ||
+       ring.pop(99, out) != rt::IpcStatus::invalid_owner ||
+       ring.pop(21, out) != rt::IpcStatus::empty) {
+        return fail(label);
+    }
+    for(std::size_t i = 0; i < Capacity; ++i) {
+        if(ring.push(11, sample) != rt::IpcStatus::ok) {
+            return fail(label);
+        }
+    }
+    if(ring.push(11, sample) != rt::IpcStatus::full) {
+        return fail(label);
+    }
+    for(std::size_t i = 0; i < Capacity; ++i) {
+        if(ring.pop(21, out) != rt::IpcStatus::ok) {
+            return fail(label);
+        }
+    }
+    if(ring.pop(21, out) != rt::IpcStatus::empty) {
+        return fail(label);
+    }
+    return 0;
+}
+
+template <typename T>
+int check_double_buffer_contract_matrix(const T &sample_a, const T &sample_b, bool exercise_race,
+                                        const char *label)
+{
+    rt::IpcDoubleBuffer<T> buf{};
+    buf.initialize();
+    T out{};
+    std::uint64_t seq = 0;
+    rt::IpcWriteReservation res{};
+
+    if(buf.claim_writer(0) || buf.has_writer() ||
+       buf.read(out, seq, 4) != rt::IpcStatus::empty) {
+        return fail(label);
+    }
+    if(buf.publish(0, sample_a) != rt::IpcStatus::invalid_owner ||
+       buf.publish(7, sample_a) != rt::IpcStatus::invalid_owner ||
+       buf.begin_publish(0, res) != rt::IpcStatus::invalid_owner ||
+       buf.begin_publish(7, res) != rt::IpcStatus::invalid_owner ||
+       buf.write_pending(0, res, sample_a) != rt::IpcStatus::invalid_owner ||
+       buf.write_pending(7, res, sample_a) != rt::IpcStatus::invalid_owner ||
+       buf.commit_publish(0, res) != rt::IpcStatus::invalid_owner ||
+       buf.commit_publish(7, res) != rt::IpcStatus::invalid_owner) {
+        return fail(label);
+    }
+    if(!buf.claim_writer(7) || !buf.has_writer() || buf.claim_writer(0) || buf.claim_writer(8)) {
+        return fail(label);
+    }
+    if(buf.publish(0, sample_a) != rt::IpcStatus::invalid_owner ||
+       buf.publish(99, sample_a) != rt::IpcStatus::invalid_owner ||
+       buf.begin_publish(0, res) != rt::IpcStatus::invalid_owner ||
+       buf.begin_publish(99, res) != rt::IpcStatus::invalid_owner ||
+       buf.write_pending(0, res, sample_a) != rt::IpcStatus::invalid_owner ||
+       buf.write_pending(99, res, sample_a) != rt::IpcStatus::invalid_owner ||
+       buf.commit_publish(0, res) != rt::IpcStatus::invalid_owner ||
+       buf.commit_publish(99, res) != rt::IpcStatus::invalid_owner) {
+        return fail(label);
+    }
+
+    rt::IpcWriteReservation inactive{1, 0, false};
+    rt::IpcWriteReservation bad_slot{1, 2, true};
+    rt::IpcWriteReservation phantom{1, 0, true};
+    if(buf.write_pending(7, inactive, sample_a) != rt::IpcStatus::busy ||
+       buf.write_pending(7, bad_slot, sample_a) != rt::IpcStatus::busy ||
+       buf.write_pending(7, phantom, sample_a) != rt::IpcStatus::busy ||
+       buf.commit_publish(7, inactive) != rt::IpcStatus::busy ||
+       buf.commit_publish(7, bad_slot) != rt::IpcStatus::busy ||
+       buf.commit_publish(7, phantom) != rt::IpcStatus::busy) {
+        return fail(label);
+    }
+
+    if(buf.begin_publish(7, res) != rt::IpcStatus::ok) {
+        return fail(label);
+    }
+    rt::IpcWriteReservation duplicate{};
+    rt::IpcWriteReservation mismatched{res.sequence + 10u, res.slot, true};
+    if(buf.begin_publish(7, duplicate) != rt::IpcStatus::busy ||
+       buf.publish(7, sample_a) != rt::IpcStatus::busy ||
+       buf.write_pending(7, mismatched, sample_a) != rt::IpcStatus::busy ||
+       buf.commit_publish(7, mismatched) != rt::IpcStatus::busy ||
+       buf.write_pending(7, res, sample_a) != rt::IpcStatus::ok ||
+       buf.commit_publish(7, res) != rt::IpcStatus::ok) {
+        return fail(label);
+    }
+    if(buf.read(out, seq, 0) != rt::IpcStatus::busy ||
+       buf.read(out, seq, 4) != rt::IpcStatus::ok || seq != 1) {
+        return fail(label);
+    }
+
+    if(exercise_race) {
+        std::atomic<bool> done{false};
+        std::atomic<bool> failed{false};
+        constexpr std::uint64_t Iterations = 30'000;
+        std::thread writer([&]() {
+            for(std::uint64_t i = 0; i < Iterations; ++i) {
+                const T &payload = (i & 1u) == 0 ? sample_a : sample_b;
+                if(buf.publish(7, payload) != rt::IpcStatus::ok) {
+                    failed.store(true, std::memory_order_relaxed);
+                    break;
+                }
+            }
+            done.store(true, std::memory_order_release);
+        });
+        std::thread reader([&]() {
+            std::uint64_t last = 0;
+            while(!done.load(std::memory_order_acquire)) {
+                T observed{};
+                std::uint64_t version = 0;
+                const rt::IpcStatus status = buf.read(observed, version, 1);
+                if(status == rt::IpcStatus::busy || status == rt::IpcStatus::empty) {
+                    continue;
+                }
+                if(status != rt::IpcStatus::ok || version < last) {
+                    failed.store(true, std::memory_order_relaxed);
+                    break;
+                }
+                last = version;
+            }
+        });
+        writer.join();
+        reader.join();
+        if(failed.load(std::memory_order_relaxed) ||
+           buf.read(out, seq, 8) != rt::IpcStatus::ok || seq != 1 + Iterations) {
+            return fail(label);
+        }
+    }
+    return 0;
+}
+
+int check_channel_error_and_edge_matrix()
+{
+    const IntegrityPayload payload_a{1, ~std::uint64_t{1}, 1};
+    const IntegrityPayload payload_b{2, ~std::uint64_t{2}, 2};
+    adapters::ipc::ServoSetpointFrame sp_frame{};
+    sp_frame.tick = 1;
+    sp_frame.axis_count = 1;
+    adapters::ipc::ServoFeedbackFrame fb_frame{};
+    fb_frame.tick = 1;
+    fb_frame.axis_count = 1;
+    adapters::ipc::TransportStatusSnapshot status_a{};
+    status_a.generation = 1;
+    adapters::ipc::TransportStatusSnapshot status_b{};
+    status_b.generation = 2;
+    adapters::Cia402IpcControlFrame ctrl_a{};
+    ctrl_a.tick = 1;
+    adapters::Cia402IpcControlFrame ctrl_b{};
+    ctrl_b.tick = 2;
+
+    if(check_ring_contract_matrix<std::uint64_t, 2>(42u, "X5-E01 ring<u64,2>") != 0 ||
+       check_ring_contract_matrix<IntegrityPayload, 32>(payload_a, "X5-E01 ring<payload,32>") != 0 ||
+       check_ring_contract_matrix<IntegrityPayload, 4>(payload_a, "X5-E01 ring<payload,4>") != 0 ||
+       check_ring_contract_matrix<adapters::ipc::ServoSetpointFrame, 8>(
+           sp_frame, "X5-E01 ring<setpoint,8>") != 0 ||
+       check_ring_contract_matrix<adapters::ipc::ServoFeedbackFrame, 8>(
+           fb_frame, "X5-E01 ring<feedback,8>") != 0) {
+        return 1;
+    }
+    if(check_double_buffer_contract_matrix<IntegrityPayload>(
+           payload_a, payload_b, false, "X5-E02 doublebuf<payload>") != 0 ||
+       check_double_buffer_contract_matrix<adapters::ipc::TransportStatusSnapshot>(
+           status_a, status_b, true, "X5-E02 doublebuf<status>") != 0 ||
+       check_double_buffer_contract_matrix<adapters::Cia402IpcControlFrame>(
+           ctrl_a, ctrl_b, true, "X5-E02 doublebuf<cia402_ctrl>") != 0) {
+        return 1;
+    }
+    return 0;
+}
+
 } // namespace
 
 void *operator new(std::size_t size)
@@ -418,7 +612,8 @@ int main()
        check_ring_owner_fifo_and_wrap() != 0 || check_ring_concurrent_integrity() != 0 ||
        check_snapshot_commit_and_bounded_read() != 0 ||
        check_snapshot_concurrent_integrity() != 0 ||
-       check_cycle_operations_do_not_allocate() != 0) {
+       check_cycle_operations_do_not_allocate() != 0 ||
+       check_channel_error_and_edge_matrix() != 0) {
         return 1;
     }
     std::printf("PASS X5 IPC transport tests\n");

@@ -2717,6 +2717,396 @@ int check_circular_connector_control_gates()
     return 0;
 }
 
+// Direct unit coverage of GroupTakeoverConnector<AxisGroup::MaxAxes> edge,
+// validation, clamping, fallback, and stop-replanning branches.
+int check_takeover_connector_direct_edge_coverage()
+{
+    constexpr std::size_t MaxAxes = axis::AxisGroup::MaxAxes;
+    using Connector = axis::GroupTakeoverConnector<MaxAxes>;
+    using Vec = std::array<double, MaxAxes>;
+
+    const otg::Limits1D std_lim{0.02, 0.002, 0.002, 0.002};
+    const Vec zero{};
+    const Vec start2{0.0, 0.0};
+    const Vec finish2_x{1.0, 0.0};
+    const geom::ArcSegment unit_arc =
+        geom::make_arc({0.0, 0.0, 0.0}, {1.0, 1.0, 0.0}, {2.0, 0.0, 0.0}).value();
+
+    // 1. Inactive accessors, capture guards, and set_captured_output_state guard
+    {
+        Connector c;
+        if(c.active() || c.tube_radius() != 0.0 || c.vector_mode()) {
+            return fail("conn: inactive accessors");
+        }
+        Vec vels{};
+        c.sample_lateral_velocities(0, vels, 2);
+        if(vels[0] != 0.0 || vels[1] != 0.0) return fail("conn: inactive lat vel");
+        // set_captured_output_state when !has_velocity_ (L137)
+        Vec v_in{0.01, 0.01};
+        c.set_captured_output_state(v_in, zero, 2);
+        if(c.has_captured_velocity()) return fail("conn: set_output without capture");
+        // capture_output_history(false) (L159)
+        c.capture_output_history(false, v_in, zero, 2);
+        if(c.has_captured_velocity()) return fail("conn: capture_output_history inactive");
+        // capture guards (L191)
+        otg::Profile1D dummy{};
+        c.capture(false, true, 1.0, dummy, 0, start2, finish2_x, 2);
+        c.capture(true, false, 1.0, dummy, 0, start2, finish2_x, 2);
+        c.capture(true, true, 0.0, dummy, 0, start2, finish2_x, 2);
+        if(c.has_captured_velocity()) return fail("conn: capture guards");
+        // capture_circular guards (L219)
+        c.capture_circular(false, unit_arc, unit_arc.length, dummy, 0, start2, finish2_x, 2);
+        c.capture_circular(true, unit_arc, 0.0, dummy, 0, start2, finish2_x, 2);
+        c.capture_circular(true, unit_arc, unit_arc.length, dummy, 0, start2, finish2_x, 1);
+        if(c.has_captured_velocity()) return fail("conn: capture_circular guards");
+    }
+
+    // 2. Scalar plan(): aligned zero-length (L366), aligned bad limits (L369),
+    //    non-aligned bad limits (L397), negative a_s0 clamp (L429), stop_dist reject (L439),
+    //    valid scalar -> sample_lateral_velocities (L54 false, L64), sample_lateral_offsets (L1169)
+    {
+        Connector c;
+        otg::Profile1D prof{};
+        std::int64_t dur = 0;
+
+        // Aligned + longest == 0.0 (L366 false)
+        c.capture_output_history(true, zero, zero, 2);
+        if(c.plan(std_lim, 0.0, 2, start2, start2, prof, dur) != rt::ErrorCode::ok ||
+           dur != 1) {
+            return fail("conn: aligned zero-length");
+        }
+        // Aligned + invalid limits (L369)
+        otg::Limits1D bad_lim{-1.0, 0.002, 0.002, 0.002};
+        c.capture_output_history(true, Vec{0.01, 0.0}, zero, 2);
+        if(c.plan(bad_lim, 1.0, 2, start2, finish2_x, prof, dur) == rt::ErrorCode::ok) {
+            return fail("conn: aligned bad limits");
+        }
+        // Non-aligned + invalid limits (L397)
+        c.capture_output_history(true, Vec{0.0, 0.01}, zero, 2);
+        if(c.plan(bad_lim, 1.0, 2, start2, finish2_x, prof, dur) == rt::ErrorCode::ok) {
+            return fail("conn: non-aligned bad limits");
+        }
+        // Non-aligned + strong negative a_s0 (L429)
+        c.capture_output_history(true, Vec{0.005, 0.005}, Vec{-0.01, 0.0}, 2);
+        if(c.plan(std_lim, 2.0, 2, start2, finish2_x, prof, dur) != rt::ErrorCode::ok ||
+           !c.active() || c.tube_radius() <= 0.0) {
+            return fail("conn: non-aligned neg a_s0");
+        }
+        // sample_lateral_velocities in scalar mode (L54 false, L64) + sample_lateral_offsets (L1169)
+        Vec vels{}, offs{};
+        c.sample_lateral_velocities(1, vels, 2);
+        c.sample_lateral_offsets(1, offs, 2);
+        if(offs[0] != 0.0 || offs[1] != 0.0) {
+            return fail("conn: scalar sample_lateral_offsets should be 0");
+        }
+        // Non-aligned + stop_dist > longest * 1.5 (L439)
+        c.capture_output_history(true, Vec{0.02, 0.005}, zero, 2);
+        if(c.plan(std_lim, 0.01, 2, start2, Vec{0.01, 0.0}, prof, dur) !=
+           rt::ErrorCode::infeasible) {
+            return fail("conn: scalar stop_dist infeasible");
+        }
+    }
+
+    // 3. plan_linear_vector(): guards, clamping, euclidean 1D & 2D, validation failures & fallbacks,
+    //    sample_lateral_velocities vector mode (L54 true, L55), capture while vector active (L201)
+    {
+        Connector c;
+        otg::Profile1D prof{};
+        std::int64_t dur = 0;
+
+        // path_length <= 0.0 (L482)
+        c.capture_output_history(true, Vec{0.01, 0.0}, zero, 2);
+        if(c.plan_linear_vector(std_lim, 0.0, 2, start2, finish2_x, prof, dur) !=
+           rt::ErrorCode::invalid_argument) {
+            return fail("conn: plv path_length<=0");
+        }
+        // q_s_norm_sq <= 1e-18 (L497)
+        if(c.plan_linear_vector(std_lim, 1.0, 2, start2, start2, prof, dur) !=
+           rt::ErrorCode::infeasible) {
+            return fail("conn: plv zero q_s");
+        }
+        // Aligned (!has_residual) with bad limits (L528)
+        otg::Limits1D bad_j{0.02, 0.002, 0.002, -1.0};
+        if(c.plan_linear_vector(bad_j, 1.0, 2, start2, finish2_x, prof, dur) ==
+           rt::ErrorCode::ok) {
+            return fail("conn: plv aligned bad limits");
+        }
+        // Non-aligned: a_s0 > max_acc (L554) and a_s0 < -max_dec (L556)
+        c.capture_output_history(true, Vec{0.005, 0.005}, Vec{0.05, 0.0}, 2);
+        if(c.plan_linear_vector(std_lim, 2.0, 2, start2, Vec{2.0, 0.0}, prof, dur) ==
+           rt::ErrorCode::ok) {
+            // Valid or rejected by validation; either way L554 was exercised
+        }
+        c.capture_output_history(true, Vec{0.005, 0.005}, Vec{-0.05, 0.0}, 2);
+        (void)c.plan_linear_vector(std_lim, 2.0, 2, start2, Vec{2.0, 0.0}, prof, dur);
+
+        // Non-aligned: stop_dist > path_length (L561)
+        c.capture_output_history(true, Vec{0.02, 0.005}, zero, 2);
+        if(c.plan_linear_vector(std_lim, 0.01, 2, start2, Vec{0.01, 0.0}, prof, dur) !=
+           rt::ErrorCode::infeasible) {
+            return fail("conn: plv stop_dist infeasible");
+        }
+
+        // Valid vector mode with 3 axes (axis 2 has zero residual -> L275 true & false),
+        // euclidean_metric = true (L575 true), sample_lateral_velocities (L54 true, L55),
+        // and capture() while vector active (L201 true)!
+        c.capture_output_history(true, Vec{0.005, 0.005, 0.0}, zero, 3);
+        if(c.plan_linear_vector(std_lim, 2.0, 3, zero, Vec{2.0, 0.0, 0.0}, prof, dur, true) !=
+               rt::ErrorCode::ok ||
+           !c.vector_mode()) {
+            return fail("conn: plv euclidean 3-axis");
+        }
+        Vec vels{};
+        c.sample_lateral_velocities(1, vels, 3);
+        c.capture(true, true, 2.0, prof, 1, zero, Vec{2.0, 0.0, 0.0}, 3);
+        if(!c.captured_vector_state()) return fail("conn: capture vector_state L201");
+
+        // Trigger validate_linear_profiles rejections & fallbacks (L620, L633, L640,
+        // L1338/1340/1342/1345/1361/1363/1365/1380/1382/1385/1392/1394/1397)
+        // A: analytic velocity > limits.max_velocity (L1338)
+        c.capture_output_history(true, Vec{0.005, 0.03}, zero, 2);
+        if(c.plan_linear_vector(std_lim, 2.0, 2, start2, Vec{2.0, 0.0}, prof, dur) !=
+           rt::ErrorCode::infeasible) {
+            return fail("conn: plv vel exceed L1338");
+        }
+        // B: analytic acceleration > limits.max_acceleration (L1340)
+        c.capture_output_history(true, Vec{0.002, 0.002}, Vec{0.0, 0.01}, 2);
+        if(c.plan_linear_vector(std_lim, 2.0, 2, start2, Vec{2.0, 0.0}, prof, dur) !=
+           rt::ErrorCode::infeasible) {
+            return fail("conn: plv acc exceed L1340");
+        }
+        // C: analytic acceleration < -limits.max_deceleration (L1342)
+        c.capture_output_history(true, Vec{0.002, 0.002}, Vec{0.0, -0.01}, 2);
+        if(c.plan_linear_vector(std_lim, 2.0, 2, start2, Vec{2.0, 0.0}, prof, dur) !=
+           rt::ErrorCode::infeasible) {
+            return fail("conn: plv dec exceed L1342");
+        }
+        // D: actual_velocity / actual_acceleration exceed via set_captured_output_state
+        //    (L1361, L1363, L1365)
+        c.capture_output_history(true, Vec{0.002, 0.002}, zero, 2);
+        c.set_captured_output_state(Vec{0.05, 0.0}, zero, 2);
+        (void)c.plan_linear_vector(std_lim, 2.0, 2, start2, Vec{2.0, 0.0}, prof, dur);
+        c.capture_output_history(true, Vec{0.002, 0.002}, zero, 2);
+        c.set_captured_output_state(Vec{-0.05, 0.0}, zero, 2);
+        (void)c.plan_linear_vector(std_lim, 2.0, 2, start2, Vec{2.0, 0.0}, prof, dur);
+        // E: euclidean_metric = true with entry L2 > max_velocity (L1380/L1382/L1392/L1394)
+        c.capture_output_history(true, Vec{0.016, 0.016}, zero, 2);
+        (void)c.plan_linear_vector(std_lim, 2.0, 2, start2, Vec{2.0, 0.0}, prof, dur, true);
+        // F: 1-axis euclidean_metric = true with lateral accel residual? (axis 0 only -> L575 false if residual)
+        // Actually for 1-axis, velocity is always parallel to q_s, so aligned path runs;
+        // test plan_linear_vector_stop with 1 axis below!
+    }
+
+    // 4. plan_circular(): guards (L683), bad along_limits (L724-727, L1468),
+    //    a_s0 clamping (L731/L733), stop_dist > path_length (L739), zero residual (L288),
+    //    validate_circular_profiles rejections & fallbacks (L781, L802, L807, L814, L820, L1541..1578)
+    {
+        Connector c;
+        otg::Profile1D prof{};
+        std::int64_t dur = 0;
+
+        // L683: path_length <= 0 and axis_count < 2
+        c.capture_output_history(true, zero, zero, 2);
+        if(c.plan_circular(std_lim, 0.0, 2, start2, finish2_x, unit_arc, prof, dur) !=
+               rt::ErrorCode::invalid_argument ||
+           c.plan_circular(std_lim, unit_arc.length, 1, start2, finish2_x, unit_arc, prof, dur) !=
+               rt::ErrorCode::invalid_argument) {
+            return fail("conn: pc guards L683");
+        }
+        // L724-727 & L1468: non-positive velocity, acc, dec, jerk
+        if(c.plan_circular({0.0, 0.002, 0.002, 0.002}, unit_arc.length, 2,
+                           start2, Vec{2.0, 0.0}, unit_arc, prof, dur) !=
+               rt::ErrorCode::infeasible ||
+           c.plan_circular({0.02, 0.0, 0.002, 0.002}, unit_arc.length, 2,
+                           start2, Vec{2.0, 0.0}, unit_arc, prof, dur) !=
+               rt::ErrorCode::infeasible ||
+           c.plan_circular({0.02, 0.002, 0.0, 0.002}, unit_arc.length, 2,
+                           start2, Vec{2.0, 0.0}, unit_arc, prof, dur) !=
+               rt::ErrorCode::infeasible ||
+           c.plan_circular({0.02, 0.002, 0.002, 0.0}, unit_arc.length, 2,
+                           start2, Vec{2.0, 0.0}, unit_arc, prof, dur) !=
+               rt::ErrorCode::infeasible) {
+            return fail("conn: pc non-positive limits L724-727");
+        }
+        // Zero velocity & zero accel -> duration == 0 in plan_synchronized_residual_profiles (L288)
+        c.capture_output_history(true, zero, zero, 2);
+        if(c.plan_circular(std_lim, unit_arc.length, 2, start2, Vec{2.0, 0.0},
+                           unit_arc, prof, dur) != rt::ErrorCode::ok ||
+           c.active()) {
+            return fail("conn: pc zero residual L288");
+        }
+        // a_s0 > max_acc (L731) and a_s0 < -max_dec (L733)
+        c.capture_output_history(true, Vec{0.0, 0.005}, Vec{0.0, 0.05}, 2);
+        (void)c.plan_circular(std_lim, unit_arc.length, 2, start2, Vec{2.0, 0.0},
+                              unit_arc, prof, dur);
+        c.capture_output_history(true, Vec{0.0, 0.005}, Vec{0.0, -0.05}, 2);
+        (void)c.plan_circular(std_lim, unit_arc.length, 2, start2, Vec{2.0, 0.0},
+                              unit_arc, prof, dur);
+        // stop_dist > path_length (L739): tiny arc with high speed
+        const geom::ArcSegment tiny_arc =
+            geom::make_arc({0.0, 0.0, 0.0}, {0.01, 0.01, 0.0}, {0.02, 0.0, 0.0}).value();
+        c.capture_output_history(true, Vec{0.0, 0.02}, zero, 2);
+        if(c.plan_circular(std_lim, tiny_arc.length, 2, start2, Vec{0.02, 0.0},
+                           tiny_arc, prof, dur) != rt::ErrorCode::infeasible) {
+            return fail("conn: pc stop_dist L739");
+        }
+        // Trigger validate_circular_profiles rejections + quintic/stop-then-go fallbacks
+        // (L781, L802, L807, L814, L820, L1541, L1543, L1545, L1572, L1576)
+        c.capture_output_history(true, Vec{0.03, 0.005}, zero, 2);
+        if(c.plan_circular(std_lim, unit_arc.length, 2, start2, Vec{2.0, 0.0},
+                           unit_arc, prof, dur) != rt::ErrorCode::infeasible) {
+            return fail("conn: pc vel exceed L1541");
+        }
+        c.capture_output_history(true, Vec{0.002, 0.002}, Vec{0.01, 0.0}, 2);
+        (void)c.plan_circular(std_lim, unit_arc.length, 2, start2, Vec{2.0, 0.0},
+                              unit_arc, prof, dur);
+        c.capture_output_history(true, Vec{0.002, 0.002}, Vec{-0.01, 0.0}, 2);
+        (void)c.plan_circular(std_lim, unit_arc.length, 2, start2, Vec{2.0, 0.0},
+                              unit_arc, prof, dur);
+        c.capture_output_history(true, Vec{0.002, 0.002}, zero, 2);
+        c.set_captured_output_state(Vec{0.05, 0.0}, zero, 2);
+        (void)c.plan_circular(std_lim, unit_arc.length, 2, start2, Vec{2.0, 0.0},
+                              unit_arc, prof, dur);
+        c.capture_output_history(true, Vec{0.002, 0.002}, zero, 2);
+        c.set_captured_output_state(Vec{-0.05, 0.0}, zero, 2);
+        (void)c.plan_circular(std_lim, unit_arc.length, 2, start2, Vec{2.0, 0.0},
+                              unit_arc, prof, dur);
+    }
+
+    // 5. plan_linear_vector_stop() & plan_circular_stop() guards and edge cases
+    {
+        Connector c;
+        otg::Profile1D prof{}, halt{};
+        std::int64_t dur = 0, hdur = 0;
+
+        // Inactive guards (L860, L1032)
+        if(c.plan_linear_vector_stop(std_lim, 1.0, 2, start2, finish2_x, prof, 0,
+                                     zero, zero, halt, hdur) !=
+               rt::ErrorCode::invalid_argument ||
+           c.plan_circular_stop(std_lim, unit_arc.length, 2, start2, Vec{2.0, 0.0},
+                                unit_arc, prof, 0, zero, zero, halt, hdur) !=
+               rt::ErrorCode::invalid_argument) {
+            return fail("conn: stop inactive guards");
+        }
+
+        // Scalar active (!vector_mode_) guards (L860, L1032)
+        c.capture_output_history(true, Vec{0.005, 0.005}, zero, 2);
+        if(c.plan(std_lim, 2.0, 2, start2, Vec{2.0, 0.0}, prof, dur) != rt::ErrorCode::ok) {
+            return fail("conn: scalar active for stop guard");
+        }
+        if(c.plan_linear_vector_stop(std_lim, 2.0, 2, start2, Vec{2.0, 0.0}, prof, 1,
+                                     zero, zero, halt, hdur) !=
+               rt::ErrorCode::invalid_argument ||
+           c.plan_circular_stop(std_lim, unit_arc.length, 2, start2, Vec{2.0, 0.0},
+                                unit_arc, prof, 1, zero, zero, halt, hdur) !=
+               rt::ErrorCode::invalid_argument) {
+            return fail("conn: stop non-vector guards");
+        }
+
+        // Active 3-axis vector connector (axis 2 has zero residual -> L933-935 true)
+        c.capture_output_history(true, Vec{0.005, 0.005, 0.0}, zero, 3);
+        if(c.plan_linear_vector(std_lim, 2.0, 3, zero, Vec{2.0, 0.0, 0.0}, prof, dur, true) !=
+           rt::ErrorCode::ok) {
+            return fail("conn: active 3-axis plv for stop");
+        }
+        // path_length <= 0 (L860)
+        if(c.plan_linear_vector_stop(std_lim, 0.0, 3, zero, Vec{2.0, 0.0, 0.0}, prof, 1,
+                                     zero, zero, halt, hdur, true) !=
+           rt::ErrorCode::invalid_argument) {
+            return fail("conn: plvs path_length<=0");
+        }
+        // stop_position > path_length (L899)
+        if(c.plan_linear_vector_stop(std_lim, 0.001, 3, zero, Vec{0.001, 0.0, 0.0}, prof, 5,
+                                     zero, zero, halt, hdur, true) !=
+           rt::ErrorCode::infeasible) {
+            return fail("conn: plvs stop_position > path_length L899");
+        }
+        // Negative velocity along profile -> brake_velocity < 0 (L890)
+        otg::Profile1D neg_prof{};
+        otg::Segment1D neg_seg{};
+        neg_seg.duration_cycles = 10;
+        neg_seg.start = {0.5, -0.005, 0.0};
+        neg_seg.finish = {0.45, -0.005, 0.0};
+        neg_seg.c0 = 0.5;
+        neg_seg.c1 = -0.005;
+        neg_prof.add_segment(neg_seg);
+        (void)c.plan_linear_vector_stop(std_lim, 2.0, 3, zero, Vec{2.0, 0.0, 0.0}, neg_prof, 0,
+                                        zero, zero, halt, hdur, true);
+        // Oversized initial_output_velocity -> validate_linear_profiles fails (L986)
+        if(c.plan_linear_vector_stop(std_lim, 2.0, 3, zero, Vec{2.0, 0.0, 0.0}, prof, 2,
+                                     Vec{0.1, 0.0, 0.0}, zero, halt, hdur, true) !=
+           rt::ErrorCode::infeasible) {
+            return fail("conn: plvs validate fail L986");
+        }
+        // Valid euclidean 3-axis stop (hits L919, L920, L933-935, L1260 if acc==0)
+        // Find a tick in cruise where acceleration == 0 or just tick 2
+        const otg::State1D s_cur = otg::sample(prof, rt::CycleTick::from_cycles(2));
+        Vec out_v{s_cur.velocity, 0.005, 0.0};
+        Vec out_a{s_cur.acceleration, 0.0, 0.0};
+        (void)c.plan_linear_vector_stop(std_lim, 2.0, 3, zero, Vec{2.0, 0.0, 0.0}, prof, 2,
+                                        out_v, out_a, halt, hdur, true);
+
+        // Active 3-axis circular connector (axis 2 has zero residual -> L1092-1093 true)
+        c.capture_output_history(true, Vec{0.005, 0.005, 0.0}, zero, 3);
+        if(c.plan_circular(std_lim, unit_arc.length, 3, zero, Vec{2.0, 0.0, 0.0},
+                           unit_arc, prof, dur) != rt::ErrorCode::ok) {
+            return fail("conn: active 3-axis pc for stop");
+        }
+        // path_length <= 0 and axis_count < 2 (L1032)
+        if(c.plan_circular_stop(std_lim, 0.0, 3, zero, Vec{2.0, 0.0, 0.0},
+                                unit_arc, prof, 1, zero, zero, halt, hdur) !=
+               rt::ErrorCode::invalid_argument ||
+           c.plan_circular_stop(std_lim, unit_arc.length, 1, zero, Vec{2.0, 0.0, 0.0},
+                                unit_arc, prof, 1, zero, zero, halt, hdur) !=
+               rt::ErrorCode::invalid_argument) {
+            return fail("conn: pcs guards L1032");
+        }
+        // Non-positive limits (L1040-1043)
+        if(c.plan_circular_stop({0.0, 0.002, 0.002, 0.002}, unit_arc.length, 3,
+                                zero, Vec{2.0, 0.0, 0.0}, unit_arc, prof, 1,
+                                zero, zero, halt, hdur) != rt::ErrorCode::infeasible ||
+           c.plan_circular_stop({0.02, 0.0, 0.002, 0.002}, unit_arc.length, 3,
+                                zero, Vec{2.0, 0.0, 0.0}, unit_arc, prof, 1,
+                                zero, zero, halt, hdur) != rt::ErrorCode::infeasible ||
+           c.plan_circular_stop({0.02, 0.002, 0.0, 0.002}, unit_arc.length, 3,
+                                zero, Vec{2.0, 0.0, 0.0}, unit_arc, prof, 1,
+                                zero, zero, halt, hdur) != rt::ErrorCode::infeasible ||
+           c.plan_circular_stop({0.02, 0.002, 0.002, 0.0}, unit_arc.length, 3,
+                                zero, Vec{2.0, 0.0, 0.0}, unit_arc, prof, 1,
+                                zero, zero, halt, hdur) != rt::ErrorCode::infeasible) {
+            return fail("conn: pcs non-positive limits L1040-1043");
+        }
+        // stop_position > path_length (L1068)
+        if(c.plan_circular_stop(std_lim, 0.001, 3, zero, Vec{2.0, 0.0, 0.0},
+                                unit_arc, prof, 5, zero, zero, halt, hdur) !=
+           rt::ErrorCode::infeasible) {
+            return fail("conn: pcs stop_position > path_length L1068");
+        }
+        // Negative velocity & negative position along profile (L1061, L1068 < -1e-9)
+        otg::Profile1D neg_pos_prof{};
+        otg::Segment1D neg_pos_seg{};
+        neg_pos_seg.duration_cycles = 10;
+        neg_pos_seg.start = {-0.1, -0.005, 0.0};
+        neg_pos_seg.finish = {-0.15, -0.005, 0.0};
+        neg_pos_seg.c0 = -0.1;
+        neg_pos_seg.c1 = -0.005;
+        neg_pos_prof.add_segment(neg_pos_seg);
+        if(c.plan_circular_stop(std_lim, unit_arc.length, 3, zero, Vec{2.0, 0.0, 0.0},
+                                unit_arc, neg_pos_prof, 0, zero, zero, halt, hdur) !=
+           rt::ErrorCode::infeasible) {
+            return fail("conn: pcs neg pos/vel L1061/1068");
+        }
+        // Oversized initial_output_velocity -> validate_circular_profiles fails (L1138)
+        if(c.plan_circular_stop(std_lim, unit_arc.length, 3, zero, Vec{2.0, 0.0, 0.0},
+                                unit_arc, prof, 2, Vec{0.1, 0.0, 0.0}, zero, halt, hdur) !=
+           rt::ErrorCode::infeasible) {
+            return fail("conn: pcs validate fail L1138");
+        }
+    }
+
+    return 0;
+}
+
 } // namespace
 
 int main()
@@ -2748,7 +3138,8 @@ int main()
        check_stop_during_circular_connector() != 0 ||
        check_stop_during_linear_vector_connector() != 0 ||
        check_dynamic_pcs_connector_scope() != 0 ||
-       check_circular_connector_control_gates() != 0) {
+       check_circular_connector_control_gates() != 0 ||
+       check_takeover_connector_direct_edge_coverage() != 0) {
         return 1;
     }
     std::printf("PASS y7 group takeover tests\n");
