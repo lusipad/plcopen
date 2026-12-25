@@ -1,0 +1,483 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.15.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>plcopen: plcopen::core::adapters::Cia402IpcControlChannel类 参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">plcopen<span id="projectnumber">&#160;0.22.0</span>
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.15.0 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<script type="text/javascript">
+$(function() {
+  initMenu('',true,false,'search.php','搜索',true);
+  $(function() { init_search(); });
+});
+</script>
+<div id="main-nav"></div>
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" style="-moz-user-select:none;" 
+       class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+$(function(){initNavTree('classplcopen_1_1core_1_1adapters_1_1Cia402IpcControlChannel.html','','classplcopen_1_1core_1_1adapters_1_1Cia402IpcControlChannel-members'); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">plcopen::core::adapters::Cia402IpcControlChannel类 参考</div></div>
+</div><!--header-->
+<div class="contents">
+
+<p><code>#include &lt;<a class="el" href="cia402__fieldbus__bridge_8h_source.html">cia402_fieldbus_bridge.h</a>&gt;</code></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public 成员函数</h2></td></tr>
+<tr class="memitem:aff3c7c1fe01d305154356bf9bfbb9c63" id="r_aff3c7c1fe01d305154356bf9bfbb9c63"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aff3c7c1fe01d305154356bf9bfbb9c63">reset</a> () noexcept</td></tr>
+<tr class="memitem:a706cb965ae6714be040f139619779f3b" id="r_a706cb965ae6714be040f139619779f3b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a706cb965ae6714be040f139619779f3b">claim_executor</a> (std::uint64_t owner) noexcept</td></tr>
+<tr class="memitem:a85cd4efa27dd47950362552bd03de2e7" id="r_a85cd4efa27dd47950362552bd03de2e7"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a85cd4efa27dd47950362552bd03de2e7">claim_bus</a> (std::uint64_t owner) noexcept</td></tr>
+<tr class="memitem:a2b2bdd442bfa4d9640e0fb307f546474" id="r_a2b2bdd442bfa4d9640e0fb307f546474"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2b2bdd442bfa4d9640e0fb307f546474">has_executor</a> () const noexcept</td></tr>
+<tr class="memitem:afaf33bf573513499eb5822321ba826aa" id="r_afaf33bf573513499eb5822321ba826aa"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afaf33bf573513499eb5822321ba826aa">has_bus</a> () const noexcept</td></tr>
+<tr class="memitem:a23740523bd5a7545f8f0839b60e9eea8" id="r_a23740523bd5a7545f8f0839b60e9eea8"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a23740523bd5a7545f8f0839b60e9eea8">is_bus_owner</a> (std::uint64_t owner) const noexcept</td></tr>
+<tr class="memitem:a48b492e57c01cead5027e40716987bc1" id="r_a48b492e57c01cead5027e40716987bc1"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a48b492e57c01cead5027e40716987bc1">publish</a> (std::uint64_t executor_owner, const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402IpcControlFrame.html">Cia402IpcControlFrame</a> &amp;frame) noexcept</td></tr>
+<tr class="memitem:ab890380bb2e54a5d3f5bf2323edfd6c0" id="r_ab890380bb2e54a5d3f5bf2323edfd6c0"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab890380bb2e54a5d3f5bf2323edfd6c0">poll_latest</a> (std::uint64_t bus_owner, <a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402IpcControlFrame.html">Cia402IpcControlFrame</a> &amp;out, bool &amp;has_frame_out, std::size_t max_retries=<a class="el" href="#aae34a8b8c51abf5819f4cb60fa88693a">DefaultReadRetries</a>) const noexcept</td></tr>
+<tr class="memitem:affa8bc64f8f68059d81f46725301787a" id="r_affa8bc64f8f68059d81f46725301787a"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#affa8bc64f8f68059d81f46725301787a">read_latest</a> (std::uint64_t bus_owner, <a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402IpcControlFrame.html">Cia402IpcControlFrame</a> &amp;out, std::size_t max_retries=<a class="el" href="#aae34a8b8c51abf5819f4cb60fa88693a">DefaultReadRetries</a>) const noexcept</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
+静态 Public 属性</h2></td></tr>
+<tr class="memitem:a258a6b5699cb78522033c62ffbf7c507" id="r_a258a6b5699cb78522033c62ffbf7c507"><td class="memItemLeft" align="right" valign="top">static constexpr std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a258a6b5699cb78522033c62ffbf7c507">DefaultExecutorOwner</a> = 0x1003ULL</td></tr>
+<tr class="memitem:afd74d01d105ff33afb8cabac8b8fc40d" id="r_afd74d01d105ff33afb8cabac8b8fc40d"><td class="memItemLeft" align="right" valign="top">static constexpr std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afd74d01d105ff33afb8cabac8b8fc40d">DefaultBusOwner</a> = 0x2004ULL</td></tr>
+<tr class="memitem:aae34a8b8c51abf5819f4cb60fa88693a" id="r_aae34a8b8c51abf5819f4cb60fa88693a"><td class="memItemLeft" align="right" valign="top">static constexpr std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aae34a8b8c51abf5819f4cb60fa88693a">DefaultReadRetries</a> = 8U</td></tr>
+</table>
+<a name="details" id="details"></a><h2 id="header-details" class="groupheader">详细描述</h2>
+<div class="textblock">
+<p class="definition">在文件 <a class="el" href="cia402__fieldbus__bridge_8h_source.html">cia402_fieldbus_bridge.h</a> 第 <a class="el" href="cia402__fieldbus__bridge_8h_source.html#l00344">344</a> 行定义.</p>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">成员函数说明</h2>
+<a id="a85cd4efa27dd47950362552bd03de2e7" name="a85cd4efa27dd47950362552bd03de2e7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a85cd4efa27dd47950362552bd03de2e7">&#9670;&#160;</a></span>claim_bus()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::adapters::Cia402IpcControlChannel::claim_bus </td>
+          <td>(</td>
+          <td class="paramtype">std::uint64_t</td>          <td class="paramname"><span class="paramname"><em>owner</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cia402__fieldbus__bridge_8h_source.html">cia402_fieldbus_bridge.h</a> 第 <a class="el" href="cia402__fieldbus__bridge_8h_source.html#l00359">359</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a706cb965ae6714be040f139619779f3b" name="a706cb965ae6714be040f139619779f3b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a706cb965ae6714be040f139619779f3b">&#9670;&#160;</a></span>claim_executor()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::adapters::Cia402IpcControlChannel::claim_executor </td>
+          <td>(</td>
+          <td class="paramtype">std::uint64_t</td>          <td class="paramname"><span class="paramname"><em>owner</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cia402__fieldbus__bridge_8h_source.html">cia402_fieldbus_bridge.h</a> 第 <a class="el" href="cia402__fieldbus__bridge_8h_source.html#l00357">357</a> 行定义.</p>
+
+</div>
+</div>
+<a id="afaf33bf573513499eb5822321ba826aa" name="afaf33bf573513499eb5822321ba826aa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afaf33bf573513499eb5822321ba826aa">&#9670;&#160;</a></span>has_bus()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::adapters::Cia402IpcControlChannel::has_bus </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cia402__fieldbus__bridge_8h_source.html">cia402_fieldbus_bridge.h</a> 第 <a class="el" href="cia402__fieldbus__bridge_8h_source.html#l00366">366</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a2b2bdd442bfa4d9640e0fb307f546474" name="a2b2bdd442bfa4d9640e0fb307f546474"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2b2bdd442bfa4d9640e0fb307f546474">&#9670;&#160;</a></span>has_executor()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::adapters::Cia402IpcControlChannel::has_executor </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cia402__fieldbus__bridge_8h_source.html">cia402_fieldbus_bridge.h</a> 第 <a class="el" href="cia402__fieldbus__bridge_8h_source.html#l00364">364</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a23740523bd5a7545f8f0839b60e9eea8" name="a23740523bd5a7545f8f0839b60e9eea8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a23740523bd5a7545f8f0839b60e9eea8">&#9670;&#160;</a></span>is_bus_owner()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool plcopen::core::adapters::Cia402IpcControlChannel::is_bus_owner </td>
+          <td>(</td>
+          <td class="paramtype">std::uint64_t</td>          <td class="paramname"><span class="paramname"><em>owner</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cia402__fieldbus__bridge_8h_source.html">cia402_fieldbus_bridge.h</a> 第 <a class="el" href="cia402__fieldbus__bridge_8h_source.html#l00371">371</a> 行定义.</p>
+
+</div>
+</div>
+<a id="ab890380bb2e54a5d3f5bf2323edfd6c0" name="ab890380bb2e54a5d3f5bf2323edfd6c0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab890380bb2e54a5d3f5bf2323edfd6c0">&#9670;&#160;</a></span>poll_latest()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a> plcopen::core::adapters::Cia402IpcControlChannel::poll_latest </td>
+          <td>(</td>
+          <td class="paramtype">std::uint64_t</td>          <td class="paramname"><span class="paramname"><em>bus_owner</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402IpcControlFrame.html">Cia402IpcControlFrame</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>out</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool &amp;</td>          <td class="paramname"><span class="paramname"><em>has_frame_out</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::size_t</td>          <td class="paramname"><span class="paramname"><em>max_retries</em></span><span class="paramdefsep"> = </span><span class="paramdefval"><a class="el" href="#aae34a8b8c51abf5819f4cb60fa88693a">DefaultReadRetries</a></span>&#160;) const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cia402__fieldbus__bridge_8h_source.html">cia402_fieldbus_bridge.h</a> 第 <a class="el" href="cia402__fieldbus__bridge_8h_source.html#l00387">387</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a48b492e57c01cead5027e40716987bc1" name="a48b492e57c01cead5027e40716987bc1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a48b492e57c01cead5027e40716987bc1">&#9670;&#160;</a></span>publish()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a> plcopen::core::adapters::Cia402IpcControlChannel::publish </td>
+          <td>(</td>
+          <td class="paramtype">std::uint64_t</td>          <td class="paramname"><span class="paramname"><em>executor_owner</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402IpcControlFrame.html">Cia402IpcControlFrame</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>frame</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cia402__fieldbus__bridge_8h_source.html">cia402_fieldbus_bridge.h</a> 第 <a class="el" href="cia402__fieldbus__bridge_8h_source.html#l00376">376</a> 行定义.</p>
+
+</div>
+</div>
+<a id="affa8bc64f8f68059d81f46725301787a" name="affa8bc64f8f68059d81f46725301787a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#affa8bc64f8f68059d81f46725301787a">&#9670;&#160;</a></span>read_latest()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a> plcopen::core::adapters::Cia402IpcControlChannel::read_latest </td>
+          <td>(</td>
+          <td class="paramtype">std::uint64_t</td>          <td class="paramname"><span class="paramname"><em>bus_owner</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402IpcControlFrame.html">Cia402IpcControlFrame</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>out</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::size_t</td>          <td class="paramname"><span class="paramname"><em>max_retries</em></span><span class="paramdefsep"> = </span><span class="paramdefval"><a class="el" href="#aae34a8b8c51abf5819f4cb60fa88693a">DefaultReadRetries</a></span>&#160;) const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cia402__fieldbus__bridge_8h_source.html">cia402_fieldbus_bridge.h</a> 第 <a class="el" href="cia402__fieldbus__bridge_8h_source.html#l00417">417</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aff3c7c1fe01d305154356bf9bfbb9c63" name="aff3c7c1fe01d305154356bf9bfbb9c63"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aff3c7c1fe01d305154356bf9bfbb9c63">&#9670;&#160;</a></span>reset()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void plcopen::core::adapters::Cia402IpcControlChannel::reset </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cia402__fieldbus__bridge_8h_source.html">cia402_fieldbus_bridge.h</a> 第 <a class="el" href="cia402__fieldbus__bridge_8h_source.html#l00351">351</a> 行定义.</p>
+
+</div>
+</div>
+<a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">类成员变量说明</h2>
+<a id="afd74d01d105ff33afb8cabac8b8fc40d" name="afd74d01d105ff33afb8cabac8b8fc40d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afd74d01d105ff33afb8cabac8b8fc40d">&#9670;&#160;</a></span>DefaultBusOwner</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::uint64_t plcopen::core::adapters::Cia402IpcControlChannel::DefaultBusOwner = 0x2004ULL</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cia402__fieldbus__bridge_8h_source.html">cia402_fieldbus_bridge.h</a> 第 <a class="el" href="cia402__fieldbus__bridge_8h_source.html#l00348">348</a> 行定义.</p>
+
+</div>
+</div>
+<a id="a258a6b5699cb78522033c62ffbf7c507" name="a258a6b5699cb78522033c62ffbf7c507"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a258a6b5699cb78522033c62ffbf7c507">&#9670;&#160;</a></span>DefaultExecutorOwner</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::uint64_t plcopen::core::adapters::Cia402IpcControlChannel::DefaultExecutorOwner = 0x1003ULL</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cia402__fieldbus__bridge_8h_source.html">cia402_fieldbus_bridge.h</a> 第 <a class="el" href="cia402__fieldbus__bridge_8h_source.html#l00347">347</a> 行定义.</p>
+
+</div>
+</div>
+<a id="aae34a8b8c51abf5819f4cb60fa88693a" name="aae34a8b8c51abf5819f4cb60fa88693a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aae34a8b8c51abf5819f4cb60fa88693a">&#9670;&#160;</a></span>DefaultReadRetries</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::size_t plcopen::core::adapters::Cia402IpcControlChannel::DefaultReadRetries = 8U</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">在文件 <a class="el" href="cia402__fieldbus__bridge_8h_source.html">cia402_fieldbus_bridge.h</a> 第 <a class="el" href="cia402__fieldbus__bridge_8h_source.html#l00349">349</a> 行定义.</p>
+
+</div>
+</div>
+<hr/>该类的文档由以下文件生成:<ul>
+<li>core/adapters/<a class="el" href="cia402__fieldbus__bridge_8h_source.html">cia402_fieldbus_bridge.h</a></li>
+</ul>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="namespaceplcopen.html">plcopen</a></li><li class="navelem"><a href="namespaceplcopen_1_1core.html">core</a></li><li class="navelem"><a href="namespaceplcopen_1_1core_1_1adapters.html">adapters</a></li><li class="navelem"><a href="classplcopen_1_1core_1_1adapters_1_1Cia402IpcControlChannel.html">Cia402IpcControlChannel</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0 </li>
+  </ul>
+</div>
+</body>
+</html>

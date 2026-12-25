@@ -1,0 +1,26 @@
+var structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile =
+[
+    [ "assigned_rx_pdo", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#afcf6b53357474da01b8d4e829f1840ce", null ],
+    [ "assigned_tx_pdo", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#a22c94e0c709029ba34f2e9c1619bf65f", null ],
+    [ "config_version", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#a42d4a08440ba2598d95ce899cc9f2b48", null ],
+    [ "engineering_units_per_shaft_rev", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#a03b37deddc121fe44b47bc28c5cabf96", null ],
+    [ "expected_dc_cycle_ns", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#afb732e58aa0e08f20d8ae6993b902e1c", null ],
+    [ "expected_polarity", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#a614f5a8efee3d3be0a0a3f45512d9d86", null ],
+    [ "gear_motor_revolutions", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#aeaa9c3363f1042b26a2822910df7819d", null ],
+    [ "gear_shaft_revolutions", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#a83b5cc9927ba400ee6e38174b210772c", null ],
+    [ "max_revision", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#a0160ea0db2b0fcaca8758456192461cb", null ],
+    [ "min_revision", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#aee7c5f473f0047c84a6761f51bb037a9", null ],
+    [ "mode_display_source", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#aee863c8a592f34c30e6cb67dddb59406", null ],
+    [ "product_code", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#a9f7cdde3ed5ea7a6748d2b3dd08fd20d", null ],
+    [ "reference_counts_per_motor_rev", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#ae228183096d23552e5ed7b45e7e59bd8", null ],
+    [ "rx_byte_length", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#aa0fdddc2cbde8ad88a651d0999ca9814", null ],
+    [ "rx_default_bytes", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#ad5f66dfbe11393a40515c541d72a7034", null ],
+    [ "rx_entries", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#a5f6c0e7e9e227b7cbb299ef5912d65cd", null ],
+    [ "rx_entry_count", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#add93407e559887c46c6ea4269e45e439", null ],
+    [ "scale", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#aa9791bfd0848741608d16a4880362fe1", null ],
+    [ "tx_byte_length", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#a7d36cfbeb20cb13932e1439d943e3113", null ],
+    [ "tx_entries", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#a5a9a8305d3db74876cf1e7af2912a056", null ],
+    [ "tx_entry_count", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#ac07a781ef89c80d004e9d8ea8b45eb2b", null ],
+    [ "use_rx_default_bytes", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#a435e16e1fe282989b5d9e9328986b040", null ],
+    [ "vendor_id", "structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html#adb76167871b7ab4697705c34b2b2e311", null ]
+];

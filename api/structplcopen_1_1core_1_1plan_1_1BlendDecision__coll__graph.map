@@ -1,0 +1,21 @@
+<map id="plcopen::core::plan::BlendDecision" name="plcopen::core::plan::BlendDecision">
+<area shape="rect" id="Node000001" title=" " alt="" coords="792,292,937,337"/>
+<area shape="rect" id="Node000002" href="$structplcopen_1_1core_1_1geom_1_1PathSegment.html" title=" " alt="" coords="547,292,700,337"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="715,312,795,314,789,315,716,317"/>
+<area shape="rect" id="Node000003" href="$structplcopen_1_1core_1_1geom_1_1LineSegment.html" title=" " alt="" coords="277,64,430,109"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="394,116,598,291,593,292,392,121"/>
+<area shape="rect" id="Node000004" href="$structplcopen_1_1core_1_1geom_1_1Vec3.html" title=" " alt="" coords="5,292,159,337"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="83,276,91,226,108,167,121,138,137,111,157,86,181,65,209,53,240,50,270,53,301,62,296,64,270,59,240,55,211,58,184,70,161,90,141,114,125,141,113,169,97,227,89,277"/>
+<area shape="rect" id="Node000005" href="$structplcopen_1_1core_1_1geom_1_1ArcSegment.html" title=" " alt="" coords="277,196,430,241"/>
+<area shape="poly" id="edge5_Node000005_Node000004" title=" " alt="" coords="107,278,140,245,160,230,182,218,229,207,279,206,274,209,229,212,184,223,163,234,143,249,111,281"/>
+<area shape="rect" id="Node000006" href="$structplcopen_1_1core_1_1geom_1_1CubicBezierSegment.html" title=" " alt="" coords="271,292,436,337"/>
+<area shape="poly" id="edge7_Node000006_Node000004" title=" " alt="" coords="173,312,273,313,269,316,175,317"/>
+<area shape="rect" id="Node000007" href="$structplcopen_1_1core_1_1geom_1_1QuadraticBlendSegment.html" title=" " alt="" coords="260,381,447,426"/>
+<area shape="poly" id="edge9_Node000007_Node000004" title=" " alt="" coords="116,344,149,368,184,387,221,397,262,404,257,406,220,402,182,392,146,373,117,350"/>
+<area shape="rect" id="Node000008" href="$structplcopen_1_1core_1_1geom_1_1QuinticBlendSegment.html" title=" " alt="" coords="268,500,438,545"/>
+<area shape="poly" id="edge11_Node000008_Node000004" title=" " alt="" coords="88,350,99,398,116,451,144,502,162,524,184,542,212,553,242,556,273,551,299,546,305,545,274,556,242,561,210,559,181,547,158,528,139,505,111,453,94,399,86,355"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="433,244,561,291,556,292,433,249"/>
+<area shape="poly" id="edge6_Node000002_Node000006" title=" " alt="" coords="451,312,549,313,544,315,452,317"/>
+<area shape="poly" id="edge8_Node000002_Node000007" title=" " alt="" coords="437,373,556,336,551,338,439,378"/>
+<area shape="poly" id="edge10_Node000002_Node000008" title=" " alt="" coords="396,489,521,393,592,338,597,336,525,397,399,493"/>
+</map>

@@ -1,0 +1,11 @@
+<map id="core/adapters/cia402_dc_sync.h" name="core/adapters/cia402_dc_sync.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="110,5,268,50"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,98,90,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="154,50,84,92,82,88,149,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="114,98,179,126"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="180,49,162,86,158,82,175,52"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="202,98,261,126"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="201,48,220,85,215,83,199,53"/>
+<area shape="rect" id="Node000005" href="$error_8h.html" title=" " alt="" coords="285,98,362,126"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="225,48,292,90,287,90,224,53"/>
+</map>

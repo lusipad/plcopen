@@ -1,0 +1,20 @@
+<map id="core/adapters/feedback_guard.h" name="core/adapters/feedback_guard.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="170,5,344,50"/>
+<area shape="rect" id="Node000002" href="$cia402__axis__coordinator_8h.html" title=" " alt="" coords="179,98,336,143"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="258,63,260,98,255,97,257,68"/>
+<area shape="rect" id="Node000003" href="$cia402__fieldbus__bridge_8h.html" title=" " alt="" coords="5,376,163,421"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="162,150,136,168,111,192,99,214,89,238,80,290,79,338,83,376,78,376,74,338,75,289,84,237,94,212,107,189,132,164,166,146"/>
+<area shape="rect" id="Node000005" href="$cia402__pdo__replay_8h.html" title=" " alt="" coords="121,191,279,235"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="237,153,216,192,211,189,234,158"/>
+<area shape="rect" id="Node000006" href="$cia402__static__mapping_8h.html" title=" " alt="" coords="237,283,395,328"/>
+<area shape="poly" id="edge10_Node000002_Node000006" title=" " alt="" coords="277,154,293,190,307,239,315,284,310,282,302,240,288,192,276,159"/>
+<area shape="rect" id="Node000007" href="$virtual__cia402__axis_8h.html" title=" " alt="" coords="353,191,527,235"/>
+<area shape="poly" id="edge11_Node000002_Node000007" title=" " alt="" coords="315,147,399,189,394,191,315,153"/>
+<area shape="rect" id="Node000004" href="$cia402__single__axis__runner_8h.html" title=" " alt="" coords="108,469,292,513"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="124,428,175,468,170,469,122,433"/>
+<area shape="poly" id="edge5_Node000005_Node000003" title=" " alt="" coords="180,246,100,377,95,374,177,250"/>
+<area shape="poly" id="edge9_Node000005_Node000004" title=" " alt="" coords="202,250,203,469,197,468,198,252"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="239,242,291,282,286,283,239,247"/>
+<area shape="poly" id="edge7_Node000006_Node000003" title=" " alt="" coords="244,336,141,378,138,373,248,332"/>
+<area shape="poly" id="edge8_Node000006_Node000004" title=" " alt="" coords="297,340,215,470,211,467,292,342"/>
+</map>

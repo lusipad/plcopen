@@ -1,0 +1,25 @@
+<map id="core/adapters/cia402.h" name="core/adapters/cia402.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="70,5,240,33"/>
+<area shape="rect" id="Node000002" href="$cia402__axis__coordinator_8h.html" title=" " alt="" coords="160,81,318,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="179,41,219,80,214,81,180,47"/>
+<area shape="rect" id="Node000003" href="$cia402__fieldbus__bridge_8h.html" title=" " alt="" coords="44,359,202,404"/>
+<area shape="poly" id="edge12_Node000001_Node000003" title=" " alt="" coords="148,45,126,162,117,236,116,311,122,359,117,359,111,311,112,236,120,162,147,50"/>
+<area shape="rect" id="Node000004" href="$cia402__single__axis__runner_8h.html" title=" " alt="" coords="89,452,272,496"/>
+<area shape="poly" id="edge13_Node000001_Node000004" title=" " alt="" coords="118,44,85,70,49,105,21,147,13,170,10,195,10,290,10,351,17,375,34,402,65,429,103,450,98,452,62,434,30,405,12,377,5,351,4,290,4,195,8,169,16,144,45,101,82,66,121,39"/>
+<area shape="rect" id="Node000008" href="$virtual__cia402__slave_8h.html" title=" " alt="" coords="367,81,541,126"/>
+<area shape="poly" id="edge14_Node000001_Node000008" title=" " alt="" coords="217,35,377,79,372,82,218,40"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="184,137,167,154,151,175,132,223,123,274,121,321,123,359,118,358,116,321,118,273,127,221,146,172,163,151,187,133"/>
+<area shape="rect" id="Node000005" href="$cia402__pdo__replay_8h.html" title=" " alt="" coords="160,174,318,218"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="240,139,242,174,237,173,238,144"/>
+<area shape="rect" id="Node000006" href="$cia402__static__mapping_8h.html" title=" " alt="" coords="276,266,434,311"/>
+<area shape="poly" id="edge10_Node000002_Node000006" title=" " alt="" coords="291,132,314,151,332,172,344,196,351,221,357,267,352,265,346,222,339,198,328,175,310,154,291,137"/>
+<area shape="rect" id="Node000007" href="$virtual__cia402__axis_8h.html" title=" " alt="" coords="392,174,566,218"/>
+<area shape="poly" id="edge11_Node000002_Node000007" title=" " alt="" coords="311,129,424,172,419,174,311,134"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="146,414,170,452,164,451,143,419"/>
+<area shape="poly" id="edge5_Node000005_Node000003" title=" " alt="" coords="220,230,139,360,134,357,215,233"/>
+<area shape="poly" id="edge9_Node000005_Node000004" title=" " alt="" coords="240,232,234,313,227,359,216,405,195,453,191,449,211,403,222,358,229,313,237,236"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="279,225,330,265,325,266,278,230"/>
+<area shape="poly" id="edge7_Node000006_Node000003" title=" " alt="" coords="283,319,180,361,177,356,287,315"/>
+<area shape="poly" id="edge8_Node000006_Node000004" title=" " alt="" coords="332,321,260,406,208,453,205,449,256,402,327,324"/>
+<area shape="poly" id="edge15_Node000008_Node000007" title=" " alt="" coords="465,138,476,174,471,173,463,143"/>
+</map>

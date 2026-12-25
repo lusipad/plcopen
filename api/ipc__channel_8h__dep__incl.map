@@ -1,0 +1,10 @@
+<map id="core/rt/ipc_channel.h" name="core/rt/ipc_channel.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="19,5,175,33"/>
+<area shape="rect" id="Node000002" href="$cia402__fieldbus__bridge_8h.html" title=" " alt="" coords="18,157,176,201"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="72,47,63,63,54,82,52,101,57,120,79,155,74,157,52,122,47,101,49,80,59,60,74,42"/>
+<area shape="rect" id="Node000004" href="$ipc__transport_8h.html" title=" " alt="" coords="63,81,275,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="120,42,159,80,154,81,120,47"/>
+<area shape="rect" id="Node000003" href="$cia402__single__axis__runner_8h.html" title=" " alt="" coords="5,249,189,294"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="99,215,100,250,94,248,95,219"/>
+<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="146,123,118,158,114,154,149,118"/>
+</map>

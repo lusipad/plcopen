@@ -1,0 +1,18 @@
+<map id="core/adapters/cia402_axis_coordinator.h" name="core/adapters/cia402_axis_coordinator.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="179,5,336,50"/>
+<area shape="rect" id="Node000002" href="$cia402__fieldbus__bridge_8h.html" title=" " alt="" coords="5,283,163,328"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="162,57,136,75,111,100,99,122,89,146,80,197,79,245,83,284,78,283,74,245,75,196,84,144,94,119,107,96,132,71,166,53"/>
+<area shape="rect" id="Node000004" href="$cia402__pdo__replay_8h.html" title=" " alt="" coords="121,98,279,143"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="237,61,216,99,211,96,234,65"/>
+<area shape="rect" id="Node000005" href="$cia402__static__mapping_8h.html" title=" " alt="" coords="237,191,395,235"/>
+<area shape="poly" id="edge9_Node000001_Node000005" title=" " alt="" coords="277,61,293,97,307,147,315,191,310,190,302,148,288,99,276,66"/>
+<area shape="rect" id="Node000006" href="$virtual__cia402__axis_8h.html" title=" " alt="" coords="353,98,527,143"/>
+<area shape="poly" id="edge10_Node000001_Node000006" title=" " alt="" coords="315,55,399,97,394,98,315,60"/>
+<area shape="rect" id="Node000003" href="$cia402__single__axis__runner_8h.html" title=" " alt="" coords="108,376,292,421"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="124,335,175,375,170,376,122,340"/>
+<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="180,154,100,285,95,282,177,158"/>
+<area shape="poly" id="edge8_Node000004_Node000003" title=" " alt="" coords="202,157,203,376,197,375,198,160"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="239,149,291,190,286,191,239,155"/>
+<area shape="poly" id="edge6_Node000005_Node000002" title=" " alt="" coords="244,243,141,285,138,280,248,239"/>
+<area shape="poly" id="edge7_Node000005_Node000003" title=" " alt="" coords="297,248,215,378,211,374,292,249"/>
+</map>

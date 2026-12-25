@@ -1,0 +1,180 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.15.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>plcopen: core/adapters/cia402_dc_sync.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">plcopen<span id="projectnumber">&#160;0.22.0</span>
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.15.0 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<script type="text/javascript">
+$(function() {
+  initMenu('',true,false,'search.php','搜索',true);
+  $(function() { init_search(); });
+});
+</script>
+<div id="main-nav"></div>
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" style="-moz-user-select:none;" 
+       class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+$(function(){initNavTree('cia402__dc__sync_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">cia402_dc_sync.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+<div class="textblock"><code>#include &lt;algorithm&gt;</code><br />
+<code>#include &lt;cstdint&gt;</code><br />
+<code>#include &lt;limits&gt;</code><br />
+<code>#include &quot;<a class="el" href="error_8h_source.html">rt/error.h</a>&quot;</code><br />
+</div><div class="textblock"><div class="dynheader">
+cia402_dc_sync.h 的引用(Include)关系图:</div>
+<div class="dyncontent">
+<div class="center"><img src="cia402__dc__sync_8h__incl.png" border="0" usemap="#acore_2adapters_2cia402__dc__sync_8h" loading="lazy" alt=""/></div>
+<map name="acore_2adapters_2cia402__dc__sync_8h" id="acore_2adapters_2cia402__dc__sync_8h">
+<area shape="rect" title=" " alt="" coords="110,5,268,50"/>
+<area shape="rect" title=" " alt="" coords="5,98,90,126"/>
+<area shape="poly" title=" " alt="" coords="154,50,84,92,82,88,149,51"/>
+<area shape="rect" title=" " alt="" coords="114,98,179,126"/>
+<area shape="poly" title=" " alt="" coords="180,49,162,86,158,82,175,52"/>
+<area shape="rect" title=" " alt="" coords="202,98,261,126"/>
+<area shape="poly" title=" " alt="" coords="201,48,220,85,215,83,199,53"/>
+<area shape="rect" href="error_8h.html" title=" " alt="" coords="285,98,362,126"/>
+<area shape="poly" title=" " alt="" coords="225,48,292,90,287,90,224,53"/>
+</map>
+</div>
+</div><div class="textblock"><div class="dynheader">
+此图展示该文件被哪些文件直接或间接地引用了:</div>
+<div class="dyncontent">
+<div class="center"><img src="cia402__dc__sync_8h__dep__incl.png" border="0" usemap="#acore_2adapters_2cia402__dc__sync_8hdep" loading="lazy" alt=""/></div>
+<map name="acore_2adapters_2cia402__dc__sync_8hdep" id="acore_2adapters_2cia402__dc__sync_8hdep">
+<area shape="rect" title=" " alt="" coords="18,5,176,50"/>
+<area shape="rect" href="cia402__single__axis__runner_8h.html" title=" " alt="" coords="5,98,189,143"/>
+<area shape="poly" title=" " alt="" coords="99,64,100,99,94,97,95,68"/>
+</map>
+</div>
+</div>
+<p><a href="cia402__dc__sync_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+类</h2></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3ADcPhaseServoConfig" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3ADcPhaseServoConfig"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1DcPhaseServoConfig.html">plcopen::core::adapters::DcPhaseServoConfig</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3ADcPhaseStepOutput" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3ADcPhaseStepOutput"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1DcPhaseStepOutput.html">plcopen::core::adapters::DcPhaseStepOutput</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3ADcPhaseServo" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3ADcPhaseServo"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplcopen_1_1core_1_1adapters_1_1DcPhaseServo.html">plcopen::core::adapters::DcPhaseServo</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3AFieldbusCycleMonitorConfig" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3AFieldbusCycleMonitorConfig"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1FieldbusCycleMonitorConfig.html">plcopen::core::adapters::FieldbusCycleMonitorConfig</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3AFieldbusCycleSample" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3AFieldbusCycleSample"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1FieldbusCycleSample.html">plcopen::core::adapters::FieldbusCycleSample</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3AFieldbusCycleSummary" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3AFieldbusCycleSummary"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1FieldbusCycleSummary.html">plcopen::core::adapters::FieldbusCycleSummary</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3AFieldbusCycleMonitor" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3AFieldbusCycleMonitor"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplcopen_1_1core_1_1adapters_1_1FieldbusCycleMonitor.html">plcopen::core::adapters::FieldbusCycleMonitor</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
+命名空间</h2></td></tr>
+<tr class="memitem:plcopen" id="r_plcopen"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen.html">plcopen</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore" id="r_plcopen_3A_3Acore"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core.html">plcopen::core</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters" id="r_plcopen_3A_3Acore_3A_3Aadapters"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html">plcopen::core::adapters</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3Adetail" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3Adetail"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1detail.html">plcopen::core::adapters::detail</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a6ff7bb8692c4c8071885d5306b269de2" id="r_a6ff7bb8692c4c8071885d5306b269de2"><td class="memItemLeft" align="right" valign="top">constexpr std::int64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1detail.html#a6ff7bb8692c4c8071885d5306b269de2">plcopen::core::adapters::detail::clamp_i64</a> (std::int64_t value, std::int64_t low, std::int64_t high) noexcept</td></tr>
+<tr class="memitem:a3c2e346c8d2c721e6d7a22fbba013b48" id="r_a3c2e346c8d2c721e6d7a22fbba013b48"><td class="memItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1detail.html#a3c2e346c8d2c721e6d7a22fbba013b48">plcopen::core::adapters::detail::checked_sub_i64</a> (std::int64_t lhs, std::int64_t rhs, std::int64_t &amp;out) noexcept</td></tr>
+<tr class="memitem:a5a487aa8fcf158e6b1fb1612436274ab" id="r_a5a487aa8fcf158e6b1fb1612436274ab"><td class="memItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1detail.html#a5a487aa8fcf158e6b1fb1612436274ab">plcopen::core::adapters::detail::checked_abs_i64</a> (std::int64_t value, std::int64_t &amp;out) noexcept</td></tr>
+<tr class="memitem:af39509d485678573b09387a169e98aa6" id="r_af39509d485678573b09387a169e98aa6"><td class="memItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1detail.html#af39509d485678573b09387a169e98aa6">plcopen::core::adapters::detail::valid_dc_period_and_offset</a> (std::int64_t period_ns, std::int64_t target_offset_ns) noexcept</td></tr>
+<tr class="memitem:a1c0f5b7af0586bd8ece88dd0600b3258" id="r_a1c0f5b7af0586bd8ece88dd0600b3258"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a1c0f5b7af0586bd8ece88dd0600b3258">plcopen::core::adapters::wrap_dc_phase_error_ns</a> (std::int64_t slave_dc_ns, std::int64_t target_offset_ns, std::int64_t period_ns, std::int64_t &amp;out_error_ns) noexcept</td></tr>
+<tr class="memitem:a9691910368d12579a02c755d8c5452df" id="r_a9691910368d12579a02c755d8c5452df"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; std::int64_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a9691910368d12579a02c755d8c5452df">plcopen::core::adapters::wrap_dc_phase_error_ns</a> (std::int64_t slave_dc_ns, std::int64_t target_offset_ns, std::int64_t period_ns) noexcept</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+变量</h2></td></tr>
+<tr class="memitem:a30f58f352156c508865d96d9f787f241" id="r_a30f58f352156c508865d96d9f787f241"><td class="memItemLeft" align="right" valign="top">constexpr std::int64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a30f58f352156c508865d96d9f787f241">plcopen::core::adapters::DcSyncMinPeriodNs</a> = 100000LL</td></tr>
+<tr class="memitem:a39a8773cf022e0699b3c2c02812b0076" id="r_a39a8773cf022e0699b3c2c02812b0076"><td class="memItemLeft" align="right" valign="top">constexpr std::int64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a39a8773cf022e0699b3c2c02812b0076">plcopen::core::adapters::DcSyncMaxPeriodNs</a> = 100000000LL</td></tr>
+<tr class="memitem:aa6bbff0866325194719caa8232eec52e" id="r_aa6bbff0866325194719caa8232eec52e"><td class="memItemLeft" align="right" valign="top">constexpr std::int64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#aa6bbff0866325194719caa8232eec52e">plcopen::core::adapters::DcSyncDefaultPeriodNs</a> = 1000000LL</td></tr>
+<tr class="memitem:a03f61887bf89df44a509a501e7b6d321" id="r_a03f61887bf89df44a509a501e7b6d321"><td class="memItemLeft" align="right" valign="top">constexpr std::int64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a03f61887bf89df44a509a501e7b6d321">plcopen::core::adapters::DcSyncMaxKpPermille</a> = 1000LL</td></tr>
+<tr class="memitem:a560ac3fb271d3e574a32d864095ec8b0" id="r_a560ac3fb271d3e574a32d864095ec8b0"><td class="memItemLeft" align="right" valign="top">constexpr std::int64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a560ac3fb271d3e574a32d864095ec8b0">plcopen::core::adapters::DcSyncMaxKiPpm</a> = 200000LL</td></tr>
+<tr class="memitem:a72706c00fcd6c805b61a3da3779b16f3" id="r_a72706c00fcd6c805b61a3da3779b16f3"><td class="memItemLeft" align="right" valign="top">constexpr std::uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a72706c00fcd6c805b61a3da3779b16f3">plcopen::core::adapters::DcSyncMaxLockConfirmCycles</a> = 1024U</td></tr>
+</table>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_4270bfced15e0e73154b13468c7c9ad9.html">core</a></li><li class="navelem"><a href="dir_2de2c6b291aafe16d0a7cd4acdaee2ee.html">adapters</a></li><li class="navelem"><a href="cia402__dc__sync_8h.html">cia402_dc_sync.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0 </li>
+  </ul>
+</div>
+</body>
+</html>

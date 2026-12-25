@@ -1,0 +1,7 @@
+<map id="plcopen::core::adapters::Cia402CoordinatorConfig" name="plcopen::core::adapters::Cia402CoordinatorConfig">
+<area shape="rect" id="Node000001" title=" " alt="" coords="272,40,463,85"/>
+<area shape="rect" id="Node000002" href="$structplcopen_1_1core_1_1adapters_1_1Cia402PositionScale.html" title=" " alt="" coords="5,5,179,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="194,38,274,50,268,51,194,43"/>
+<area shape="rect" id="Node000003" href="$structplcopen_1_1core_1_1adapters_1_1FeedbackGuardConfig.html" title=" " alt="" coords="5,75,179,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="194,82,247,75,274,75,268,75,248,81,194,87"/>
+</map>

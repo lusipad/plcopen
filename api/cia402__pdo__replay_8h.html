@@ -1,0 +1,296 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.15.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>plcopen: core/adapters/cia402_pdo_replay.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">plcopen<span id="projectnumber">&#160;0.22.0</span>
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.15.0 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<script type="text/javascript">
+$(function() {
+  initMenu('',true,false,'search.php','搜索',true);
+  $(function() { init_search(); });
+});
+</script>
+<div id="main-nav"></div>
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" style="-moz-user-select:none;" 
+       class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+$(function(){initNavTree('cia402__pdo__replay_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">cia402_pdo_replay.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+<div class="textblock"><code>#include &lt;cstddef&gt;</code><br />
+<code>#include &lt;cstdint&gt;</code><br />
+<code>#include &lt;cstring&gt;</code><br />
+<code>#include &quot;<a class="el" href="cia402__axis__coordinator_8h_source.html">adapters/cia402_axis_coordinator.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="error_8h_source.html">rt/error.h</a>&quot;</code><br />
+</div><div class="textblock"><div class="dynheader">
+cia402_pdo_replay.h 的引用(Include)关系图:</div>
+<div class="dyncontent">
+<div class="center"><img src="cia402__pdo__replay_8h__incl.png" border="0" usemap="#acore_2adapters_2cia402__pdo__replay_8h" loading="lazy" alt=""/></div>
+<map name="acore_2adapters_2cia402__pdo__replay_8h" id="acore_2adapters_2cia402__pdo__replay_8h">
+<area shape="rect" title=" " alt="" coords="2009,5,2167,50"/>
+<area shape="rect" title=" " alt="" coords="2053,737,2123,765"/>
+<area shape="poly" title=" " alt="" coords="2127,48,2165,75,2202,110,2231,153,2240,177,2243,203,2243,601,2240,624,2232,645,2205,681,2169,711,2132,733,2131,728,2166,706,2201,678,2227,642,2235,623,2237,601,2237,203,2234,179,2226,155,2198,113,2161,79,2126,53"/>
+<area shape="rect" title=" " alt="" coords="338,737,403,765"/>
+<area shape="poly" title=" " alt="" coords="2006,32,1535,52,1208,67,865,86,539,110,265,137,158,153,77,169,25,187,12,195,8,204,8,601,10,613,17,624,43,647,81,667,128,686,232,717,325,741,320,741,231,723,126,691,79,672,39,651,13,627,5,615,3,601,3,203,8,192,22,182,75,164,157,148,265,132,539,104,864,81,1208,61,1535,46,2011,31"/>
+<area shape="rect" title=" " alt="" coords="2278,106,2343,134"/>
+<area shape="poly" title=" " alt="" coords="2142,48,2267,100,2262,100,2141,53"/>
+<area shape="rect" href="cia402__axis__coordinator_8h.html" title=" " alt="" coords="1368,98,1528,143"/>
+<area shape="poly" title=" " alt="" coords="2006,41,1543,108,1542,103,2011,39"/>
+<area shape="rect" href="error_8h.html" title=" " alt="" coords="1321,737,1399,765"/>
+<area shape="poly" title=" " alt="" coords="2090,48,2091,203,2091,517,2087,556,2075,588,2056,613,2032,632,1969,662,1893,692,1852,704,1798,715,1666,732,1415,750,1414,745,1665,727,1797,710,1851,699,1891,687,1967,657,2029,628,2052,609,2070,585,2081,555,2085,517,2085,203,2086,53"/>
+<area shape="poly" title=" " alt="" coords="1528,125,1745,147,1851,165,1894,176,1926,188,1954,204,1973,220,2007,265,2056,334,2088,392,2099,422,2106,456,2109,538,2093,724,2089,720,2104,538,2101,456,2094,424,2084,394,2051,336,2003,268,1969,223,1951,208,1924,193,1893,181,1850,171,1744,153,1528,130"/>
+<area shape="poly" title=" " alt="" coords="1365,124,1073,137,884,148,691,163,511,183,360,209,302,224,258,241,230,260,224,269,221,279,221,601,224,623,232,642,258,678,293,706,330,730,324,730,290,711,254,681,227,645,219,624,216,601,216,279,219,267,227,256,256,237,301,219,359,204,510,178,691,158,884,142,1073,132,1370,123"/>
+<area shape="rect" title=" " alt="" coords="1289,662,1351,689"/>
+<area shape="poly" title=" " alt="" coords="1528,135,1625,158,1725,190,1769,209,1804,230,1828,253,1835,266,1837,279,1837,357,1831,397,1813,424,1786,440,1753,450,1673,465,1631,476,1591,496,1457,582,1351,655,1349,650,1454,578,1588,491,1629,471,1672,460,1751,445,1784,435,1809,420,1826,395,1832,357,1832,279,1830,268,1824,257,1801,235,1766,214,1723,195,1623,163,1528,140"/>
+<area shape="rect" href="cia402_8h.html" title=" " alt="" coords="43,266,181,294"/>
+<area shape="poly" title=" " alt="" coords="1365,124,1091,131,727,143,391,163,270,177,228,185,201,193,180,205,161,221,132,255,127,252,157,217,177,201,199,188,227,180,270,172,391,158,726,138,1091,126,1370,122"/>
+<area shape="rect" href="feedback__guard_8h.html" title=" " alt="" coords="1213,191,1411,218"/>
+<area shape="poly" title=" " alt="" coords="1414,142,1348,185,1345,180,1410,145"/>
+<area shape="rect" href="servo_8h.html" title=" " alt="" coords="1111,266,1241,294"/>
+<area shape="poly" title=" " alt="" coords="1365,125,1326,134,1282,146,1240,165,1203,193,1193,205,1187,220,1179,253,1175,249,1182,219,1189,203,1199,189,1237,161,1280,141,1325,129,1371,124"/>
+<area shape="rect" href="state_8h.html" title=" " alt="" coords="1038,342,1135,370"/>
+<area shape="poly" title=" " alt="" coords="1449,141,1443,181,1436,201,1425,220,1397,250,1365,275,1329,296,1292,313,1217,337,1151,350,1150,345,1216,332,1290,308,1327,291,1362,271,1393,246,1421,217,1431,199,1438,180,1445,145"/>
+<area shape="poly" title=" " alt="" coords="1528,126,1663,142,1740,155,1814,171,1882,191,1937,215,1959,229,1975,244,1986,261,1989,279,1989,517,1987,552,1980,581,1968,606,1952,627,1932,646,1907,662,1846,692,1810,704,1762,714,1643,731,1414,750,1414,744,1642,726,1761,709,1809,699,1844,687,1904,657,1928,641,1948,624,1964,603,1975,579,1982,551,1984,517,1984,279,1981,263,1971,248,1956,233,1935,220,1880,196,1813,176,1739,160,1663,147,1528,131"/>
+<area shape="poly" title=" " alt="" coords="116,292,134,352,140,391,143,430,143,601,148,630,161,656,182,677,207,695,267,723,325,741,320,741,265,728,205,700,178,681,157,659,143,632,137,601,137,430,135,391,128,353,116,297"/>
+<area shape="poly" title=" " alt="" coords="1210,211,955,226,643,253,499,273,381,296,335,309,300,324,279,339,272,355,272,601,279,638,297,672,320,702,345,728,339,726,316,705,292,675,274,640,267,601,267,354,275,336,298,319,333,304,379,291,499,267,643,248,955,221,1215,209"/>
+<area shape="poly" title=" " alt="" coords="1322,216,1354,275,1368,314,1373,354,1373,517,1370,554,1361,590,1336,650,1332,646,1356,588,1364,553,1368,517,1368,355,1363,315,1350,277,1320,221"/>
+<area shape="poly" title=" " alt="" coords="1290,218,1215,261,1212,256,1285,220"/>
+<area shape="poly" title=" " alt="" coords="1309,217,1289,257,1274,278,1255,296,1204,326,1152,344,1150,339,1202,321,1252,292,1270,274,1284,254,1305,220"/>
+<area shape="poly" title=" " alt="" coords="1402,216,1559,245,1648,266,1735,290,1814,319,1878,351,1903,369,1922,388,1934,409,1939,430,1939,517,1936,551,1930,579,1919,603,1903,623,1861,658,1805,692,1774,705,1731,716,1624,733,1510,744,1414,750,1414,745,1509,739,1623,728,1730,711,1772,700,1803,687,1858,653,1899,619,1914,600,1925,577,1931,550,1933,517,1933,430,1929,411,1918,392,1900,373,1875,356,1812,324,1733,295,1646,271,1558,251,1402,222"/>
+<area shape="poly" title=" " alt="" coords="1241,290,1358,314,1507,354,1588,381,1670,413,1751,449,1827,491,1891,531,1939,565,1983,604,2034,660,2058,692,2077,725,2072,723,2053,695,2030,663,1979,608,1936,569,1888,535,1824,496,1748,454,1668,418,1587,386,1506,360,1356,319,1242,295"/>
+<area shape="poly" title=" " alt="" coords="1162,293,1116,334,1113,330,1158,296"/>
+<area shape="poly" title=" " alt="" coords="1108,283,908,293,784,302,659,317,547,337,499,350,458,365,426,382,405,401,396,421,399,445,438,531,459,565,483,593,510,618,542,641,626,687,684,706,762,721,854,732,955,739,1154,747,1308,750,1303,750,1153,752,955,744,854,737,761,726,682,711,624,692,539,646,507,622,479,597,455,568,434,534,393,446,390,421,401,398,423,378,456,360,497,345,546,332,659,311,783,297,908,288,1113,281"/>
+<area shape="poly" title=" " alt="" coords="1135,354,1225,357,1343,366,1475,384,1542,398,1606,415,1682,443,1755,480,1825,523,1889,568,1997,657,2068,727,2063,725,1993,661,1886,573,1822,527,1752,485,1680,448,1605,420,1540,403,1474,390,1343,372,1225,363,1136,360"/>
+<area shape="poly" title=" " alt="" coords="1035,359,881,365,679,376,495,393,432,405,410,412,398,420,371,452,354,490,345,532,343,575,345,618,350,658,364,723,360,721,345,659,339,619,337,575,340,531,349,489,367,449,394,416,408,407,430,400,495,388,678,370,881,360,1040,357"/>
+<area shape="poly" title=" " alt="" coords="1106,367,1150,401,1205,450,1260,512,1284,548,1304,585,1314,616,1319,648,1315,644,1309,617,1299,587,1280,550,1256,516,1201,454,1147,405,1105,373"/>
+<area shape="rect" title=" " alt="" coords="728,737,784,765"/>
+<area shape="poly" title=" " alt="" coords="1035,357,972,362,890,370,801,389,758,403,717,420,625,467,588,489,557,513,529,541,503,573,479,613,456,663,451,676,455,688,472,701,498,712,567,729,645,740,716,748,710,748,645,745,566,734,496,717,469,705,451,691,446,676,451,661,475,611,499,570,525,537,553,509,585,485,622,462,715,415,756,398,800,384,889,365,971,356,1040,356"/>
+<area shape="rect" href="exec_2sync_8h.html" title=" " alt="" coords="1601,502,1698,530"/>
+<area shape="poly" title=" " alt="" coords="1134,368,1591,497,1585,498,1133,373"/>
+<area shape="poly" title=" " alt="" coords="1035,357,955,364,906,371,854,383,804,401,756,424,713,455,678,495,645,547,624,595,621,618,624,641,634,664,651,687,663,696,684,703,749,716,835,726,935,734,1142,743,1308,749,1303,749,1142,749,934,739,834,732,748,721,683,708,661,700,648,691,629,667,619,642,616,618,619,593,640,544,674,492,710,451,753,420,802,396,853,378,905,366,954,359,1040,356"/>
+<area shape="rect" href="static__vector_8h.html" title=" " alt="" coords="1662,662,1792,689"/>
+<area shape="poly" title=" " alt="" coords="1135,354,1246,359,1318,366,1396,377,1477,394,1559,418,1638,450,1712,491,1739,511,1758,530,1771,554,1783,585,1786,600,1782,615,1771,635,1755,654,1753,649,1767,632,1778,613,1780,600,1777,587,1766,556,1753,533,1736,515,1709,496,1636,455,1557,423,1476,400,1395,382,1317,371,1246,364,1136,359"/>
+<area shape="rect" href="profile1d_8h.html" title=" " alt="" coords="914,586,1030,614"/>
+<area shape="poly" title=" " alt="" coords="1083,369,986,574,983,570,1078,372"/>
+<area shape="rect" href="time__optimal_8h.html" title=" " alt="" coords="713,502,858,530"/>
+<area shape="poly" title=" " alt="" coords="1035,358,992,364,939,374,886,392,838,420,823,434,811,452,795,489,791,485,806,449,819,431,834,416,884,387,938,369,991,359,1040,357"/>
+<area shape="rect" href="units_8h.html" title=" " alt="" coords="408,418,488,445"/>
+<area shape="poly" title=" " alt="" coords="1035,361,808,383,658,399,507,420,504,421,502,416,506,415,658,394,808,378,1040,360"/>
+<area shape="rect" href="filter_8h.html" title=" " alt="" coords="848,418,960,445"/>
+<area shape="poly" title=" " alt="" coords="1056,369,951,414,949,409,1052,371"/>
+<area shape="poly" title=" " alt="" coords="1674,527,1781,584,2053,730,2048,729,1779,588,1673,533"/>
+<area shape="poly" title=" " alt="" coords="1634,529,1571,572,1492,616,1427,643,1367,663,1366,658,1425,638,1490,611,1569,567,1628,531"/>
+<area shape="rect" href="geometry_8h.html" title=" " alt="" coords="1611,586,1746,614"/>
+<area shape="poly" title=" " alt="" coords="1655,528,1671,573,1667,570,1653,532"/>
+<area shape="poly" title=" " alt="" coords="1641,529,1576,604,1529,649,1478,691,1442,714,1406,733,1404,728,1439,710,1474,687,1525,645,1572,600,1636,531"/>
+<area shape="poly" title=" " alt="" coords="1688,527,1728,550,1747,565,1761,585,1766,601,1764,619,1749,651,1746,646,1759,617,1761,602,1756,587,1743,569,1725,554,1687,533"/>
+<area shape="poly" title=" " alt="" coords="1715,612,2041,732,2036,732,1714,617"/>
+<area shape="poly" title=" " alt="" coords="1613,613,1367,664,1367,664,1366,659,1366,659,1608,613"/>
+<area shape="rect" title=" " alt="" coords="1379,662,1464,689"/>
+<area shape="poly" title=" " alt="" coords="1635,614,1479,661,1478,655,1630,615"/>
+<area shape="poly" title=" " alt="" coords="1672,613,1640,653,1618,674,1593,692,1549,713,1501,729,1414,747,1414,741,1500,724,1547,708,1591,687,1615,670,1636,650,1667,615"/>
+<area shape="poly" title=" " alt="" coords="1688,612,1712,650,1707,648,1686,617"/>
+<area shape="poly" title=" " alt="" coords="1792,687,2041,740,2036,740,1791,693"/>
+<area shape="poly" title=" " alt="" coords="1662,684,799,749,799,744,1660,679"/>
+<area shape="poly" title=" " alt="" coords="1664,690,1414,742,1414,736,1658,690"/>
+<area shape="rect" title=" " alt="" coords="1681,737,1772,765"/>
+<area shape="poly" title=" " alt="" coords="1729,688,1729,723,1725,720,1725,692"/>
+<area shape="poly" title=" " alt="" coords="948,613,863,654,755,692,663,714,570,730,419,748,418,743,569,725,662,708,754,687,861,649,943,615"/>
+<area shape="poly" title=" " alt="" coords="1030,611,1276,664,1271,664,1030,616"/>
+<area shape="poly" title=" " alt="" coords="992,612,1052,649,1129,687,1222,717,1309,740,1304,740,1221,722,1127,692,1050,653,991,617"/>
+<area shape="poly" title=" " alt="" coords="1030,604,1649,666,1643,667,1030,609"/>
+<area shape="rect" href="cycle_8h.html" title=" " alt="" coords="662,662,743,689"/>
+<area shape="poly" title=" " alt="" coords="926,614,759,662,758,657,921,615"/>
+<area shape="poly" title=" " alt="" coords="664,686,419,742,418,737,659,686"/>
+<area shape="poly" title=" " alt="" coords="773,529,679,605,613,651,543,692,479,719,419,739,418,734,477,714,540,687,610,646,675,601,768,531"/>
+<area shape="poly" title=" " alt="" coords="797,527,842,570,871,593,904,611,952,630,1003,644,1106,663,1200,671,1276,675,1271,675,1199,676,1105,668,1002,649,951,635,902,616,868,597,838,574,796,532"/>
+<area shape="poly" title=" " alt="" coords="785,528,782,562,782,605,791,650,801,670,815,687,840,699,887,709,1024,726,1179,738,1308,748,1303,747,1178,743,1023,731,886,714,838,704,812,691,797,673,786,652,777,606,776,562,781,532"/>
+<area shape="poly" title=" " alt="" coords="816,527,931,579,925,579,815,533"/>
+<area shape="poly" title=" " alt="" coords="781,528,718,650,715,646,776,531"/>
+<area shape="poly" title=" " alt="" coords="437,444,420,469,405,494,387,556,377,619,373,677,372,723,367,720,367,676,371,618,381,555,400,492,415,466,433,448"/>
+<area shape="poly" title=" " alt="" coords="845,442,765,462,720,477,677,496,632,522,588,551,507,616,440,679,393,728,390,724,437,675,504,612,585,547,629,517,675,491,718,472,764,457,850,440"/>
+<area shape="poly" title=" " alt="" coords="960,430,1013,434,1074,444,1137,462,1195,491,1235,526,1268,568,1294,610,1311,648,1307,646,1289,613,1264,571,1231,530,1192,496,1135,467,1073,449,1013,439,961,435"/>
+<area shape="poly" title=" " alt="" coords="960,431,1020,435,1091,444,1166,462,1237,491,1291,526,1338,569,1377,611,1406,650,1401,648,1373,615,1334,572,1288,530,1235,496,1164,468,1090,450,1020,440,961,436"/>
+<area shape="poly" title=" " alt="" coords="901,444,893,479,887,522,889,569,895,591,905,612,930,636,970,658,1021,678,1080,695,1202,723,1308,743,1303,742,1201,728,1078,700,1019,683,967,663,926,640,901,615,890,593,884,570,882,521,888,477,898,448"/>
+<area shape="poly" title=" " alt="" coords="911,444,963,572,958,571,908,448"/>
+<area shape="poly" title=" " alt="" coords="845,433,809,439,769,450,732,467,702,495,692,512,686,531,682,572,687,612,695,648,691,645,682,613,677,573,680,530,687,510,698,492,729,463,768,445,809,434,850,432"/>
+<area shape="poly" title=" " alt="" coords="887,445,818,495,816,490,883,447"/>
+<area shape="rect" href="quintic__fast__path_8h.html" title=" " alt="" coords="1034,493,1182,538"/>
+<area shape="poly" title=" " alt="" coords="937,443,1043,487,1037,487,937,449"/>
+<area shape="poly" title=" " alt="" coords="1101,537,1078,578,1062,598,1043,616,993,643,922,666,837,687,744,705,560,732,419,748,419,743,559,727,743,700,836,682,920,661,991,638,1040,611,1058,595,1073,575,1096,540"/>
+<area shape="poly" title=" " alt="" coords="1126,536,1160,574,1202,612,1238,635,1277,656,1272,655,1236,639,1198,616,1156,578,1124,541"/>
+<area shape="poly" title=" " alt="" coords="1152,536,1385,655,1379,654,1150,541"/>
+<area shape="poly" title=" " alt="" coords="1118,536,1139,574,1166,612,1204,648,1246,680,1324,730,1319,729,1243,684,1200,652,1162,615,1134,577,1116,541"/>
+<area shape="poly" title=" " alt="" coords="1074,538,1008,580,1006,575,1069,540"/>
+</map>
+</div>
+</div><div class="textblock"><div class="dynheader">
+此图展示该文件被哪些文件直接或间接地引用了:</div>
+<div class="dyncontent">
+<div class="center"><img src="cia402__pdo__replay_8h__dep__incl.png" border="0" usemap="#acore_2adapters_2cia402__pdo__replay_8hdep" loading="lazy" alt=""/></div>
+<map name="acore_2adapters_2cia402__pdo__replay_8hdep" id="acore_2adapters_2cia402__pdo__replay_8hdep">
+<area shape="rect" title=" " alt="" coords="5,5,163,50"/>
+<area shape="rect" href="cia402__fieldbus__bridge_8h.html" title=" " alt="" coords="39,191,196,235"/>
+<area shape="poly" title=" " alt="" coords="92,63,116,190,111,191,89,67"/>
+<area shape="rect" href="cia402__single__axis__runner_8h.html" title=" " alt="" coords="26,283,209,328"/>
+<area shape="poly" title=" " alt="" coords="59,66,42,101,25,144,19,190,21,213,29,234,49,261,76,282,71,284,45,264,24,237,16,214,14,190,20,143,37,98,61,60"/>
+<area shape="rect" href="cia402__static__mapping_8h.html" title=" " alt="" coords="121,98,279,143"/>
+<area shape="poly" title=" " alt="" coords="123,57,175,97,170,98,123,62"/>
+<area shape="poly" title=" " alt="" coords="119,249,120,284,115,282,116,253"/>
+<area shape="poly" title=" " alt="" coords="172,152,139,192,135,189,168,156"/>
+<area shape="poly" title=" " alt="" coords="213,155,219,196,217,217,210,237,189,264,162,285,159,281,186,261,206,234,212,216,214,196,210,160"/>
+</map>
+</div>
+</div>
+<p><a href="cia402__pdo__replay_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+类</h2></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402ProcessTraceRecord" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402ProcessTraceRecord"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402ProcessTraceRecord.html">plcopen::core::adapters::Cia402ProcessTraceRecord</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402TraceComparison" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402TraceComparison"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402TraceComparison.html">plcopen::core::adapters::Cia402TraceComparison</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
+命名空间</h2></td></tr>
+<tr class="memitem:plcopen" id="r_plcopen"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen.html">plcopen</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore" id="r_plcopen_3A_3Acore"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core.html">plcopen::core</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters" id="r_plcopen_3A_3Acore_3A_3Aadapters"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html">plcopen::core::adapters</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3Adetail" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3Adetail"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1detail.html">plcopen::core::adapters::detail</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
+枚举</h2></td></tr>
+<tr class="memitem:ac7516fab7f95207927d626f1bc275aea" id="r_ac7516fab7f95207927d626f1bc275aea"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ac7516fab7f95207927d626f1bc275aea">plcopen::core::adapters::Cia402TraceMismatchField</a> : std::uint8_t { <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ac7516fab7f95207927d626f1bc275aeaa334c4a4c42fdb79d7ebc3e73b517e6f8">plcopen::core::adapters::none</a> = 0
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ac7516fab7f95207927d626f1bc275aeaa11511a7f531c8b4ab42e5d1791944770">plcopen::core::adapters::invalid_record</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ac7516fab7f95207927d626f1bc275aeaae8e3b6301c9aa6eae56354011d0a5cb8">plcopen::core::adapters::trace_length</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ac7516fab7f95207927d626f1bc275aeaa43bc575d908c9445ddf2b8effcd85e8e">plcopen::core::adapters::cycle_index</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ac7516fab7f95207927d626f1bc275aeaaca4485161c0ae50aebd00501bf2bb9b0">plcopen::core::adapters::sequence_number</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ac7516fab7f95207927d626f1bc275aeaac9e29b5a143350b12f78ca11e9a6e374">plcopen::core::adapters::tx_pdo_length</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ac7516fab7f95207927d626f1bc275aeaa5e37d32161b3bd85fa61825a02733d03">plcopen::core::adapters::tx_pdo_bytes</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ac7516fab7f95207927d626f1bc275aeaaf77c28cd713274dcac2a7e69af5e9903">plcopen::core::adapters::rx_emission_flag</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ac7516fab7f95207927d626f1bc275aeaae3e05299db7b5fb9082c4f0de83ca092">plcopen::core::adapters::rx_pdo_length</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ac7516fab7f95207927d626f1bc275aeaaa71e2b0edaf57bf6d2402dbc549d2da0">plcopen::core::adapters::rx_pdo_bytes</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ac7516fab7f95207927d626f1bc275aeaa75543fdb4239646ee1614b4bb2eb5d3e">plcopen::core::adapters::step_outcome</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ac7516fab7f95207927d626f1bc275aeaa670b601d89a8d8241003f37a97394ade">plcopen::core::adapters::axis_status</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ac7516fab7f95207927d626f1bc275aeaa8e95bd427d65fbeeedb980f640074ea2">plcopen::core::adapters::error_code</a>
+<br />
+ }</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a267fc3b40c167342a74656f7c0ad6304" id="r_a267fc3b40c167342a74656f7c0ad6304"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1detail.html#a267fc3b40c167342a74656f7c0ad6304">plcopen::core::adapters::detail::check_pdo_slice</a> (const void *buffer, std::size_t pdo_length, std::size_t byte_offset, std::size_t width) noexcept</td></tr>
+<tr class="memitem:a7775d0508ba5bc45e9688f66f081c5ff" id="r_a7775d0508ba5bc45e9688f66f081c5ff"><td class="memItemLeft" align="right" valign="top">std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1detail.html#a7775d0508ba5bc45e9688f66f081c5ff">plcopen::core::adapters::detail::fnv1a_byte</a> (std::uint64_t hash, std::uint8_t byte) noexcept</td></tr>
+<tr class="memitem:aab41ddef639e2ea6683f27532ebb37d0" id="r_aab41ddef639e2ea6683f27532ebb37d0"><td class="memItemLeft" align="right" valign="top">std::uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1detail.html#aab41ddef639e2ea6683f27532ebb37d0">plcopen::core::adapters::detail::fnv1a_u64</a> (std::uint64_t hash, std::uint64_t value) noexcept</td></tr>
+<tr class="memitem:a588c434e9a3aeaa173f846a29670b3f1" id="r_a588c434e9a3aeaa173f846a29670b3f1"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; std::uint16_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a588c434e9a3aeaa173f846a29670b3f1">plcopen::core::adapters::read_pdo_le_u16</a> (const std::uint8_t *buffer, std::size_t pdo_length, std::size_t byte_offset) noexcept</td></tr>
+<tr class="memitem:aa007f19988d8eb35e90bf038190705d3" id="r_aa007f19988d8eb35e90bf038190705d3"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; std::int16_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#aa007f19988d8eb35e90bf038190705d3">plcopen::core::adapters::read_pdo_le_i16</a> (const std::uint8_t *buffer, std::size_t pdo_length, std::size_t byte_offset) noexcept</td></tr>
+<tr class="memitem:a4c428140235dfeca8c831d3d363f3281" id="r_a4c428140235dfeca8c831d3d363f3281"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; std::uint32_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a4c428140235dfeca8c831d3d363f3281">plcopen::core::adapters::read_pdo_le_u32</a> (const std::uint8_t *buffer, std::size_t pdo_length, std::size_t byte_offset) noexcept</td></tr>
+<tr class="memitem:a9741a3ef93e28aab765825cbd5fa0dbe" id="r_a9741a3ef93e28aab765825cbd5fa0dbe"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; std::int32_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a9741a3ef93e28aab765825cbd5fa0dbe">plcopen::core::adapters::read_pdo_le_i32</a> (const std::uint8_t *buffer, std::size_t pdo_length, std::size_t byte_offset) noexcept</td></tr>
+<tr class="memitem:a6d7acd5838d1f6829a4f0d9ebcd7b885" id="r_a6d7acd5838d1f6829a4f0d9ebcd7b885"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; std::int8_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a6d7acd5838d1f6829a4f0d9ebcd7b885">plcopen::core::adapters::read_pdo_i8</a> (const std::uint8_t *buffer, std::size_t pdo_length, std::size_t byte_offset) noexcept</td></tr>
+<tr class="memitem:a16f31e11e210373e3fe62a8c01b03460" id="r_a16f31e11e210373e3fe62a8c01b03460"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a16f31e11e210373e3fe62a8c01b03460">plcopen::core::adapters::write_pdo_le_u16</a> (std::uint8_t *buffer, std::size_t pdo_length, std::size_t byte_offset, std::uint16_t value) noexcept</td></tr>
+<tr class="memitem:a1738aca6e97622fc09ce2bbeb0537aea" id="r_a1738aca6e97622fc09ce2bbeb0537aea"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a1738aca6e97622fc09ce2bbeb0537aea">plcopen::core::adapters::write_pdo_le_i16</a> (std::uint8_t *buffer, std::size_t pdo_length, std::size_t byte_offset, std::int16_t value) noexcept</td></tr>
+<tr class="memitem:a7a1e763717b7440b864405160a9f3fc5" id="r_a7a1e763717b7440b864405160a9f3fc5"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a7a1e763717b7440b864405160a9f3fc5">plcopen::core::adapters::write_pdo_le_u32</a> (std::uint8_t *buffer, std::size_t pdo_length, std::size_t byte_offset, std::uint32_t value) noexcept</td></tr>
+<tr class="memitem:a1d7989d6fa43b989286baa6b5c11443f" id="r_a1d7989d6fa43b989286baa6b5c11443f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a1d7989d6fa43b989286baa6b5c11443f">plcopen::core::adapters::write_pdo_le_i32</a> (std::uint8_t *buffer, std::size_t pdo_length, std::size_t byte_offset, std::int32_t value) noexcept</td></tr>
+<tr class="memitem:af1967bb6c4bc6a706c0a8ecfba621447" id="r_af1967bb6c4bc6a706c0a8ecfba621447"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#af1967bb6c4bc6a706c0a8ecfba621447">plcopen::core::adapters::write_pdo_i8</a> (std::uint8_t *buffer, std::size_t pdo_length, std::size_t byte_offset, std::int8_t value) noexcept</td></tr>
+<tr class="memitem:aebba2fafe4d980d89b1fee298441037b" id="r_aebba2fafe4d980d89b1fee298441037b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#aebba2fafe4d980d89b1fee298441037b">plcopen::core::adapters::is_valid_trace_record</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402ProcessTraceRecord.html">Cia402ProcessTraceRecord</a> &amp;record) noexcept</td></tr>
+<tr class="memitem:a0876b2daa4d41fc2644c9e284a8754f9" id="r_a0876b2daa4d41fc2644c9e284a8754f9"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402TraceComparison.html">Cia402TraceComparison</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a0876b2daa4d41fc2644c9e284a8754f9">plcopen::core::adapters::compare_pdo_traces</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402ProcessTraceRecord.html">Cia402ProcessTraceRecord</a> *expected, std::size_t expected_count, const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402ProcessTraceRecord.html">Cia402ProcessTraceRecord</a> *actual, std::size_t actual_count) noexcept</td></tr>
+<tr class="memitem:a7091f4e8d5236ce97ece8755699a509b" id="r_a7091f4e8d5236ce97ece8755699a509b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classplcopen_1_1core_1_1rt_1_1Result.html">rt::Result</a>&lt; std::uint64_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a7091f4e8d5236ce97ece8755699a509b">plcopen::core::adapters::compute_pdo_trace_digest</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402ProcessTraceRecord.html">Cia402ProcessTraceRecord</a> *records, std::size_t count) noexcept</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+变量</h2></td></tr>
+<tr class="memitem:abc430ad093a0f9eee023d25843de3049" id="r_abc430ad093a0f9eee023d25843de3049"><td class="memItemLeft" align="right" valign="top">constexpr std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#abc430ad093a0f9eee023d25843de3049">plcopen::core::adapters::Cia402MaxPdoBytes</a> = 32U</td></tr>
+</table>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_4270bfced15e0e73154b13468c7c9ad9.html">core</a></li><li class="navelem"><a href="dir_2de2c6b291aafe16d0a7cd4acdaee2ee.html">adapters</a></li><li class="navelem"><a href="cia402__pdo__replay_8h.html">cia402_pdo_replay.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0 </li>
+  </ul>
+</div>
+</body>
+</html>

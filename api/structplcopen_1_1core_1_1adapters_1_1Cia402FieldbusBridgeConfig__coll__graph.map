@@ -1,0 +1,18 @@
+<map id="plcopen::core::adapters::Cia402FieldbusBridgeConfig" name="plcopen::core::adapters::Cia402FieldbusBridgeConfig">
+<area shape="rect" id="Node000001" title=" " alt="" coords="630,107,841,151"/>
+<area shape="rect" id="Node000002" href="$classplcopen_1_1core_1_1adapters_1_1Cia402StaticPdoMapper.html" title=" " alt="" coords="303,5,488,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="503,48,607,76,684,106,679,106,605,81,503,53"/>
+<area shape="rect" id="Node000003" href="$structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html" title=" " alt="" coords="302,75,489,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="504,105,633,119,627,120,505,110"/>
+<area shape="rect" id="Node000004" href="$structplcopen_1_1core_1_1adapters_1_1Cia402PositionScale.html" title=" " alt="" coords="5,109,179,154"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="194,117,304,106,299,109,195,123"/>
+<area shape="rect" id="Node000006" href="$structplcopen_1_1core_1_1adapters_1_1Cia402CoordinatorConfig.html" title=" " alt="" coords="300,144,491,189"/>
+<area shape="poly" id="edge6_Node000006_Node000004" title=" " alt="" coords="194,145,203,146,302,158,297,160,202,151,195,150"/>
+<area shape="rect" id="Node000005" href="$structplcopen_1_1core_1_1adapters_1_1Cia402PdoEntrySpec.html" title=" " alt="" coords="5,25,179,70"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="194,62,304,80,299,83,194,67"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="506,155,606,145,632,144,627,145,606,150,507,160"/>
+<area shape="rect" id="Node000007" href="$structplcopen_1_1core_1_1adapters_1_1FeedbackGuardConfig.html" title=" " alt="" coords="5,193,179,238"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="194,197,275,183,302,182,296,183,276,189,195,202"/>
+<area shape="rect" id="Node000008" href="$structplcopen_1_1core_1_1adapters_1_1Cia402ExchangeMeta.html" title=" " alt="" coords="309,213,482,258"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="496,213,605,183,686,153,691,151,607,189,497,218"/>
+</map>

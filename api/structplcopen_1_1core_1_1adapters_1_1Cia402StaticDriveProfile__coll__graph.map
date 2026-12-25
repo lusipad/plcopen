@@ -1,0 +1,7 @@
+<map id="plcopen::core::adapters::Cia402StaticDriveProfile" name="plcopen::core::adapters::Cia402StaticDriveProfile">
+<area shape="rect" id="Node000001" title=" " alt="" coords="300,45,487,90"/>
+<area shape="rect" id="Node000002" href="$structplcopen_1_1core_1_1adapters_1_1Cia402PositionScale.html" title=" " alt="" coords="5,5,179,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="194,39,302,54,297,56,194,44"/>
+<area shape="rect" id="Node000003" href="$structplcopen_1_1core_1_1adapters_1_1Cia402PdoEntrySpec.html" title=" " alt="" coords="5,84,179,129"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="194,108,275,102,329,91,334,90,276,107,194,113"/>
+</map>

@@ -1,0 +1,343 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.15.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>plcopen: core/adapters/cia402_fieldbus_bridge.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">plcopen<span id="projectnumber">&#160;0.22.0</span>
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.15.0 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<script type="text/javascript">
+$(function() {
+  initMenu('',true,false,'search.php','搜索',true);
+  $(function() { init_search(); });
+});
+</script>
+<div id="main-nav"></div>
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" style="-moz-user-select:none;" 
+       class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+$(function(){initNavTree('cia402__fieldbus__bridge_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">cia402_fieldbus_bridge.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+<div class="textblock"><code>#include &lt;algorithm&gt;</code><br />
+<code>#include &lt;atomic&gt;</code><br />
+<code>#include &lt;cmath&gt;</code><br />
+<code>#include &lt;cstddef&gt;</code><br />
+<code>#include &lt;cstdint&gt;</code><br />
+<code>#include &lt;cstring&gt;</code><br />
+<code>#include &lt;type_traits&gt;</code><br />
+<code>#include &quot;<a class="el" href="cia402_8h_source.html">adapters/cia402.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="cia402__axis__coordinator_8h_source.html">adapters/cia402_axis_coordinator.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="cia402__pdo__replay_8h_source.html">adapters/cia402_pdo_replay.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="cia402__static__mapping_8h_source.html">adapters/cia402_static_mapping.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="ipc__transport_8h_source.html">adapters/ipc_transport.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="error_8h_source.html">rt/error.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="ipc__channel_8h_source.html">rt/ipc_channel.h</a>&quot;</code><br />
+</div><div class="textblock"><div class="dynheader">
+cia402_fieldbus_bridge.h 的引用(Include)关系图:</div>
+<div class="dyncontent">
+<div class="center"><img src="cia402__fieldbus__bridge_8h__incl.png" border="0" usemap="#acore_2adapters_2cia402__fieldbus__bridge_8h" loading="lazy" alt=""/></div>
+<map name="acore_2adapters_2cia402__fieldbus__bridge_8h" id="acore_2adapters_2cia402__fieldbus__bridge_8h">
+<area shape="rect" title=" " alt="" coords="2161,5,2319,50"/>
+<area shape="rect" title=" " alt="" coords="1311,847,1396,875"/>
+<area shape="poly" title=" " alt="" coords="2158,31,1792,41,1547,52,1293,68,1054,91,947,105,853,122,776,141,716,163,679,187,670,199,667,212,667,391,670,439,679,480,694,513,715,541,740,564,769,582,840,610,922,632,1012,653,1106,680,1153,699,1200,721,1230,734,1256,741,1280,750,1307,769,1331,800,1346,834,1342,831,1326,803,1303,773,1278,755,1254,746,1228,739,1198,726,1151,703,1104,685,1010,658,920,637,838,615,767,587,737,568,711,544,690,516,674,481,665,440,661,391,661,211,665,197,675,183,714,158,774,136,852,117,946,100,1053,86,1292,62,1547,46,1792,36,2163,29"/>
+<area shape="rect" title=" " alt="" coords="3086,527,3152,555"/>
+<area shape="poly" title=" " alt="" coords="2319,26,2542,31,2678,39,2816,54,2944,77,3000,92,3049,110,3091,130,3122,154,3142,181,3149,211,3149,391,3143,457,3129,514,3125,510,3137,456,3144,391,3144,212,3137,183,3118,157,3088,135,3047,115,2998,97,2943,82,2815,60,2678,45,2542,36,2320,31"/>
+<area shape="rect" title=" " alt="" coords="750,847,812,875"/>
+<area shape="poly" title=" " alt="" coords="2159,30,1699,34,1041,42,716,51,437,63,234,79,171,89,140,100,119,123,110,148,109,176,109,212,109,307,112,361,119,410,130,455,145,494,164,530,187,563,214,592,244,619,314,667,396,710,589,797,666,825,738,848,732,848,664,830,587,801,394,715,311,672,241,623,210,596,183,566,160,533,140,497,125,456,113,411,106,362,104,307,104,212,103,176,105,147,114,121,137,96,170,84,233,74,436,58,716,46,1040,37,1699,28,2164,28"/>
+<area shape="rect" title=" " alt="" coords="2448,923,2517,950"/>
+<area shape="poly" title=" " alt="" coords="2319,30,2379,37,2446,49,2515,68,2581,96,2627,117,2665,138,2680,151,2692,167,2699,187,2701,212,2701,307,2702,471,2693,543,2671,631,2644,705,2616,760,2535,876,2506,913,2504,909,2531,873,2611,757,2639,703,2665,630,2688,542,2697,471,2696,307,2696,212,2694,188,2687,169,2676,154,2662,142,2625,122,2579,100,2514,73,2445,54,2378,42,2319,35"/>
+<area shape="rect" title=" " alt="" coords="1994,923,2059,950"/>
+<area shape="poly" title=" " alt="" coords="2158,31,1869,38,1466,50,1062,70,894,84,767,101,681,115,613,129,549,152,473,193,371,249,327,274,288,299,256,329,231,364,216,408,211,464,211,618,214,669,226,711,244,746,268,776,299,802,336,826,426,872,452,878,502,884,662,895,1131,913,1981,934,1976,935,1131,919,662,901,502,890,451,884,424,877,333,830,296,806,264,780,239,749,221,713,209,670,205,618,205,464,211,407,227,361,252,325,284,295,324,269,369,245,471,188,547,147,612,124,680,110,766,95,893,79,1062,65,1466,45,1869,33,2164,29"/>
+<area shape="rect" title=" " alt="" coords="2527,527,2593,555"/>
+<area shape="poly" title=" " alt="" coords="2319,32,2409,47,2457,60,2503,78,2544,101,2577,131,2599,167,2605,188,2607,212,2607,391,2604,425,2596,458,2575,515,2571,511,2591,457,2598,424,2601,391,2601,212,2599,189,2594,169,2572,134,2540,105,2500,82,2455,65,2408,52,2319,37"/>
+<area shape="rect" title=" " alt="" coords="2977,923,3068,950"/>
+<area shape="poly" title=" " alt="" coords="2319,26,2495,29,2716,39,2826,48,2927,60,3013,75,3077,95,3125,116,3164,136,3179,149,3190,166,3197,186,3200,212,3200,787,3197,811,3188,832,3174,852,3157,869,3117,898,3076,919,3074,914,3114,893,3154,865,3170,849,3183,830,3192,809,3195,786,3195,212,3192,187,3186,168,3175,153,3160,141,3122,120,3075,101,3012,81,2926,65,2825,53,2715,44,2495,34,2320,32"/>
+<area shape="rect" href="cia402_8h.html" title=" " alt="" coords="2074,376,2211,404"/>
+<area shape="poly" title=" " alt="" coords="2236,49,2152,362,2148,359,2232,52"/>
+<area shape="rect" href="cia402__axis__coordinator_8h.html" title=" " alt="" coords="1860,283,2020,328"/>
+<area shape="poly" title=" " alt="" coords="2158,40,2046,64,1998,80,1967,100,1954,118,1944,139,1934,184,1932,229,1936,270,1931,267,1927,229,1929,183,1939,137,1949,116,1963,96,1995,76,2045,59,2163,38"/>
+<area shape="rect" href="error_8h.html" title=" " alt="" coords="676,923,753,950"/>
+<area shape="poly" title=" " alt="" coords="2158,31,1694,38,1026,51,411,71,203,85,138,92,104,101,64,121,33,143,23,156,15,171,8,212,8,786,13,809,29,829,53,848,85,864,170,890,271,908,381,920,488,928,663,935,658,935,488,933,380,926,270,913,168,895,83,869,50,852,25,833,8,811,3,787,3,211,10,169,18,153,30,139,61,116,102,95,137,87,203,80,411,66,1026,46,1694,33,2163,29"/>
+<area shape="rect" href="cia402__pdo__replay_8h.html" title=" " alt="" coords="2220,191,2377,235"/>
+<area shape="poly" title=" " alt="" coords="2248,48,2290,177,2285,175,2246,53"/>
+<area shape="rect" href="cia402__static__mapping_8h.html" title=" " alt="" coords="1977,98,2146,143"/>
+<area shape="poly" title=" " alt="" coords="2200,49,2118,93,2116,88,2195,52"/>
+<area shape="rect" href="ipc__transport_8h.html" title=" " alt="" coords="2736,376,2915,404"/>
+<area shape="poly" title=" " alt="" coords="2319,28,2424,34,2541,45,2647,65,2689,79,2719,96,2748,124,2771,158,2789,194,2802,231,2820,303,2826,362,2822,359,2814,304,2797,233,2784,196,2766,160,2743,128,2716,100,2687,84,2646,70,2540,51,2423,39,2320,34"/>
+<area shape="rect" href="ipc__channel_8h.html" title=" " alt="" coords="2883,452,3008,479"/>
+<area shape="poly" title=" " alt="" coords="2319,30,2497,44,2601,57,2706,75,2802,98,2880,128,2911,146,2934,165,2949,187,2955,211,2955,307,2949,438,2945,434,2949,307,2949,212,2944,189,2930,169,2908,150,2878,133,2800,103,2705,80,2601,62,2496,50,2320,35"/>
+<area shape="poly" title=" " alt="" coords="2152,402,2182,455,2197,490,2208,527,2234,627,2244,670,2251,711,2252,750,2245,790,2228,832,2199,876,2173,901,2141,918,2107,929,2075,935,2075,930,2106,924,2139,913,2170,897,2195,873,2223,829,2240,789,2247,750,2246,711,2239,671,2228,628,2203,528,2192,492,2177,458,2150,406"/>
+<area shape="poly" title=" " alt="" coords="1858,308,1523,316,1302,325,1074,338,860,358,681,385,611,402,559,421,526,442,517,453,515,464,515,542,518,588,527,626,541,657,560,685,612,737,679,797,708,819,740,840,734,839,705,824,676,801,608,740,556,688,536,660,522,627,512,589,509,543,509,464,513,451,522,438,556,416,610,397,680,380,859,352,1073,333,1301,319,1523,311,1863,307"/>
+<area shape="poly" title=" " alt="" coords="2020,310,2069,318,2122,330,2176,348,2225,374,2274,416,2328,479,2377,546,2410,602,2443,686,2464,772,2477,849,2483,909,2479,905,2472,850,2459,773,2438,687,2406,604,2373,549,2324,482,2270,420,2223,378,2173,353,2121,335,2068,323,2020,315"/>
+<area shape="poly" title=" " alt="" coords="1958,326,1993,374,2036,440,2079,518,2113,602,2139,679,2155,743,2157,774,2152,806,2141,839,2121,876,2100,900,2074,918,2072,913,2096,896,2116,873,2136,837,2147,804,2151,774,2150,744,2134,680,2108,604,2074,521,2031,443,1988,377,1956,331"/>
+<area shape="poly" title=" " alt="" coords="1994,326,2099,370,2093,370,1994,331"/>
+<area shape="rect" href="feedback__guard_8h.html" title=" " alt="" coords="1140,376,1338,404"/>
+<area shape="poly" title=" " alt="" coords="1857,317,1354,378,1353,373,1862,315"/>
+<area shape="rect" href="servo_8h.html" title=" " alt="" coords="1764,452,1894,479"/>
+<area shape="poly" title=" " alt="" coords="1927,327,1849,441,1846,436,1923,330"/>
+<area shape="rect" href="state_8h.html" title=" " alt="" coords="1777,527,1874,555"/>
+<area shape="poly" title=" " alt="" coords="1942,326,1938,399,1927,441,1909,481,1890,503,1866,521,1864,516,1886,499,1904,478,1922,440,1932,398,1939,330"/>
+<area shape="poly" title=" " alt="" coords="1857,309,1566,318,1175,330,812,350,681,363,605,379,535,410,476,446,428,489,392,537,367,592,354,654,352,723,363,799,371,841,378,857,394,873,413,884,440,894,512,910,591,921,663,931,658,931,590,927,511,915,439,899,411,889,390,877,374,860,366,842,357,799,347,723,349,654,362,591,387,535,424,485,472,442,532,405,603,373,680,358,812,345,1175,325,1566,312,1863,308"/>
+<area shape="poly" title=" " alt="" coords="1136,398,1031,418,970,433,908,453,848,480,791,514,740,555,698,604,672,654,666,677,665,699,675,745,698,798,716,820,740,840,734,839,712,824,694,800,670,747,660,699,661,676,667,652,694,602,737,551,788,509,845,475,906,448,968,428,1029,413,1141,397"/>
+<area shape="poly" title=" " alt="" coords="1137,394,1071,402,995,412,917,429,841,454,808,469,784,485,735,529,693,574,668,616,657,663,660,723,667,774,679,813,688,830,700,845,740,872,769,882,815,891,949,905,1122,916,1318,924,1707,931,1981,935,1976,935,1707,936,1318,929,1122,921,948,911,815,896,768,887,737,877,697,849,683,833,674,815,662,775,655,724,652,662,663,614,689,571,731,525,781,480,805,465,839,449,915,424,994,407,1071,397,1142,393"/>
+<area shape="poly" title=" " alt="" coords="1338,401,1751,454,1746,455,1338,406"/>
+<area shape="poly" title=" " alt="" coords="1290,402,1764,523,1759,524,1290,407"/>
+<area shape="poly" title=" " alt="" coords="1137,391,1000,394,841,403,765,411,695,421,638,436,596,454,533,497,477,544,429,595,393,649,371,705,367,733,367,761,372,789,383,817,399,845,422,873,438,884,461,895,524,911,596,922,663,931,658,931,595,927,523,916,460,900,435,889,418,877,395,848,378,819,367,791,362,761,361,732,366,703,388,647,425,592,473,540,530,492,593,449,636,431,694,416,764,405,841,397,1000,389,1142,389"/>
+<area shape="poly" title=" " alt="" coords="1874,477,2002,524,2077,559,2148,601,2200,638,2250,680,2341,768,2415,849,2466,912,2461,910,2411,852,2337,771,2246,684,2196,643,2145,605,2074,564,2000,529,1873,483"/>
+<area shape="poly" title=" " alt="" coords="1830,478,1829,513,1825,510,1827,482"/>
+<area shape="poly" title=" " alt="" coords="1761,471,1536,489,1226,516,1066,534,917,555,791,579,697,606,578,654,522,683,474,714,439,749,427,767,420,787,417,807,420,828,429,850,445,873,458,884,479,894,536,910,601,921,663,931,658,931,600,927,534,915,477,899,455,889,441,876,424,852,415,829,412,807,414,785,422,765,435,746,471,710,519,678,576,649,695,600,790,574,917,550,1065,529,1225,511,1536,484,1766,470"/>
+<area shape="poly" title=" " alt="" coords="1774,545,1586,558,1322,582,1187,600,1062,622,958,649,916,664,883,681,863,695,847,713,820,754,801,796,789,834,786,830,796,794,815,751,842,709,860,691,880,676,914,659,956,644,1061,617,1186,595,1322,577,1586,553,1779,544"/>
+<area shape="poly" title=" " alt="" coords="1874,540,1927,544,1988,553,2052,572,2112,601,2153,632,2181,666,2200,700,2216,735,2231,770,2250,804,2276,839,2314,873,2342,890,2373,904,2435,926,2430,925,2371,909,2340,895,2310,877,2272,842,2245,807,2226,772,2211,737,2196,702,2176,669,2149,636,2109,605,2050,577,1987,559,1926,549,1874,545"/>
+<area shape="poly" title=" " alt="" coords="1848,553,1878,574,1906,601,1954,662,1986,715,2009,771,2029,846,2033,878,2032,909,2028,906,2028,878,2024,848,2004,773,1981,717,1950,666,1902,605,1874,578,1847,558"/>
+<area shape="rect" title=" " alt="" coords="2843,923,2898,950"/>
+<area shape="poly" title=" " alt="" coords="1874,545,2000,565,2074,580,2147,600,2252,637,2357,678,2556,768,2723,852,2837,915,2832,914,2721,856,2554,772,2355,683,2250,642,2146,606,2073,585,1999,570,1874,551"/>
+<area shape="rect" href="exec_2sync_8h.html" title=" " alt="" coords="1211,687,1309,715"/>
+<area shape="poly" title=" " alt="" coords="1774,552,1669,575,1543,606,1416,645,1309,684,1308,679,1414,640,1542,600,1668,570,1779,551"/>
+<area shape="poly" title=" " alt="" coords="1774,545,1391,565,1170,582,1079,593,1010,606,913,629,874,647,831,681,807,706,787,735,755,798,734,859,721,909,718,906,729,858,750,796,782,732,803,703,828,677,871,643,911,624,1009,600,1078,588,1170,577,1391,560,1779,544"/>
+<area shape="rect" href="static__vector_8h.html" title=" " alt="" coords="1754,847,1884,875"/>
+<area shape="poly" title=" " alt="" coords="1840,553,1866,583,1894,624,1905,648,1912,673,1914,698,1911,724,1898,757,1880,787,1842,837,1840,833,1876,784,1893,754,1905,723,1909,698,1907,674,1900,650,1889,627,1862,586,1838,558"/>
+<area shape="rect" href="profile1d_8h.html" title=" " alt="" coords="1672,771,1787,799"/>
+<area shape="poly" title=" " alt="" coords="1816,554,1778,609,1757,643,1741,679,1733,719,1730,757,1726,754,1728,718,1736,678,1752,640,1773,606,1812,557"/>
+<area shape="rect" href="time__optimal_8h.html" title=" " alt="" coords="1750,687,1895,715"/>
+<area shape="poly" title=" " alt="" coords="1827,553,1825,673,1821,670,1823,557"/>
+<area shape="rect" href="units_8h.html" title=" " alt="" coords="2019,603,2098,631"/>
+<area shape="poly" title=" " alt="" coords="1867,553,2007,599,2002,598,1867,558"/>
+<area shape="rect" href="filter_8h.html" title=" " alt="" coords="1554,603,1667,631"/>
+<area shape="poly" title=" " alt="" coords="1790,555,1664,600,1663,595,1784,556"/>
+<area shape="poly" title=" " alt="" coords="1208,710,1091,734,1020,752,950,774,877,807,816,841,814,836,875,802,948,769,1018,747,1090,729,1214,709"/>
+<area shape="poly" title=" " alt="" coords="1291,713,1385,752,1501,797,1620,840,1673,857,1742,872,1840,889,1941,902,2138,920,2310,929,2435,935,2430,935,2310,935,2138,926,1940,908,1839,894,1741,877,1671,862,1618,845,1499,801,1383,757,1290,718"/>
+<area shape="rect" href="geometry_8h.html" title=" " alt="" coords="1158,771,1293,799"/>
+<area shape="poly" title=" " alt="" coords="1257,714,1238,759,1235,755,1252,717"/>
+<area shape="poly" title=" " alt="" coords="1231,715,1102,774,995,827,886,877,769,920,767,915,884,872,993,822,1100,769,1226,716"/>
+<area shape="poly" title=" " alt="" coords="1307,713,1760,842,1755,842,1306,718"/>
+<area shape="poly" title=" " alt="" coords="1249,797,1320,840,1315,839,1248,802"/>
+<area shape="poly" title=" " alt="" coords="1160,797,828,854,828,849,1155,798"/>
+<area shape="poly" title=" " alt="" coords="1233,797,1259,837,1278,857,1300,872,1354,882,1467,891,1803,909,2435,934,2430,934,1803,914,1467,897,1353,887,1298,877,1274,861,1255,840,1230,802"/>
+<area shape="poly" title=" " alt="" coords="1219,798,1188,840,1165,860,1140,877,1109,889,1068,899,967,915,769,934,768,929,967,910,1067,894,1108,884,1137,872,1162,856,1184,836,1215,800"/>
+<area shape="poly" title=" " alt="" coords="1294,792,1741,849,1736,850,1293,798"/>
+<area shape="poly" title=" " alt="" coords="1885,870,1896,872,2201,907,2435,931,2430,931,2200,912,1896,877,1884,876"/>
+<area shape="poly" title=" " alt="" coords="1885,871,1896,872,2050,886,2181,894,2403,900,2626,904,2911,920,2964,928,2959,927,2910,925,2625,909,2403,905,2181,900,2050,891,1896,877,1884,876"/>
+<area shape="poly" title=" " alt="" coords="1885,871,1896,872,2174,898,2445,915,2830,934,2825,934,2445,920,2173,903,1896,877,1884,876"/>
+<area shape="poly" title=" " alt="" coords="1756,866,1634,877,769,934,769,929,1633,872,1750,867"/>
+<area shape="poly" title=" " alt="" coords="1670,793,828,859,828,853,1672,789"/>
+<area shape="poly" title=" " alt="" coords="1729,797,1729,836,1733,856,1743,873,1759,884,1782,894,1845,911,1916,922,1981,932,1976,931,1915,927,1844,916,1781,900,1756,889,1739,876,1728,858,1723,837,1725,801"/>
+<area shape="poly" title=" " alt="" coords="1693,799,1567,840,1488,860,1408,877,1226,904,1044,921,885,932,769,936,769,931,885,926,1044,916,1225,899,1408,872,1487,855,1565,835,1688,800"/>
+<area shape="poly" title=" " alt="" coords="1746,797,1794,838,1789,836,1744,802"/>
+<area shape="rect" href="cycle_8h.html" title=" " alt="" coords="1907,847,1989,875"/>
+<area shape="poly" title=" " alt="" coords="1769,797,1897,842,1892,841,1768,802"/>
+<area shape="poly" title=" " alt="" coords="1963,873,2004,913,1999,911,1961,878"/>
+<area shape="poly" title=" " alt="" coords="1747,710,1409,745,1146,774,995,808,828,850,827,845,994,803,1145,769,1408,740,1752,709"/>
+<area shape="poly" title=" " alt="" coords="1847,713,1883,734,1925,764,1967,802,2004,846,2018,876,2025,909,2021,906,2013,878,1999,848,1964,805,1922,768,1880,739,1846,718"/>
+<area shape="poly" title=" " alt="" coords="1825,713,1822,757,1815,780,1801,801,1763,833,1728,853,1693,864,1657,869,1580,870,1535,872,1486,877,1279,904,1075,921,769,937,769,931,1074,916,1278,899,1485,872,1535,866,1580,865,1657,864,1692,859,1726,848,1760,828,1797,797,1810,778,1817,756,1821,717"/>
+<area shape="poly" title=" " alt="" coords="1810,714,1756,764,1754,759,1805,716"/>
+<area shape="poly" title=" " alt="" coords="1834,713,1931,836,1926,834,1832,718"/>
+<area shape="poly" title=" " alt="" coords="2067,629,2086,673,2105,734,2111,770,2113,806,2109,842,2098,876,2083,898,2063,916,2061,911,2079,894,2094,874,2104,840,2108,806,2106,770,2100,736,2081,674,2064,633"/>
+<area shape="poly" title=" " alt="" coords="1557,629,1474,654,1439,667,1416,681,1390,716,1373,756,1363,797,1357,833,1353,829,1358,796,1368,755,1386,713,1413,677,1437,662,1472,649,1551,630"/>
+<area shape="poly" title=" " alt="" coords="1552,619,1416,625,1240,634,1070,652,1001,665,950,681,924,695,900,713,857,754,822,798,797,836,794,831,818,795,853,751,896,709,921,691,948,676,1000,660,1069,647,1240,629,1416,620,1557,618"/>
+<area shape="poly" title=" " alt="" coords="1613,629,1620,680,1637,748,1651,784,1670,819,1694,849,1724,872,1789,902,1857,920,1923,929,1981,935,1976,935,1923,934,1856,925,1787,907,1721,877,1690,852,1666,822,1646,787,1632,750,1615,681,1610,633"/>
+<area shape="poly" title=" " alt="" coords="1551,621,1482,628,1392,639,1295,656,1200,681,1125,716,998,783,752,917,750,912,995,779,1122,712,1198,676,1294,651,1392,634,1481,623,1557,620"/>
+<area shape="poly" title=" " alt="" coords="1621,629,1714,760,1709,758,1619,634"/>
+<area shape="poly" title=" " alt="" coords="1667,620,1733,627,1804,638,1868,654,1892,665,1910,677,1924,694,1935,713,1948,755,1953,796,1952,833,1948,830,1948,797,1943,756,1930,715,1920,697,1906,681,1890,669,1866,660,1803,643,1732,632,1667,625"/>
+<area shape="poly" title=" " alt="" coords="1645,629,1778,681,1772,681,1644,634"/>
+<area shape="rect" href="quintic__fast__path_8h.html" title=" " alt="" coords="1426,679,1574,723"/>
+<area shape="poly" title=" " alt="" coords="1595,630,1542,672,1540,667,1590,632"/>
+<area shape="poly" title=" " alt="" coords="1483,722,1377,838,1374,833,1478,725"/>
+<area shape="poly" title=" " alt="" coords="1423,713,1224,744,1051,774,930,809,828,845,826,839,928,804,1050,769,1223,738,1428,712"/>
+<area shape="poly" title=" " alt="" coords="1493,722,1483,757,1476,797,1479,838,1486,856,1496,873,1520,885,1567,896,1702,913,1854,924,1981,933,1976,933,1854,930,1701,918,1566,901,1519,890,1493,877,1481,859,1474,839,1471,797,1478,756,1489,725"/>
+<area shape="poly" title=" " alt="" coords="1423,711,1294,736,1219,753,1146,774,1086,799,1041,824,996,850,936,877,848,905,769,926,768,921,847,900,934,872,994,845,1038,819,1083,794,1144,769,1218,747,1293,730,1428,711"/>
+<area shape="poly" title=" " alt="" coords="1561,721,1681,766,1676,766,1561,727"/>
+<area shape="poly" title=" " alt="" coords="2309,233,2379,416,2424,544,2465,678,2477,724,2485,771,2496,822,2499,845,2497,875,2491,909,2488,905,2492,874,2493,846,2491,823,2480,772,2471,725,2460,679,2419,546,2374,417,2306,238"/>
+<area shape="poly" title=" " alt="" coords="2302,233,2307,326,2306,466,2294,632,2282,717,2264,800,2253,842,2244,859,2227,877,2191,901,2152,917,2112,928,2075,934,2075,929,2110,923,2150,912,2189,896,2224,873,2239,856,2248,840,2259,798,2277,716,2289,631,2301,466,2301,326,2299,238"/>
+<area shape="poly" title=" " alt="" coords="2323,233,2371,282,2473,410,2546,516,2541,514,2469,413,2367,285,2322,238"/>
+<area shape="poly" title=" " alt="" coords="2217,235,2035,283,2034,278,2223,233"/>
+<area shape="poly" title=" " alt="" coords="2217,214,1941,220,1745,228,1523,241,1282,261,1032,290,780,328,535,379,432,403,391,421,343,454,266,515,233,544,205,574,186,606,176,640,177,679,192,722,209,754,230,782,255,807,282,829,345,865,412,892,482,910,549,922,663,935,658,935,549,928,481,916,411,897,342,870,279,833,251,811,226,785,205,756,187,724,172,680,171,640,181,604,201,571,229,541,262,511,340,450,388,416,430,398,534,373,779,323,1031,284,1282,256,1522,236,1745,223,1941,215,2223,213"/>
+<area shape="poly" title=" " alt="" coords="1974,123,1580,130,1315,139,1040,155,781,177,666,192,565,209,481,229,416,252,393,264,376,277,366,290,363,305,363,467,366,504,374,539,388,572,406,604,452,662,509,712,570,756,632,792,738,843,733,842,630,796,567,760,505,717,448,665,401,607,383,575,369,540,360,505,357,467,357,304,361,288,372,273,390,260,414,247,479,224,564,204,665,187,781,172,1040,149,1314,134,1579,125,1980,121"/>
+<area shape="poly" title=" " alt="" coords="2146,129,2285,152,2348,169,2391,188,2421,213,2440,237,2451,266,2455,304,2455,391,2457,461,2462,520,2481,619,2501,718,2510,777,2516,847,2517,861,2516,875,2501,911,2498,907,2511,874,2512,861,2511,847,2504,778,2496,719,2475,620,2457,520,2451,461,2449,391,2449,304,2446,268,2436,240,2417,217,2388,193,2346,174,2284,157,2146,134"/>
+<area shape="poly" title=" " alt="" coords="1974,122,1813,125,1590,132,1333,147,1068,174,939,193,818,216,707,244,609,277,528,315,494,336,466,359,443,383,427,408,417,435,413,464,413,786,415,808,420,826,428,840,438,850,467,864,504,869,594,867,644,867,694,872,813,887,972,900,1353,918,1726,928,1981,935,1976,935,1726,933,1353,923,972,905,813,893,693,877,644,872,595,872,503,874,465,869,435,855,424,843,415,828,410,809,408,787,408,464,412,434,422,406,439,379,462,355,491,332,525,310,607,272,705,239,817,211,938,188,1067,169,1333,141,1590,126,1812,120,1979,120"/>
+<area shape="poly" title=" " alt="" coords="2146,126,2328,148,2413,166,2447,176,2472,188,2508,211,2534,235,2550,264,2556,304,2556,391,2560,513,2556,510,2551,391,2551,305,2545,266,2530,238,2504,216,2469,193,2445,181,2411,171,2327,153,2146,131"/>
+<area shape="poly" title=" " alt="" coords="2049,141,1964,273,1961,268,2045,145"/>
+<area shape="poly" title=" " alt="" coords="1974,122,1630,124,1158,132,925,140,720,153,563,170,508,181,473,193,388,241,314,292,253,347,205,407,187,439,172,474,161,509,155,547,152,588,154,630,161,675,172,723,191,777,216,815,251,845,302,872,371,892,468,908,663,931,658,931,468,913,370,897,300,877,248,850,212,819,186,779,167,724,155,676,149,631,147,587,149,547,156,508,167,472,182,437,201,404,249,343,311,288,385,237,471,188,507,176,562,165,720,148,925,135,1158,127,1629,119,1979,120"/>
+<area shape="poly" title=" " alt="" coords="2118,141,2230,185,2225,185,2118,146"/>
+<area shape="poly" title=" " alt="" coords="2916,395,2992,413,3031,429,3066,450,3093,479,3111,514,3106,512,3089,482,3062,454,3028,433,2991,418,2915,400"/>
+<area shape="poly" title=" " alt="" coords="2733,401,1807,501,1302,560,1118,586,1010,606,911,628,873,646,831,680,807,716,793,756,786,797,783,833,779,830,780,796,788,755,802,713,827,677,870,641,910,623,1009,600,1117,580,1302,555,1807,495,2738,400"/>
+<area shape="poly" title=" " alt="" coords="2826,402,2814,498,2789,640,2773,714,2753,782,2731,838,2706,876,2667,905,2621,924,2575,934,2533,938,2533,933,2574,928,2620,919,2664,901,2702,873,2726,836,2748,780,2768,713,2784,639,2809,497,2822,406"/>
+<area shape="poly" title=" " alt="" coords="2818,403,2747,500,2633,644,2569,719,2507,787,2450,842,2401,877,2375,888,2339,898,2250,914,2075,934,2075,929,2250,909,2338,893,2373,883,2399,872,2446,838,2503,783,2565,715,2628,641,2743,497,2814,405"/>
+<area shape="poly" title=" " alt="" coords="2916,396,2973,414,2999,430,3022,450,3037,470,3047,489,3055,527,3051,616,3051,787,3045,852,3032,909,3029,905,3039,851,3045,786,3045,615,3050,527,3042,491,3033,473,3018,453,2996,434,2971,419,2915,401"/>
+<area shape="poly" title=" " alt="" coords="2733,398,1910,461,1910,456,2738,397"/>
+<area shape="poly" title=" " alt="" coords="2828,402,2871,909,2866,906,2824,406"/>
+<area shape="poly" title=" " alt="" coords="2847,402,2914,444,2909,443,2846,407"/>
+<area shape="poly" title=" " alt="" coords="2977,477,3077,521,3072,521,2976,483"/>
+<area shape="poly" title=" " alt="" coords="2946,478,2936,553,2925,605,2908,663,2884,723,2853,781,2813,834,2764,877,2707,906,2644,925,2584,934,2533,938,2533,933,2584,929,2643,919,2705,901,2761,872,2810,830,2849,779,2879,721,2903,662,2920,604,2931,552,2942,482"/>
+<area shape="poly" title=" " alt="" coords="2937,478,2873,553,2762,663,2693,723,2617,781,2536,833,2452,877,2378,898,2274,914,2075,934,2074,929,2273,909,2377,892,2450,872,2534,829,2614,776,2690,719,2758,659,2869,550,2932,481"/>
+<area shape="poly" title=" " alt="" coords="2885,478,2608,533,2607,528,2880,479"/>
+<area shape="poly" title=" " alt="" coords="2955,477,2983,536,2995,575,3000,615,3000,786,3006,851,3017,909,3013,906,3001,852,2995,787,2995,616,2990,576,2978,538,2952,482"/>
+<area shape="poly" title=" " alt="" coords="2947,478,2949,615,2949,787,2944,823,2930,857,2913,888,2894,913,2891,908,2908,885,2926,855,2939,822,2944,786,2944,616,2944,482"/>
+</map>
+</div>
+</div><div class="textblock"><div class="dynheader">
+此图展示该文件被哪些文件直接或间接地引用了:</div>
+<div class="dyncontent">
+<div class="center"><img src="cia402__fieldbus__bridge_8h__dep__incl.png" border="0" usemap="#acore_2adapters_2cia402__fieldbus__bridge_8hdep" loading="lazy" alt=""/></div>
+<map name="acore_2adapters_2cia402__fieldbus__bridge_8hdep" id="acore_2adapters_2cia402__fieldbus__bridge_8hdep">
+<area shape="rect" title=" " alt="" coords="18,5,176,50"/>
+<area shape="rect" href="cia402__single__axis__runner_8h.html" title=" " alt="" coords="5,98,189,143"/>
+<area shape="poly" title=" " alt="" coords="99,64,100,99,94,97,95,68"/>
+</map>
+</div>
+</div>
+<p><a href="cia402__fieldbus__bridge_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+类</h2></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402ExchangeMeta" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402ExchangeMeta"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402ExchangeMeta.html">plcopen::core::adapters::Cia402ExchangeMeta</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402FieldbusBridgeConfig" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402FieldbusBridgeConfig"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402FieldbusBridgeConfig.html">plcopen::core::adapters::Cia402FieldbusBridgeConfig</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402TouchProbeSample" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402TouchProbeSample"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402TouchProbeSample.html">plcopen::core::adapters::Cia402TouchProbeSample</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402ProbeVerifyResult" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402ProbeVerifyResult"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402ProbeVerifyResult.html">plcopen::core::adapters::Cia402ProbeVerifyResult</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3Adetail_3A_3AResolvedCia402ProbeOffsets" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3Adetail_3A_3AResolvedCia402ProbeOffsets"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1detail_1_1ResolvedCia402ProbeOffsets.html">plcopen::core::adapters::detail::ResolvedCia402ProbeOffsets</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402BridgeCommand" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402BridgeCommand"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402BridgeCommand.html">plcopen::core::adapters::Cia402BridgeCommand</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402BridgeStepResult" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402BridgeStepResult"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402BridgeStepResult.html">plcopen::core::adapters::Cia402BridgeStepResult</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402IpcOwners" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402IpcOwners"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402IpcOwners.html">plcopen::core::adapters::Cia402IpcOwners</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402IpcControlFrame" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402IpcControlFrame"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402IpcControlFrame.html">plcopen::core::adapters::Cia402IpcControlFrame</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402IpcControlChannel" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402IpcControlChannel"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplcopen_1_1core_1_1adapters_1_1Cia402IpcControlChannel.html">plcopen::core::adapters::Cia402IpcControlChannel</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402FieldbusBridge" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3ACia402FieldbusBridge"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classplcopen_1_1core_1_1adapters_1_1Cia402FieldbusBridge.html">plcopen::core::adapters::Cia402FieldbusBridge</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
+命名空间</h2></td></tr>
+<tr class="memitem:plcopen" id="r_plcopen"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen.html">plcopen</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore" id="r_plcopen_3A_3Acore"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core.html">plcopen::core</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters" id="r_plcopen_3A_3Acore_3A_3Aadapters"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html">plcopen::core::adapters</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Aadapters_3A_3Adetail" id="r_plcopen_3A_3Acore_3A_3Aadapters_3A_3Adetail"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1detail.html">plcopen::core::adapters::detail</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-typedef-members" class="groupheader"><a id="typedef-members" name="typedef-members"></a>
+类型定义</h2></td></tr>
+<tr class="memitem:a8e088118398c7379083e169624f0ac65" id="r_a8e088118398c7379083e169624f0ac65"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a8e088118398c7379083e169624f0ac65">plcopen::core::adapters::Cia402ProcessExchangeFn</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
+枚举</h2></td></tr>
+<tr class="memitem:a940bc6a8bb66a4078bdab25c2f5458f3" id="r_a940bc6a8bb66a4078bdab25c2f5458f3"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a940bc6a8bb66a4078bdab25c2f5458f3">plcopen::core::adapters::Cia402BridgeRequest</a> : std::uint8_t { <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a940bc6a8bb66a4078bdab25c2f5458f3a334c4a4c42fdb79d7ebc3e73b517e6f8">plcopen::core::adapters::none</a> = 0
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a940bc6a8bb66a4078bdab25c2f5458f3a208f156d4a803025c284bb595a7576b4">plcopen::core::adapters::enable</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a940bc6a8bb66a4078bdab25c2f5458f3a0aaa87422396fdd678498793b6d5250e">plcopen::core::adapters::disable</a>
+, <a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a940bc6a8bb66a4078bdab25c2f5458f3a427891de0a93a4e9308599fba0e9b54f">plcopen::core::adapters::quick_stop</a>
+, <br />
+&#160;&#160;<a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a940bc6a8bb66a4078bdab25c2f5458f3ae50cefab96c31b452dd893652405dfc0">plcopen::core::adapters::fault_reset</a>
+<br />
+ }</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:a426d5509b08ed18c83ec96209dff2cd8" id="r_a426d5509b08ed18c83ec96209dff2cd8"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1detail.html#a426d5509b08ed18c83ec96209dff2cd8">plcopen::core::adapters::detail::resolve_probe_offsets</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html">Cia402StaticDriveProfile</a> &amp;profile, <a class="el" href="structplcopen_1_1core_1_1adapters_1_1detail_1_1ResolvedCia402ProbeOffsets.html">ResolvedCia402ProbeOffsets</a> &amp;out) noexcept</td></tr>
+<tr class="memitem:a30b3d45f6cdff3e9028c4cf8cff23de2" id="r_a30b3d45f6cdff3e9028c4cf8cff23de2"><td class="memTemplParams" colspan="2">template&lt;std::size_t Depth&gt; </td></tr>
+<tr class="memitem:a30b3d45f6cdff3e9028c4cf8cff23de2 template"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters_1_1detail.html#a30b3d45f6cdff3e9028c4cf8cff23de2">plcopen::core::adapters::detail::valid_running_ipc_region</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1ipc_1_1ServoIpcRegion.html">ipc::ServoIpcRegion</a>&lt; Depth &gt; &amp;region) noexcept</td></tr>
+<tr class="memitem:ab87059c5dc2c960c80227af02a620450" id="r_ab87059c5dc2c960c80227af02a620450"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ab87059c5dc2c960c80227af02a620450">plcopen::core::adapters::unpack_touch_probe_tx</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402StaticDriveProfile.html">Cia402StaticDriveProfile</a> &amp;profile, const std::uint8_t *tx_bytes, std::size_t tx_len, <a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402TouchProbeSample.html">Cia402TouchProbeSample</a> &amp;out) noexcept</td></tr>
+<tr class="memitem:af018bb50b272ebea7a868ba3535e8216" id="r_af018bb50b272ebea7a868ba3535e8216"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#af018bb50b272ebea7a868ba3535e8216">plcopen::core::adapters::verify_probe_latch_capture</a> (std::int32_t hw_latch_counts, double sw_capture_position, <a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402PositionScale.html">Cia402PositionScale</a> scale, std::int64_t abs_tick_delta, double max_position_tol, std::int64_t max_tick_delta, <a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402ProbeVerifyResult.html">Cia402ProbeVerifyResult</a> &amp;out) noexcept</td></tr>
+<tr class="memitem:af2cb53de7beb5f023acff9f9052f2217" id="r_af2cb53de7beb5f023acff9f9052f2217"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#af2cb53de7beb5f023acff9f9052f2217">plcopen::core::adapters::is_valid_ipc_control_frame</a> (const <a class="el" href="structplcopen_1_1core_1_1adapters_1_1Cia402IpcControlFrame.html">Cia402IpcControlFrame</a> &amp;frame) noexcept</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+变量</h2></td></tr>
+<tr class="memitem:a02c596d8f4ab0729f29704c323082811" id="r_a02c596d8f4ab0729f29704c323082811"><td class="memItemLeft" align="right" valign="top">constexpr std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a02c596d8f4ab0729f29704c323082811">plcopen::core::adapters::Cia402CwDisableVoltage</a> = 0x0000U</td></tr>
+<tr class="memitem:aa018394bfd69bf5fe026fd7d649d2154" id="r_aa018394bfd69bf5fe026fd7d649d2154"><td class="memItemLeft" align="right" valign="top">constexpr std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#aa018394bfd69bf5fe026fd7d649d2154">plcopen::core::adapters::Cia402CwQuickStop</a> = 0x0002U</td></tr>
+<tr class="memitem:af5657b60343a8f4f0614ce3115374313" id="r_af5657b60343a8f4f0614ce3115374313"><td class="memItemLeft" align="right" valign="top">constexpr std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#af5657b60343a8f4f0614ce3115374313">plcopen::core::adapters::Cia402CwShutdown</a> = 0x0006U</td></tr>
+<tr class="memitem:a38580882a41c0a8c8af69a34bc6c2f17" id="r_a38580882a41c0a8c8af69a34bc6c2f17"><td class="memItemLeft" align="right" valign="top">constexpr std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a38580882a41c0a8c8af69a34bc6c2f17">plcopen::core::adapters::Cia402CwSwitchOn</a> = 0x0007U</td></tr>
+<tr class="memitem:a64cffe6c3f5188614054c14535b73186" id="r_a64cffe6c3f5188614054c14535b73186"><td class="memItemLeft" align="right" valign="top">constexpr std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a64cffe6c3f5188614054c14535b73186">plcopen::core::adapters::Cia402CwEnableOp</a> = 0x000FU</td></tr>
+<tr class="memitem:a6c13ed89eb3be540ecea19ac6938227b" id="r_a6c13ed89eb3be540ecea19ac6938227b"><td class="memItemLeft" align="right" valign="top">constexpr std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a6c13ed89eb3be540ecea19ac6938227b">plcopen::core::adapters::Cia402CwFaultReset</a> = 0x0080U</td></tr>
+<tr class="memitem:a4265be05b24d194419b5cd6bca49d039" id="r_a4265be05b24d194419b5cd6bca49d039"><td class="memItemLeft" align="right" valign="top">constexpr std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a4265be05b24d194419b5cd6bca49d039">plcopen::core::adapters::Cia402ObjTouchProbeFunction</a> = 0x60B8U</td></tr>
+<tr class="memitem:ace6bcbe4a8a75256d0cd82b1f3feda80" id="r_ace6bcbe4a8a75256d0cd82b1f3feda80"><td class="memItemLeft" align="right" valign="top">constexpr std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ace6bcbe4a8a75256d0cd82b1f3feda80">plcopen::core::adapters::Cia402ObjTouchProbeStatus</a> = 0x60B9U</td></tr>
+<tr class="memitem:ad18529f8409de0edc37989c456223eb5" id="r_ad18529f8409de0edc37989c456223eb5"><td class="memItemLeft" align="right" valign="top">constexpr std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ad18529f8409de0edc37989c456223eb5">plcopen::core::adapters::Cia402ObjTouchProbePos1Pos</a> = 0x60BAU</td></tr>
+<tr class="memitem:a3f31b727a760302903d9dd53cdfcdb75" id="r_a3f31b727a760302903d9dd53cdfcdb75"><td class="memItemLeft" align="right" valign="top">constexpr std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a3f31b727a760302903d9dd53cdfcdb75">plcopen::core::adapters::Cia402ObjTouchProbePos1Neg</a> = 0x60BBU</td></tr>
+<tr class="memitem:ac971f931b9cdda2c41fb9ff4ec7ebdf3" id="r_ac971f931b9cdda2c41fb9ff4ec7ebdf3"><td class="memItemLeft" align="right" valign="top">constexpr std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#ac971f931b9cdda2c41fb9ff4ec7ebdf3">plcopen::core::adapters::Cia402Probe1EnabledBit</a> = 0x0001U</td></tr>
+<tr class="memitem:a1b4024a7ff6c94a661aebbff420b51db" id="r_a1b4024a7ff6c94a661aebbff420b51db"><td class="memItemLeft" align="right" valign="top">constexpr std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a1b4024a7ff6c94a661aebbff420b51db">plcopen::core::adapters::Cia402Probe1PosStoredBit</a> = 0x0002U</td></tr>
+<tr class="memitem:a706892bb22459d812d6d361df817d8cc" id="r_a706892bb22459d812d6d361df817d8cc"><td class="memItemLeft" align="right" valign="top">constexpr std::uint16_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1adapters.html#a706892bb22459d812d6d361df817d8cc">plcopen::core::adapters::Cia402Probe1NegStoredBit</a> = 0x0004U</td></tr>
+</table>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_4270bfced15e0e73154b13468c7c9ad9.html">core</a></li><li class="navelem"><a href="dir_2de2c6b291aafe16d0a7cd4acdaee2ee.html">adapters</a></li><li class="navelem"><a href="cia402__fieldbus__bridge_8h.html">cia402_fieldbus_bridge.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0 </li>
+  </ul>
+</div>
+</body>
+</html>

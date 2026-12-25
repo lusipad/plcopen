@@ -1,0 +1,182 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.15.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>plcopen: core/kin/verify.h 文件参考</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<script type="text/javascript" src="clipboard.js"></script>
+<link href="navtree.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<script type="text/javascript" src="cookie.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">plcopen<span id="projectnumber">&#160;0.22.0</span>
+   </div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- 制作者 Doxygen 1.15.0 -->
+<script type="text/javascript">
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+</script>
+<script type="text/javascript">
+$(function() { codefold.init(); });
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<script type="text/javascript">
+$(function() {
+  initMenu('',true,false,'search.php','搜索',true);
+  $(function() { init_search(); });
+});
+</script>
+<div id="main-nav"></div>
+</div><!-- top -->
+<div id="side-nav" class="ui-resizable side-nav-resizable">
+  <div id="nav-tree">
+    <div id="nav-tree-contents">
+      <div id="nav-sync" class="sync"></div>
+    </div>
+  </div>
+  <div id="splitbar" style="-moz-user-select:none;" 
+       class="ui-resizable-handle">
+  </div>
+</div>
+<script type="text/javascript">
+$(function(){initNavTree('verify_8h.html','',''); });
+</script>
+<div id="container">
+<div id="doc-content">
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">载入中...</div>
+<div class="SRStatus" id="Searching">搜索中...</div>
+<div class="SRStatus" id="NoMatches">未找到</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="header">
+  <div class="headertitle"><div class="title">verify.h 文件参考</div></div>
+</div><!--header-->
+<div class="contents">
+<div class="textblock"><code>#include &lt;cmath&gt;</code><br />
+<code>#include &lt;cstddef&gt;</code><br />
+<code>#include &lt;cstdint&gt;</code><br />
+<code>#include &lt;cstring&gt;</code><br />
+<code>#include &quot;<a class="el" href="differential_8h_source.html">kin/differential.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="kinematics_8h_source.html">kin/kinematics.h</a>&quot;</code><br />
+</div><div class="textblock"><div class="dynheader">
+verify.h 的引用(Include)关系图:</div>
+<div class="dyncontent">
+<div class="center"><img src="verify_8h__incl.png" border="0" usemap="#acore_2kin_2verify_8h" loading="lazy" alt=""/></div>
+<map name="acore_2kin_2verify_8h" id="acore_2kin_2verify_8h">
+<area shape="rect" title=" " alt="" coords="136,5,261,33"/>
+<area shape="rect" title=" " alt="" coords="23,232,86,260"/>
+<area shape="poly" title=" " alt="" coords="134,31,88,49,66,63,49,82,35,115,33,152,38,187,47,218,41,218,33,188,28,152,30,114,44,80,62,59,85,44,137,27"/>
+<area shape="rect" title=" " alt="" coords="138,308,208,336"/>
+<area shape="poly" title=" " alt="" coords="134,28,108,36,79,47,53,62,31,83,19,101,12,118,9,151,13,187,14,233,11,247,14,259,36,281,64,297,94,308,126,316,120,317,93,313,61,302,33,285,9,261,6,247,9,232,7,188,3,151,7,117,14,99,27,79,50,58,77,42,106,31,138,25"/>
+<area shape="rect" title=" " alt="" coords="364,81,430,109"/>
+<area shape="poly" title=" " alt="" coords="234,31,352,75,347,77,234,36"/>
+<area shape="rect" title=" " alt="" coords="454,81,519,109"/>
+<area shape="poly" title=" " alt="" coords="254,31,441,79,436,82,254,36"/>
+<area shape="rect" href="differential_8h.html" title=" " alt="" coords="58,81,187,109"/>
+<area shape="poly" title=" " alt="" coords="183,36,149,72,145,69,186,31"/>
+<area shape="rect" href="kinematics_8h.html" title=" " alt="" coords="211,81,340,109"/>
+<area shape="poly" title=" " alt="" coords="212,31,254,70,248,71,212,36"/>
+<area shape="poly" title=" " alt="" coords="118,107,69,219,64,217,115,111"/>
+<area shape="poly" title=" " alt="" coords="127,107,169,293,164,293,123,110"/>
+<area shape="rect" href="geometry_8h.html" title=" " alt="" coords="160,157,295,184"/>
+<area shape="poly" title=" " alt="" coords="141,107,199,147,194,149,141,112"/>
+<area shape="rect" href="error_8h.html" title=" " alt="" coords="538,308,616,336"/>
+<area shape="poly" title=" " alt="" coords="186,107,280,128,387,158,484,193,522,211,548,231,567,260,576,294,572,291,562,262,544,234,519,216,482,197,385,163,279,134,186,112"/>
+<area shape="poly" title=" " alt="" coords="195,187,100,228,98,224,198,183"/>
+<area shape="poly" title=" " alt="" coords="223,183,201,233,182,294,177,291,196,231,219,187"/>
+<area shape="rect" title=" " alt="" coords="211,232,295,260"/>
+<area shape="poly" title=" " alt="" coords="233,182,246,218,241,217,231,187"/>
+<area shape="poly" title=" " alt="" coords="295,170,347,175,403,185,461,203,515,230,546,260,567,295,562,293,541,263,512,235,459,208,402,191,346,180,296,175"/>
+<area shape="rect" href="static__vector_8h.html" title=" " alt="" coords="371,232,501,260"/>
+<area shape="poly" title=" " alt="" coords="265,182,387,226,382,228,265,188"/>
+<area shape="poly" title=" " alt="" coords="391,261,223,309,222,304,386,260"/>
+<area shape="poly" title=" " alt="" coords="462,258,541,301,536,300,460,263"/>
+<area shape="rect" title=" " alt="" coords="321,308,377,336"/>
+<area shape="poly" title=" " alt="" coords="423,260,377,300,375,296,418,261"/>
+<area shape="rect" title=" " alt="" coords="401,308,492,336"/>
+<area shape="poly" title=" " alt="" coords="439,259,445,294,440,291,436,263"/>
+<area shape="poly" title=" " alt="" coords="286,107,300,130,310,156,324,210,322,235,310,261,293,281,271,296,223,315,222,310,268,292,289,277,305,259,317,233,319,211,305,157,295,132,284,112"/>
+<area shape="poly" title=" " alt="" coords="269,107,247,145,242,142,265,111"/>
+<area shape="poly" title=" " alt="" coords="341,104,509,133,609,154,620,171,625,190,623,228,611,265,595,297,592,293,606,263,618,227,619,190,615,174,606,159,508,139,341,110"/>
+</map>
+</div>
+</div>
+<p><a href="verify_8h_source.html">浏览该文件的源代码.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+类</h2></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Akin_3A_3AVerifyRange" id="r_plcopen_3A_3Acore_3A_3Akin_3A_3AVerifyRange"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1kin_1_1VerifyRange.html">plcopen::core::kin::VerifyRange</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Akin_3A_3AVerifyReport" id="r_plcopen_3A_3Acore_3A_3Akin_3A_3AVerifyReport"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1kin_1_1VerifyReport.html">plcopen::core::kin::VerifyReport</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Akin_3A_3Adetail_3A_3ALcg" id="r_plcopen_3A_3Acore_3A_3Akin_3A_3Adetail_3A_3ALcg"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1kin_1_1detail_1_1Lcg.html">plcopen::core::kin::detail::Lcg</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Akin_3A_3ADifferentialVerifyReport" id="r_plcopen_3A_3Acore_3A_3Akin_3A_3ADifferentialVerifyReport"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structplcopen_1_1core_1_1kin_1_1DifferentialVerifyReport.html">plcopen::core::kin::DifferentialVerifyReport</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
+命名空间</h2></td></tr>
+<tr class="memitem:plcopen" id="r_plcopen"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen.html">plcopen</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore" id="r_plcopen_3A_3Acore"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core.html">plcopen::core</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Akin" id="r_plcopen_3A_3Acore_3A_3Akin"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1kin.html">plcopen::core::kin</a></td></tr>
+<tr class="memitem:plcopen_3A_3Acore_3A_3Akin_3A_3Adetail" id="r_plcopen_3A_3Acore_3A_3Akin_3A_3Adetail"><td class="memItemLeft" align="right" valign="top">namespace &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1kin_1_1detail.html">plcopen::core::kin::detail</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+函数</h2></td></tr>
+<tr class="memitem:ae2f732a2cb16fd99acea91ca46cec4c4" id="r_ae2f732a2cb16fd99acea91ca46cec4c4"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1kin.html#ae2f732a2cb16fd99acea91ca46cec4c4">plcopen::core::kin::verify_kinematics</a> (const <a class="el" href="classplcopen_1_1core_1_1kin_1_1Kinematics.html">Kinematics</a> &amp;plugin, const <a class="el" href="structplcopen_1_1core_1_1kin_1_1VerifyRange.html">VerifyRange</a> *joint_ranges, int iterations, double tolerance, <a class="el" href="structplcopen_1_1core_1_1kin_1_1VerifyReport.html">VerifyReport</a> &amp;report)</td></tr>
+<tr class="memitem:a5290845613fb245f5592c49082d3c7fa" id="r_a5290845613fb245f5592c49082d3c7fa"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespaceplcopen_1_1core_1_1rt.html#acb478bbb9e8dc7611816f04327d9fce8">rt::ErrorCode</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="namespaceplcopen_1_1core_1_1kin.html#a5290845613fb245f5592c49082d3c7fa">plcopen::core::kin::verify_translation_path_differential</a> (const <a class="el" href="classplcopen_1_1core_1_1kin_1_1Kinematics.html">Kinematics</a> &amp;plugin, const <a class="el" href="classplcopen_1_1core_1_1kin_1_1TranslationPathDifferential.html">TranslationPathDifferential</a> &amp;differential, const <a class="el" href="structplcopen_1_1core_1_1kin_1_1VerifyRange.html">VerifyRange</a> *joint_ranges, int iterations, double qs_tolerance, double qss_tolerance, <a class="el" href="structplcopen_1_1core_1_1kin_1_1DifferentialVerifyReport.html">DifferentialVerifyReport</a> &amp;report, double min_singularity_margin=0.15)</td></tr>
+</table>
+</div><!-- contents -->
+</div><!-- doc-content -->
+<div id="page-nav" class="page-nav-panel">
+<div id="page-nav-resize-handle"></div>
+<div id="page-nav-tree">
+<div id="page-nav-contents">
+</div><!-- page-nav-contents -->
+</div><!-- page-nav-tree -->
+</div><!-- page-nav -->
+</div><!-- container -->
+<!-- start footer part -->
+<div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
+  <ul>
+    <li class="navelem"><a href="dir_4270bfced15e0e73154b13468c7c9ad9.html">core</a></li><li class="navelem"><a href="dir_b4427dcb03b3017093e6d5e0336f7606.html">kin</a></li><li class="navelem"><a href="verify_8h.html">verify.h</a></li>
+    <li class="footer">制作者 <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.15.0 </li>
+  </ul>
+</div>
+</body>
+</html>
