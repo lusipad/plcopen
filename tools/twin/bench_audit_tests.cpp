@@ -1067,6 +1067,136 @@ int check_cia402_demo_bench_csv_chain()
     return 0;
 }
 
+int check_soem_dropped_frame_dc_drift()
+{
+    constexpr std::int64_t kSoemEpochNs = 850'000'000'000'000'000LL;
+    constexpr std::int64_t kPeriodNs = 1'000'000;
+
+    // 1. Mid-run single dropped frame (valid=0, wkc=0, dc_ns=0) at 2026 SOEM DC epoch must not
+    //    pollute max_abs_dc_drift_ns, while missing_samples and wkc_anomaly_count are accounted.
+    {
+        BenchRunLog log{};
+        log.header = make_header("soem_mid_drop", kPeriodNs, "disc_1kg", 4096.0);
+        for (int k = 0; k < 20; ++k)
+        {
+            BenchCycleRow row{};
+            row.cmd_seq = static_cast<std::uint64_t>(k);
+            row.host_ns = static_cast<std::int64_t>(k) * kPeriodNs;
+            row.sent_counts = 100 + static_cast<std::int64_t>(k) * 64;
+            row.raw_encoder_counts = row.sent_counts;
+            row.statusword = 0x1237;
+            if (k == 7)
+            {
+                row.has_sample_seq = false;
+                row.sample_seq = 0;
+                row.dc_ns = 0;
+                row.wkc = 0;
+                row.valid = false;
+            }
+            else
+            {
+                std::int64_t drift = 0;
+                if (k == 12)
+                    drift = -4'200;
+                else if (k == 4)
+                    drift = 1'800;
+                row.has_sample_seq = true;
+                row.sample_seq = static_cast<std::uint64_t>(k) + 1ULL;
+                row.dc_ns = kSoemEpochNs + row.host_ns + drift;
+                row.wkc = 3;
+                row.valid = true;
+            }
+            log.rows.push_back(row);
+        }
+
+        SingleRunAudit audit{};
+        if (!audit_single_run(log, audit) || audit.total_cycles != 20 || audit.valid_samples != 19 ||
+            audit.missing_samples != 1 || audit.wkc_anomaly_count != 1 ||
+            audit.max_abs_dc_drift_ns != 4'200)
+        {
+            std::puts("FAIL KB-121/KB-125 mid-run dropped frame polluted DC drift or accounting");
+            return 1;
+        }
+    }
+
+    // 2. Tick-0 dropped frame (valid=0, wkc=0, dc_ns=0) with tick>=1 valid at 8.5e17 + k*period:
+    //    must anchor dc0/host0 on tick 1 without overflow or 8.5e17 drift pollution.
+    {
+        BenchRunLog log{};
+        log.header = make_header("soem_tick0_drop", kPeriodNs, "disc_1kg", 4096.0);
+        for (int k = 0; k < 20; ++k)
+        {
+            BenchCycleRow row{};
+            row.cmd_seq = static_cast<std::uint64_t>(k);
+            row.host_ns = static_cast<std::int64_t>(k) * kPeriodNs;
+            row.sent_counts = 100 + static_cast<std::int64_t>(k) * 64;
+            row.raw_encoder_counts = row.sent_counts;
+            row.statusword = 0x1237;
+            if (k == 0)
+            {
+                row.has_sample_seq = false;
+                row.sample_seq = 0;
+                row.dc_ns = 0;
+                row.wkc = 0;
+                row.valid = false;
+            }
+            else
+            {
+                std::int64_t drift = 0;
+                if (k == 10)
+                    drift = 3'750;
+                else if (k == 15)
+                    drift = -2'100;
+                row.has_sample_seq = true;
+                row.sample_seq = static_cast<std::uint64_t>(k);
+                row.dc_ns = kSoemEpochNs + row.host_ns + drift;
+                row.wkc = 3;
+                row.valid = true;
+            }
+            log.rows.push_back(row);
+        }
+
+        SingleRunAudit audit{};
+        if (!audit_single_run(log, audit) || audit.total_cycles != 20 || audit.valid_samples != 19 ||
+            audit.missing_samples != 1 || audit.wkc_anomaly_count != 1 ||
+            audit.max_abs_dc_drift_ns != 3'750)
+        {
+            std::puts("FAIL KB-121/KB-125 tick-0 dropped frame did not anchor DC drift on first valid cycle");
+            return 1;
+        }
+    }
+
+    // 3. All cycles invalid: max_abs_dc_drift_ns stays 0 and missing_samples == total_cycles.
+    {
+        BenchRunLog log{};
+        log.header = make_header("soem_all_drop", kPeriodNs, "disc_1kg", 4096.0);
+        for (int k = 0; k < 5; ++k)
+        {
+            BenchCycleRow row{};
+            row.cmd_seq = static_cast<std::uint64_t>(k);
+            row.host_ns = static_cast<std::int64_t>(k) * kPeriodNs;
+            row.dc_ns = 0;
+            row.sent_counts = 100;
+            row.raw_encoder_counts = 100;
+            row.statusword = 0;
+            row.wkc = 0;
+            row.valid = false;
+            log.rows.push_back(row);
+        }
+
+        SingleRunAudit audit{};
+        if (!audit_single_run(log, audit) || audit.total_cycles != 5 || audit.valid_samples != 0 ||
+            audit.missing_samples != 5 || audit.wkc_anomaly_count != 5 ||
+            audit.max_abs_dc_drift_ns != 0)
+        {
+            std::puts("FAIL KB-121/KB-125 all-invalid log did not keep max_abs_dc_drift_ns == 0");
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
 } // namespace
 
 int main()
@@ -1074,7 +1204,8 @@ int main()
     if (check_single_run_ramp_and_freshness() != 0 || check_probe_events() != 0 ||
         check_ab_evaluation_five_verdicts() != 0 || check_csv_and_cli() != 0 ||
         check_cia402_demo_bench_csv_chain() != 0 || check_feedback_after_confirmation() != 0 ||
-        check_omitted_rows_and_cmd_seq_integrity() != 0)
+        check_omitted_rows_and_cmd_seq_integrity() != 0 ||
+        check_soem_dropped_frame_dc_drift() != 0)
         return 1;
     return 0;
 }

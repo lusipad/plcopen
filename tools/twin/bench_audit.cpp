@@ -451,8 +451,9 @@ bool audit_single_run(const BenchRunLog &log, SingleRunAudit &out)
         log.header.has_load_sensor ? SensorScope::load_and_motor : SensorScope::motor_only;
     out.total_cycles = log.rows.size();
 
-    const std::int64_t host0 = log.rows[0].host_ns;
-    const std::int64_t dc0 = log.rows[0].dc_ns;
+    bool has_dc_anchor = false;
+    std::int64_t host0 = 0;
+    std::int64_t dc0 = 0;
     std::uint64_t max_seen_cmd_seq = log.rows[0].cmd_seq;
     std::optional<std::uint64_t> max_seen_sample_seq;
     double peak_err = 0.0;
@@ -494,17 +495,6 @@ bool audit_single_run(const BenchRunLog &log, SingleRunAudit &out)
             }
         }
 
-        std::int64_t dc_elapsed = 0;
-        std::int64_t host_elapsed = 0;
-        std::int64_t drift_signed = 0;
-        std::int64_t drift_abs = 0;
-        if (!checked_sub_i64(row.dc_ns, dc0, dc_elapsed) ||
-            !checked_sub_i64(row.host_ns, host0, host_elapsed) ||
-            !checked_sub_i64(dc_elapsed, host_elapsed, drift_signed) ||
-            !checked_abs_i64(drift_signed, drift_abs))
-            return false;
-        out.max_abs_dc_drift_ns = std::max(out.max_abs_dc_drift_ns, drift_abs);
-
         if (row.wkc != log.header.expected_wkc)
             ++out.wkc_anomaly_count;
 
@@ -512,6 +502,26 @@ bool audit_single_run(const BenchRunLog &log, SingleRunAudit &out)
         {
             ++out.missing_samples;
             continue;
+        }
+
+        if (!has_dc_anchor)
+        {
+            host0 = row.host_ns;
+            dc0 = row.dc_ns;
+            has_dc_anchor = true;
+        }
+        else
+        {
+            std::int64_t dc_elapsed = 0;
+            std::int64_t host_elapsed = 0;
+            std::int64_t drift_signed = 0;
+            std::int64_t drift_abs = 0;
+            if (!checked_sub_i64(row.dc_ns, dc0, dc_elapsed) ||
+                !checked_sub_i64(row.host_ns, host0, host_elapsed) ||
+                !checked_sub_i64(dc_elapsed, host_elapsed, drift_signed) ||
+                !checked_abs_i64(drift_signed, drift_abs))
+                return false;
+            out.max_abs_dc_drift_ns = std::max(out.max_abs_dc_drift_ns, drift_abs);
         }
 
         ++out.valid_samples;

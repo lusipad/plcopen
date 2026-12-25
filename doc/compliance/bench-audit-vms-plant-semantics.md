@@ -60,3 +60,7 @@ Step 周期时仍使用已协商周期。
 - [`tools/twin/bench_audit.h`](../../tools/twin/bench_audit.h)、[`tools/twin/bench_audit.cpp`](../../tools/twin/bench_audit.cpp) 与独立 CLI [`tools/twin/bench_audit_main.cpp`](../../tools/twin/bench_audit_main.cpp)（`plcopen_bench_audit`）已落地 §5 单运行日志可信度审计 `audit_single_run`（含固定步长延迟一拍斜坡校准与 `freshness_unknown_samples` 防伪装判定）、探针软硬锁存批量对账 `audit_probe_events` 及 §7/第 9 项配对 A/B 重复运行复算门 `evaluate_ab_runs`（`condition_mismatch`、`pending_verification`、`constraint_violated`、`within_noise`、`effective` 五态判定），支持 `--self-check`、`--single` 与 `--compare`。
 - [`tools/vms/fake_plant.py`](../../tools/vms/fake_plant.py) 已新增显式 opt-in `--dynamics servo_load` 及 8 项物理参数校验与仿真（整拍延迟队列、ZOH 二阶电机、10 子步后向欧拉含间隙扭转负载、编码器量化与无损 `applied` 回显），默认 `first_order` 与 `--echo` 保持 `KB-104` 逐位不变。
 - 定向纯内存测试 [`tools/twin/bench_audit_tests.cpp`](../../tools/twin/bench_audit_tests.cpp)（`plcopen_bench_audit_tests`）与进程内协议测试 [`tools/test_vms_protocol.py`](../../tools/test_vms_protocol.py) 经先行跑红后全部通过。复验入口见[工具说明](../../tools/twin/README.md)。
+
+### 增量加固记录（2026-12-25，KB-125）
+
+- **`!row.valid` 漂移过滤防大纪元污染**：[`tools/twin/bench_audit.cpp`](../../tools/twin/bench_audit.cpp) 的 `audit_single_run` 仅对 `row.valid == true` 的有效行锚定首个 `dc0` / `host0` 并核算 `max_abs_dc_drift_ns`（全日志无有效样本时保持 `0`，且 `missing_samples` / `wkc_anomaly_count` 等既有统计与判定门保持不变），防止真实 SOEM 2026 年纪元（`dc_ns ≈ 8.5e17 ns`）在第 0 拍或中途偶发丢帧（`valid = 0, wkc = 0, dc_ns = 0`）时污染 `8.5e17 ns` 级伪漂移或触发 `checked_sub_i64` 溢出导致整份台架日志审计失败。[`tools/twin/bench_audit_tests.cpp`](../../tools/twin/bench_audit_tests.cpp) 已补充 2026 年大纪元中途丢帧与第 0 拍丢帧专项回归测试。
