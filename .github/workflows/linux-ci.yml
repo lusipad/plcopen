@@ -116,7 +116,8 @@ jobs:
             -DVCPKG_TARGET_TRIPLET=x64-linux \
             -DPLCOPEN_SMOKE_REQUIRE_SERIAL_CHAIN=OFF \
             -DPLCOPEN_SMOKE_REQUIRE_H1=OFF \
-            -DPLCOPEN_SMOKE_REQUIRE_H3=OFF
+            -DPLCOPEN_SMOKE_REQUIRE_H3=OFF \
+            -DPLCOPEN_SMOKE_REQUIRE_CIA402_BRIDGE=OFF
           cmake --build build/ci-vcpkg-find --parallel
           ./build/ci-vcpkg-find/plcopen_find_package_smoke
 
