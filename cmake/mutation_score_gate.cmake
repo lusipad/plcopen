@@ -15,30 +15,13 @@ else()
     set(BUILD "${PLCOPEN_MUTATION_BUILD_DIR}")
 endif()
 
+if(NOT DEFINED PLCOPEN_MUTATION_JOBS)
+    set(BUILD_JOBS 2)
+else()
+    set(BUILD_JOBS "${PLCOPEN_MUTATION_JOBS}")
+endif()
+
 set(THRESHOLD 70)
-
-# --- Configure once ---
-message(STATUS "mutation-score: configuring build...")
-
-set(configure_cmd "${CMAKE_COMMAND}" -S "${ROOT}" -B "${BUILD}"
-    -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DPLCOPEN_BUILD_TESTS=ON)
-
-if(DEFINED PLCOPEN_MUTATION_GENERATOR)
-    list(APPEND configure_cmd -G "${PLCOPEN_MUTATION_GENERATOR}")
-endif()
-
-execute_process(COMMAND ${configure_cmd} RESULT_VARIABLE rc OUTPUT_QUIET ERROR_QUIET)
-if(NOT rc EQUAL 0)
-    message(FATAL_ERROR "mutation-score: configure failed")
-endif()
-
-# Build all test targets once (so incremental rebuilds are fast per-mutation)
-execute_process(
-    COMMAND "${CMAKE_COMMAND}" --build "${BUILD}" --parallel
-    RESULT_VARIABLE rc OUTPUT_QUIET ERROR_QUIET)
-if(NOT rc EQUAL 0)
-    message(FATAL_ERROR "mutation-score: initial build failed")
-endif()
 
 # --- Mutation registry ---
 # Each mutation: FILE, ORIG, REPL, TEST (target name), LABEL (human-readable tag)
@@ -170,6 +153,52 @@ set(MUT_20_REPL  "if(remaining < 0) {")
 set(MUT_20_TEST  "plcopen_core_st_l0_runtime_tests")
 set(MUT_20_LABEL "st-budget-boundary-off-by-one")
 
+# Collect the exact deduplicated set of test targets exercised by the mutations
+# so Release pre-building stays bounded in memory and time on CI runners.
+set(MUT_TARGETS)
+foreach(i RANGE 1 ${MUT_COUNT})
+    list(APPEND MUT_TARGETS "${MUT_${i}_TEST}")
+endforeach()
+list(REMOVE_DUPLICATES MUT_TARGETS)
+
+# --- Configure once ---
+message(STATUS "mutation-score: configuring build...")
+
+set(configure_cmd "${CMAKE_COMMAND}" -S "${ROOT}" -B "${BUILD}"
+    -DCMAKE_BUILD_TYPE=Release
+    -DBUILD_TESTING=ON
+    -DPLCOPEN_BUILD_TESTS=ON
+    -DPLCOPEN_BUILD_DEMOS=OFF)
+
+if(DEFINED PLCOPEN_MUTATION_GENERATOR)
+    list(APPEND configure_cmd -G "${PLCOPEN_MUTATION_GENERATOR}")
+endif()
+
+execute_process(
+    COMMAND ${configure_cmd}
+    RESULT_VARIABLE rc
+    OUTPUT_VARIABLE command_stdout
+    ERROR_VARIABLE command_stderr)
+if(NOT rc EQUAL 0)
+    message(STATUS "${command_stdout}")
+    message(FATAL_ERROR "mutation-score: configure failed\n${command_stderr}")
+endif()
+
+# Pre-build only the registered mutation test targets once (with bounded jobs)
+# so incremental rebuilds stay fast without OOMing on unrelated targets.
+message(STATUS "mutation-score: building baseline targets (${MUT_TARGETS})...")
+execute_process(
+    COMMAND "${CMAKE_COMMAND}" --build "${BUILD}"
+        --target ${MUT_TARGETS}
+        --parallel ${BUILD_JOBS}
+    RESULT_VARIABLE rc
+    OUTPUT_VARIABLE command_stdout
+    ERROR_VARIABLE command_stderr)
+if(NOT rc EQUAL 0)
+    message(STATUS "${command_stdout}")
+    message(FATAL_ERROR "mutation-score: initial build failed\n${command_stderr}")
+endif()
+
 # --- Run mutations ---
 message(STATUS "mutation-score: running ${MUT_COUNT} mutations...")
 
@@ -197,7 +226,7 @@ foreach(i RANGE 1 ${MUT_COUNT})
 
     # Incremental build of the specific test target
     execute_process(
-        COMMAND "${CMAKE_COMMAND}" --build "${BUILD}" --target ${MUT_${i}_TEST} --parallel
+        COMMAND "${CMAKE_COMMAND}" --build "${BUILD}" --target ${MUT_${i}_TEST} --parallel ${BUILD_JOBS}
         RESULT_VARIABLE build_rc
         OUTPUT_QUIET ERROR_QUIET)
 
